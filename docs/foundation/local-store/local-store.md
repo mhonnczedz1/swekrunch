@@ -321,7 +321,7 @@ export class StoreCore {
   append(e: PendingEvent): Promise<StoredEvent>;     // a repeated id returns the stored copy
   merge(raw: readonly unknown[], source: 'sync' | 'import'): Promise<{ added: number; rejected: number }>;
   visible(): readonly ViewEvent[];                   // kept in memory, sorted
-  version(): number;                                 // goes up on every change
+  version(): number;                                 // goes up on every committed write (events, meta, or sync flags)
   allRows(): WireEvent[];
   listUnsynced(limit: number): WireEvent[];          // ordered by (device, seq)
   countUnsynced(): number;
@@ -349,7 +349,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 - **In-memory state:** `visible()`, `version()`, `last_seq`, and the effective cutoff change only after a commit. Any rollback leaves them as they were. `visible()` is built with `visibleEvents(allRows())` on open and after a merge (and after Task 9's reset and clear). An append doesn't rebuild it: the new event already passed `checkPayload`, so it goes into a copy of the array at its `(at, id)` position (binary search), unless the cutoff hides it. No stored row is re-checked or re-sorted on append. Task 10 measures this path.
 - `afterWrite` runs after each commit. If it throws, the core reloads its in-memory state from the database and rethrows.
 
-- [ ] **Step 1: Write the failing tests** (node environment, in-memory database from `new sqlite3.oo1.DB(':memory:')`). In `core.test.ts`:
+- [x] **Step 1: Write the failing tests** (node environment, in-memory database from `new sqlite3.oo1.DB(':memory:')`). In `core.test.ts`:
   - The first open creates a device ID and sets `user_version` to 1. Opening a second core on the same database keeps the ID.
   - Three appends get `seq` 1, 2, 3.
   - An append with an existing `id` returns the first copy, and `countUnsynced()` stays 1.
@@ -367,10 +367,10 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   - **Failing halfway:** seed a version 1 database with 3 events. Open with `[v1, { version: 2, name: 'extra', up: db => { db.exec('CREATE TABLE extra (x)'); throw new Error('boom'); } }]`. Expect a `StoreError` with code `'migration'` and a message containing `'migration 2'`, `user_version` 1, no `extra` in `sqlite_master`, and 3 events. Opening with a working version 2 then gives `user_version` 2 and 3 events.
   - A database at `user_version` 9 throws `'newer-schema'`, and its events are untouched.
   - Migrations `[1, 3]` on a new database throw `'migration'` with a message containing `'2'`, and `user_version` stays 0 with no `events` table.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker`. Expected: FAIL.
-- [ ] **Step 3:** implement both files with plain SQL and prepared statements.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit message `feat(store): SQLite core with migrations, seq, and quota handling`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker`. Expected: FAIL.
+- [x] **Step 3:** implement both files with plain SQL and prepared statements.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit message `feat(store): SQLite core with migrations, seq, and quota handling`.
 
 ### Task 4: Storage backends and fallback
 
@@ -827,7 +827,7 @@ export { exportFileName };
 
 - [x] Task 1: Event schema, IDs, and days
 - [x] Task 2: Event order, reset visibility, and fixtures
-- [ ] Task 3: SQLite core and migrations
+- [x] Task 3: SQLite core and migrations
 - [ ] Task 4: Storage backends and fallback
 - [ ] Task 5: Tab ownership
 - [ ] Task 6: Worker entry and client API
