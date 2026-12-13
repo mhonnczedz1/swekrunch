@@ -3,7 +3,7 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
 - **Active:** yes (stage 2)
-- **Next:** content-format Task 1
+- **Next:** content-format Task 4
 - **Waiting on:** nothing
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
@@ -31,6 +31,6 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 
 | Specific feature | Doc | Status |
 | --- | --- | --- |
-| Content format | `content-format/content-format.md` | planned, 0 of 11 tasks |
+| Content format | `content-format/content-format.md` | in progress, 3 of 11 tasks (Task 3 in review) |
 | Code examples | `code-examples/code-examples.md` | spec only |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
