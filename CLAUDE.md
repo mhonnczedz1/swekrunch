@@ -36,6 +36,7 @@ An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-wit
 - Test functionality and layout with Playwright: the `@playwright/test` suites in the repo, plus Playwright MCP for hands-on checks.
 - Run and test locally before every push and deploy: lint, typecheck, unit tests, content checks, code-example tests, a production build, and Playwright against that build.
 - Every UI change is checked at phone and desktop sizes, in light and dark mode, offline, and with reduced motion.
+- Each worktree has its own block of 10 ports, set in `scripts/ports.mjs` (the app uses the first, the gallery the second, and the rest are spare). Playwright and any server you start by hand use your worktree's ports, so several worktrees can test at once. `SWK_PORT` overrides them for a one-off run, and CI uses 4173.
 - Start local servers with the Bash tool's `run_in_background`. Local ports work here; only the brainstorming visual-companion script fails to bind.
 - Screenshots and other test output go to `/tmp/swk-shots` or other ignored paths, never into the repo.
 
@@ -98,6 +99,7 @@ Code is MIT. Everything under `content/` is CC BY 4.0.
 
 ## Commits
 
+- After a rebase, run `npm ci` if `main` changed `package-lock.json`. If the lockfile conflicts, take `main`'s version, rerun `npm install` (with the public registry), and commit the result. Never merge the lockfile by hand.
 - Prefix every npm command with `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. The shell sets an Apple registry that overrides the project `.npmrc`.
 - Commit only what needs to persist. Never commit logs, screenshots, test reports, debug dumps, tool output, build output, or caches. Check what is staged before every commit.
 - Gitignored from the start: `.playwright-mcp/`, `.impeccable/`, `.superpowers/`, `.next/`, `node_modules/`, `test-results/`, `playwright-report/`, `.vercel/`, `.env*` (except `.env.example`).
