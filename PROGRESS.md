@@ -76,7 +76,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
-| [Foundation](docs/foundation/PROGRESS.md) | ready to start | yes (stage 1) | app-shell Task 1 | nothing |
+| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 1) | app-shell Tasks 3 and 4 | nothing |
 | [Content](docs/content/PROGRESS.md) | planned | no | content-format Task 1 | app-shell Task 1 on `main` (Foundation) |
 | [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
