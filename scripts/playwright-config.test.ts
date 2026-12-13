@@ -18,6 +18,19 @@ describe('playwright webServer', () => {
     expect((config.webServer as { reuseExistingServer: boolean }).reuseExistingServer).toBe(false);
   });
 
+  test('uses the port block of the worktree folder, and 4173 in CI', async () => {
+    vi.stubEnv('CI', '');
+    vi.stubEnv('SWK_PORT', '4555');
+    let config = await loadConfig();
+    expect(config.use?.baseURL).toBe('http://127.0.0.1:4555');
+    expect((config.webServer as { command: string }).command).toBe('npm run start -- -p 4555');
+    vi.stubEnv('SWK_PORT', '');
+    vi.stubEnv('CI', 'true');
+    config = await loadConfig();
+    expect(config.use?.baseURL).toBe('http://127.0.0.1:4173');
+    expect((config.webServer as { command: string }).command).toBe('npm run start -- -p 4173');
+  });
+
   test('PW_REUSE=1 opts in to reusing a server you started', async () => {
     vi.stubEnv('PW_REUSE', '1');
     const config = await loadConfig();
