@@ -11,23 +11,29 @@ export const IdSchema = z
   .refine((id) => id !== 'all', { error: '"all" is reserved for the course-wide diagnostic route' });
 export type Id = z.infer<typeof IdSchema>;
 
-/** Short text that takes inline markup only (the markdown checks live in markdown.ts). */
-export const InlineSchema = z.string().regex(NOT_BLANK, 'must not be empty');
+/**
+ * Short text that takes inline markup only (the markdown checks live in markdown.ts).
+ * The `role` metadata tags the field so the content build can find every inline, body, and figure
+ * field by walking a schema, instead of keeping a second list that could drift.
+ */
+export const InlineSchema = z.string().regex(NOT_BLANK, 'must not be empty').meta({ role: 'inline' });
 export type Inline = z.infer<typeof InlineSchema>;
 
 /** Body text that takes block markdown (the markdown checks live in markdown.ts). */
-export const MdSchema = z.string().regex(NOT_BLANK, 'must not be empty');
+export const MdSchema = z.string().regex(NOT_BLANK, 'must not be empty').meta({ role: 'md' });
 export type Md = z.infer<typeof MdSchema>;
 
 /** Plain, non-empty text such as a title or a name. */
 export const TextSchema = z.string().regex(NOT_BLANK, 'must not be empty');
 
-export const FigureRefSchema = z.strictObject({
-  name: TextSchema,
-  caption: InlineSchema,
-  alt: TextSchema.optional(),
-  props: z.record(z.string(), z.unknown()).optional(),
-});
+export const FigureRefSchema = z
+  .strictObject({
+    name: TextSchema,
+    caption: InlineSchema,
+    alt: TextSchema.optional(),
+    props: z.record(z.string(), z.unknown()).optional(),
+  })
+  .meta({ role: 'figure' });
 export type FigureRef = z.infer<typeof FigureRefSchema>;
 
 export const OptionSchema = z.strictObject({

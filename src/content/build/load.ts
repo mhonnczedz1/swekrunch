@@ -1,0 +1,217 @@
+// Loads the content tree: reads every YAML file, checks it against its schema, runs the
+// cross-checks, and returns a typed bundle (null when any error exists) with the located issues.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { basename, join, posix, resolve } from 'node:path';
+import type { z } from 'zod';
+import { CourseSchema, FaqSchema, LessonSchema, MockSchema, PathSchema, UnitSchema } from '../schema/index.ts';
+import type { Id, Lesson } from '../schema/index.ts';
+import type { BuiltLesson, ContentBundle, ExampleCode, FigureRefSite, LessonQuestion } from '../types.ts';
+import {
+  checkDiagnostics,
+  checkExamples,
+  checkFigures,
+  checkGiveaways,
+  checkLists,
+  checkMarkdown,
+  checkNames,
+  checkPool,
+  checkPuzzles,
+  checkReview,
+  checkScopedIds,
+  checkTestYourself,
+  checkUniqueIds,
+  checkWorkshopRefs,
+  lessonQuestions,
+} from './cross-checks.ts';
+import type { LessonNode, Loaded, Tree, UnitNode } from './cross-checks.ts';
+import type { ContentIssue } from './issues.ts';
+import { parseWith, readYaml } from './yaml.ts';
+
+export type LoadOptions = {
+  /** Task 6 fills these in (the released-ID checks). */
+  strict?: boolean;
+  previousLedger?: string | null;
+};
+
+export type LoadResult = { bundle: ContentBundle | null; issues: ContentIssue[] };
+
+/** Names of the entries of `dir` that `keep` accepts, sorted, skipping dot files. Empty when `dir` is missing. */
+function entries(dir: string, keep: (name: string, isDir: boolean) => boolean): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.') && keep(entry.name, entry.isDirectory()))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+const isDir = (_name: string, dir: boolean): boolean => dir;
+
+function byFile(a: ContentIssue, b: ContentIssue): number {
+  return a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column;
+}
+
+/** Items named in `listed` first (in that order), then any others in folder order. */
+function inListOrder<T>(items: readonly T[], nameOf: (item: T) => string, listed: readonly string[]): T[] {
+  const first = listed.flatMap((name) => items.filter((item) => nameOf(item) === name).slice(0, 1));
+  return [...first, ...items.filter((item) => !first.includes(item))];
+}
+
+export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
+  void opts;
+  const rootName = basename(resolve(root));
+  const sink: ContentIssue[] = [];
+  const relative = (...parts: string[]) => posix.join(rootName, ...parts);
+
+  function loadYaml<T>(abs: string, file: string, schema: z.ZodType<T>, what: string): Loaded<T> | null {
+    if (!existsSync(abs)) {
+      sink.push({ severity: 'error', file, line: 1, column: 1, message: `Missing ${what}.` });
+      return null;
+    }
+    const text = readFileSync(abs, 'utf8');
+    const doc = readYaml(file, text);
+    const { value, issues } = parseWith(schema, doc);
+    sink.push(...issues);
+    return { file, lines: text.split('\n'), doc, schema, value };
+  }
+
+  const tree: Tree = {
+    path: loadYaml(join(root, 'path.yaml'), relative('path.yaml'), PathSchema, 'path.yaml'),
+    courses: [],
+    mocks: [],
+    faq: null,
+  };
+
+  for (const courseDir of entries(join(root, 'courses'), isDir)) {
+    const courseAbs = join(root, 'courses', courseDir);
+    const units: UnitNode[] = entries(courseAbs, isDir).map((unitDir) => {
+      const unitAbs = join(courseAbs, unitDir);
+      const lessons: LessonNode[] = entries(unitAbs, isDir).map((lessonDir) => {
+        const absDir = join(unitAbs, lessonDir);
+        return {
+          dir: lessonDir,
+          absDir,
+          hasFigures: existsSync(join(absDir, 'figures.tsx')),
+          loaded: loadYaml(
+            join(absDir, 'lesson.yaml'),
+            relative('courses', courseDir, unitDir, lessonDir, 'lesson.yaml'),
+            LessonSchema,
+            'lesson.yaml',
+          ),
+        };
+      });
+      return {
+        dir: unitDir,
+        lessons,
+        loaded: loadYaml(
+          join(unitAbs, 'unit.yaml'),
+          relative('courses', courseDir, unitDir, 'unit.yaml'),
+          UnitSchema,
+          'unit.yaml',
+        ),
+      };
+    });
+    tree.courses.push({
+      dir: courseDir,
+      units,
+      loaded: loadYaml(
+        join(courseAbs, 'course.yaml'),
+        relative('courses', courseDir, 'course.yaml'),
+        CourseSchema,
+        'course.yaml',
+      ),
+    });
+  }
+
+  for (const name of entries(join(root, 'mocks'), (file, dir) => !dir && file.endsWith('.yaml'))) {
+    tree.mocks.push({
+      name: name.slice(0, -'.yaml'.length),
+      loaded: loadYaml(join(root, 'mocks', name), relative('mocks', name), MockSchema, name),
+    });
+  }
+  if (existsSync(join(root, 'faq.yaml'))) {
+    tree.faq = loadYaml(join(root, 'faq.yaml'), relative('faq.yaml'), FaqSchema, 'faq.yaml');
+  }
+
+  checkNames(tree, sink);
+  checkLists(tree, sink);
+  checkUniqueIds(tree, sink);
+  checkScopedIds(tree, sink);
+  checkReview(tree, sink);
+  checkPool(tree, sink);
+  checkPuzzles(tree, sink);
+  checkMarkdown(tree, sink);
+  const figureRefs = checkFigures(tree, sink);
+  const exampleCode = checkExamples(tree, sink);
+  checkWorkshopRefs(tree, sink);
+  checkDiagnostics(tree, sink);
+  checkTestYourself(tree, sink);
+  checkGiveaways(tree, sink);
+
+  const issues = sink.sort(byFile);
+  if (issues.some((issue) => issue.severity === 'error')) return { bundle: null, issues };
+  return { bundle: buildBundle(tree, figureRefs, exampleCode), issues };
+}
+
+/** The value of a loaded file, as a list of zero or one (so a missing file simply drops out). */
+function present<T>(loaded: Loaded<T> | null): T[] {
+  return loaded !== null && loaded.value !== null ? [loaded.value] : [];
+}
+
+/** A copy of `source` without the listed keys. */
+function omit(source: object, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)));
+}
+
+function buildLesson(
+  lesson: Lesson,
+  ids: { courseId: Id; unitId: Id },
+  code: ExampleCode | null,
+): BuiltLesson {
+  // A check step is a question plus step-only fields; the pool keeps the question and drops those.
+  const questionPool = lessonQuestions(lesson).map(
+    ({ question, from }) =>
+      ({ ...omit(question, ['kind', 'again', 'hints']), lessonId: lesson.id, from }) as LessonQuestion,
+  );
+  const reviewItems =
+    lesson.review ??
+    lesson.steps.filter((s) => s.kind === 'check' || s.kind === 'build' || s.kind === 'probe').map((s) => s.id);
+  return { ...lesson, ...ids, questionPool, reviewItems, exampleCode: code };
+}
+
+/** Only called when there are no errors, so every file below loaded and passed its schema. */
+function buildBundle(
+  tree: Tree,
+  figureRefs: FigureRefSite[],
+  exampleCode: Map<LessonNode, ExampleCode | null>,
+): ContentBundle | null {
+  const [path] = present(tree.path);
+  if (!path) return null;
+  const bundle: ContentBundle = {
+    path,
+    courses: [],
+    units: [],
+    lessons: [],
+    mocks: tree.mocks.flatMap((mock) => present(mock.loaded)),
+    faq: present(tree.faq)[0] ?? [],
+    figureRefs,
+    lessonsWithFigures: [],
+  };
+  for (const courseNode of inListOrder(tree.courses, (c) => c.dir, path.courses)) {
+    const [course] = present(courseNode.loaded);
+    if (!course) continue;
+    bundle.courses.push(course);
+    for (const unitNode of inListOrder(courseNode.units, (u) => u.dir, course.units)) {
+      const [unit] = present(unitNode.loaded);
+      if (!unit) continue;
+      bundle.units.push({ ...unit, courseId: course.id });
+      for (const lessonNode of inListOrder(unitNode.lessons, (l) => l.dir, unit.lessons)) {
+        const [lesson] = present(lessonNode.loaded);
+        if (!lesson) continue;
+        const ids = { courseId: course.id, unitId: unit.id };
+        bundle.lessons.push(buildLesson(lesson, ids, exampleCode.get(lessonNode) ?? null));
+        if (lessonNode.hasFigures) bundle.lessonsWithFigures.push(lesson.id);
+      }
+    }
+  }
+  return bundle;
+}
