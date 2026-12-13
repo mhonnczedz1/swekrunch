@@ -11,6 +11,7 @@ out/
 src/content/generated/
 public/sqlite/
 next-env.d.ts
+/AGENTS.md
 *.tsbuildinfo
 
 # Test output

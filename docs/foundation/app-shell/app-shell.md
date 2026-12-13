@@ -133,16 +133,17 @@ This task is the reviewer session's, not an orchestrator's. Steps marked **(user
 - [x] **Step 2:** `git status` and check that nothing from `.playwright-mcp/`, `.impeccable/`, or `.superpowers/` is staged. Commit `CLAUDE.md`, `docs/`, `.gitignore`, and the licenses: `git commit -m "docs: plan, design references, and project rules"`.
 - [x] **Step 3:** create the feature worktrees and branches (all six were created up front, and idle ones wait until their stage in the root `PROGRESS.md`): `git worktree add ../swekrunch-foundation -b feature/foundation`, and the same for `content`, `lessons`, `path-home`, `accounts-and-sync`, and `mock-interviews`.
 
-**Until the MVP (the user's decision):** there is no GitHub remote and no Vercel project. The MVP is Milestone 1, one unit playable offline **(my call)**. Until then:
-- "Opening a PR" means the orchestrator finishes its branch with `npm run verify` passing and hands it to the main session.
-- The main session reviews the branch locally (`git diff main...feature/<name>`), tries to break it, and merges with `git merge --no-ff` only if nothing breaks.
-- `verify` runs locally only.
+**Pull requests (since stage 2):** the GitHub remote exists, so hand-offs are real PRs on `github.com/mhonnczedz1/swekrunch` (see Development workflow in `CLAUDE.md`):
+- The orchestrator rebases on `origin/main`, runs `npm run verify`, pushes its branch (`--force-with-lease` after a rebase), opens the PR with `gh pr create --base main --head feature/<name> --body-file <summary>`, and messages the link to the lead.
+- The lead reviews the branch locally, tries to break it, posts the result with `gh pr comment`, and merges with `gh pr merge --merge` only if nothing breaks and the branch contains the current `origin/main`.
+- `verify` runs locally until CI lands (Task 2).
+
+- [x] **Step 4 (user):** create the public GitHub repo `swekrunch`. The main session adds the remote and pushes `main` and any open feature branches. Done in stage 2: the user created `github.com/mhonnczedz1/swekrunch`, and `main` is pushed.
 
 **At the MVP:**
-- [ ] **Step 4 (user):** create the public GitHub repo `swekrunch`. The main session adds the remote and pushes `main` and any open feature branches.
 - [ ] **Step 5 (user):** in Vercel, import the repo as a new project (framework Next.js), and add the domain `swekrunch.build-with-mhonn.dev`. At the DNS host for `build-with-mhonn.dev`, add the CNAME record `swekrunch` that Vercel shows.
 - [ ] **Step 6 (user):** add Turso from the Vercel marketplace and connect it to the project. This can wait until Milestone 3.
-- [ ] **Step 7:** in GitHub branch protection for `main`, require the CI check and a PR. From here on, orchestrators open real PRs.
+- [ ] **Step 7:** in GitHub branch protection for `main`, require the CI check and a PR. This happens when Task 2 (CI) lands.
 
 ### Task 1: Scaffold and `verify`
 
@@ -177,15 +178,16 @@ test('verify runs checks in the agreed order', () => {
 - [x] **Step 5:** `npm run verify`. Expected: lint, typecheck, test, build, and e2e pass, and content, examples, and gallery print "skipped". Run the server with the Bash tool's `run_in_background` if starting it by hand.
 - [x] **Step 6:** `git status`: no `.next/`, `test-results/`, or `playwright-report/` staged. Commit: `chore: scaffold Next.js app with verify script`.
 
-### Task 2: CI and Vercel previews (at the MVP, after Task 0 Steps 4 and 5)
+### Task 2: CI (right after Task 4), then Vercel previews (at the MVP)
 
-The workflow file can be written earlier, but it only runs once the GitHub remote exists.
+The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 run right after Task 4, as their own PR. Vercel previews stay at the MVP (Step 4, after Task 0 Step 5).
 
 **Files:** create `.github/workflows/ci.yml`.
 
-- [ ] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
-- [ ] **Step 2:** open a draft PR from any feature branch. Expected: CI passes and Vercel posts a preview URL.
+- [ ] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `git fetch origin main` (the content-format released-IDs check compares against `main`; or check out with `fetch-depth: 0`), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
+- [ ] **Step 2:** open the PR for this task. Expected: CI runs on it and passes.
 - [ ] **Step 3:** commit: `ci: run verify on every PR`.
+- [ ] **Step 4 (at the MVP, after Task 0 Step 5):** Vercel builds a preview for each PR. Open a PR and expect a preview URL.
 
 ### Task 3: Theme preference with no flash
 
@@ -193,11 +195,11 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 
 **Interfaces:**
 - Produces: `type ThemePref = 'light' | 'dark' | 'system'`, `THEME_KEY = 'swk-theme'`, `readThemePref(): ThemePref`, `writeThemePref(p: ThemePref): void`, `resolveTheme(p: ThemePref, prefersDark: boolean): 'light' | 'dark'`, and `applyTheme(t: 'light' | 'dark'): void`, which sets `document.documentElement.dataset.theme` and the `theme-color` meta tag.
-- Produces: `THEME_BOOT_SCRIPT: string`, inlined in `<head>` before any stylesheet.
+- Produces: `THEME_BOOT_SCRIPT: string`, inlined as the first element React renders in `<head>`. Next 16 hoists its stylesheet links and async scripts above it, so it runs after the CSS loads but still before `<body>` is parsed and before first paint (checked in Task 4).
 - Produces: `useDocumentTheme(): 'light' | 'dark'` in `src/shell/use-document-theme.ts`. It follows `html[data-theme]` through a `MutationObserver` and returns `'light'` on the server. It is the one hook every feature uses to read the current theme (the voxel engine re-exports it from `@/engine/react`).
 - The design system styles `html[data-theme="light"]` and `html[data-theme="dark"]`.
 
-- [ ] **Step 1: Write the failing tests** in `src/shell/theme.test.ts`:
+- [x] **Step 1: Write the failing tests** in `src/shell/theme.test.ts`:
   - `resolveTheme('system', true)` is `'dark'`, and `resolveTheme('system', false)` is `'light'`.
   - `resolveTheme('light', true)` is `'light'`.
   - With `localStorage.getItem` throwing, `readThemePref()` returns `'system'`.
@@ -205,11 +207,11 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
   - Running `THEME_BOOT_SCRIPT` with a stored `'dark'` sets `data-theme="dark"`.
   - In `src/shell/use-document-theme.test.tsx`: setting `document.documentElement.dataset.theme = 'dark'` re-renders a consumer with `'dark'`, and `renderToString` gives `'light'`.
   - With `localStorage` throwing, running `THEME_BOOT_SCRIPT` doesn't throw, and `data-theme` follows `matchMedia('(prefers-color-scheme: dark)')`.
-- [ ] **Step 2:** `npx vitest run src/shell/theme.test.ts`. Expected: FAIL, the module isn't found.
-- [ ] **Step 3:** implement the functions. The boot script is a self-contained IIFE string with try/catch around storage. It also listens for system scheme changes while the preference is `'system'`.
-- [ ] **Step 4:** `tests/e2e/theme.spec.ts`. An init script stores `'dark'` and records every `data-theme` mutation. After `goto('/')`, expect `data-theme="dark"` and exactly zero later mutations (no flash). A second case uses `colorScheme: 'dark'` and no stored value.
-- [ ] **Step 5:** `npx vitest run src/shell && npm run build && npx playwright test theme`. Expected: PASS.
-- [ ] **Step 6:** commit: `feat(shell): theme preference applied before first paint`.
+- [x] **Step 2:** `npx vitest run src/shell/theme.test.ts`. Expected: FAIL, the module isn't found.
+- [x] **Step 3:** implement the functions. The boot script is a self-contained IIFE string with try/catch around storage. It also listens for system scheme changes while the preference is `'system'`.
+- [x] **Step 4:** `tests/e2e/theme.spec.ts`. An init script stores `'dark'` and records every `data-theme` mutation. After `goto('/')`, expect `data-theme="dark"` and exactly zero later mutations (no flash). A second case uses `colorScheme: 'dark'` and no stored value.
+- [x] **Step 5:** `npx vitest run src/shell && npm run build && npx playwright test theme`. Expected: PASS.
+- [x] **Step 6:** commit: `feat(shell): theme preference applied before first paint`.
 
 ### Task 4: Routes and the app frame
 
@@ -231,11 +233,11 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 
   Links only, unstyled beyond layout. The Path home team styles them and adds counts.
 
-- [ ] **Step 1: Write the failing test** `tests/e2e/routes.spec.ts`. For each route (`/`, `/courses`, `/courses/data-structures`, `/learn/data-structures/hash-maps/collisions-and-load-factor`, `/review`, `/diagnostic/data-structures/hash-maps`, `/daily`, `/test-yourself`, `/progress`, `/cheat-sheet`, `/faq`, `/mock`, `/mock/url-shortener`, `/stories`, `/settings`, `/account`): the response is 200, one `<h1>` is visible, and the expected nav is visible for the viewport (Main on desktop, Tabs on phone). An unknown lesson returns 404.
-- [ ] **Step 2:** `npm run build && npx playwright test routes`. Expected: FAIL (404s).
-- [ ] **Step 3:** create the catalog stub, the pages, and `AppFrame`.
-- [ ] **Step 4:** run the same command. Expected: PASS in all 6 projects.
-- [ ] **Step 5:** commit: `feat(shell): every route as a static placeholder with the app frame`.
+- [x] **Step 1: Write the failing test** `tests/e2e/routes.spec.ts`. For each route (`/`, `/courses`, `/courses/data-structures`, `/learn/data-structures/hash-maps/collisions-and-load-factor`, `/review`, `/diagnostic/data-structures/hash-maps`, `/daily`, `/test-yourself`, `/progress`, `/cheat-sheet`, `/faq`, `/mock`, `/mock/url-shortener`, `/stories`, `/settings`, `/account`): the response is 200, one `<h1>` is visible, and the expected nav is visible for the viewport (Main on desktop, Tabs on phone). An unknown lesson returns 404.
+- [x] **Step 2:** `npm run build && npx playwright test routes`. Expected: FAIL (404s).
+- [x] **Step 3:** create the catalog stub, the pages, and `AppFrame`.
+- [x] **Step 4:** run the same command. Expected: PASS in all 6 projects.
+- [x] **Step 5:** commit: `feat(shell): every route as a static placeholder with the app frame`.
 
 ### Task 5: Offline support
 
@@ -339,11 +341,11 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 
 ## Tracker
 
-- [ ] Task 0: local git and worktrees (done); GitHub, Vercel, DNS (at the MVP)
+- [ ] Task 0: local git and worktrees (done); GitHub repo (done); Vercel, DNS (at the MVP); branch protection (with Task 2)
 - [x] Task 1: Scaffold and `verify`
-- [ ] Task 2: CI and Vercel previews (at the MVP)
-- [ ] Task 3: Theme with no flash
-- [ ] Task 4: Routes and app frame
+- [ ] Task 2: CI (right after Task 4); Vercel previews (at the MVP)
+- [x] Task 3: Theme with no flash
+- [x] Task 4: Routes and app frame
 - [ ] Task 5: Offline support
 - [ ] Task 6: Update bar
 - [ ] Task 7: Install support
