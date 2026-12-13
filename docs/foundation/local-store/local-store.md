@@ -243,8 +243,8 @@ export class ImportError extends StoreError {                       // code 'imp
 
 - Envelope rules in `parseWire`: `id` is a UUID with version 7, `device` is 1 to 64 characters, `seq` is an integer of 1 or more, `at` is an integer of 0 or more, `day` is a real `YYYY-MM-DD` date, and `type` matches `/^[a-z]+(\.[a-z_]+)*$/`. A known type also needs a valid payload. An unknown type is accepted with `known: false`.
 
-- [ ] **Step 1:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm install --save-exact @sqlite.org/sqlite-wasm@3.55.0-build1 uuid@14.0.3 zod@4.6.7`. Check that `package.json` lists the three under `dependencies` with no `^` (zod is already in the lockfile as a transitive dev dependency; this makes it direct), then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lockfile:check`. Expected: no messages.
-- [ ] **Step 2: Write the failing tests.** In `src/store/events.test.ts`:
+- [x] **Step 1:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm install --save-exact @sqlite.org/sqlite-wasm@3.55.0-build1 uuid@14.0.3 zod@4.6.7`. Check that `package.json` lists the three under `dependencies` with no `^` (zod is already in the lockfile as a transitive dev dependency; this makes it direct), then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lockfile:check`. Expected: no messages.
+- [x] **Step 2: Write the failing tests.** In `src/store/events.test.ts`:
   - `checkPayload('lesson.puzzle', { lesson: 'hm-1', puzzleId: 'p1', correct: false, attempt: 1, hintsUsed: 3, revealed: false })` throws a `StoreError` with code `'invalid-event'`.
   - `checkPayload('lesson.done', { lesson: 'hm-1', extra: 1 })` returns an object that keeps `extra: 1`.
   - `checkPayload('story.saved', { storyId: 's1', fields: { body: 'x'.repeat(16384) } })` throws with code `'payload-too-large'`.
@@ -253,10 +253,10 @@ export class ImportError extends StoreError {                       // code 'imp
   - Type checks, in a `test('event types', ...)` (checked by `npm run typecheck`): `expectTypeOf<'reset'>().not.toExtend<AppendableType>()`, `expectTypeOf({ type: 'lesson.done' as const, payload: { lesson: 'hm-1' } }).toExtend<NewEvent<'lesson.done'>>()`, and `expectTypeOf({ type: 'lesson.done' as const, payload: { lessonId: 'x' } }).not.toExtend<NewEvent<'lesson.done'>>()`.
 
   In `src/store/day.test.ts`: `localDay(Date.UTC(2026, 0, 1, 16, 30), 'Asia/Manila')` is `'2026-01-02'`, the same time in `'America/Los_Angeles'` is `'2026-01-01'`, and `localDay(Date.UTC(2026, 2, 8, 10, 0), 'America/Los_Angeles')` is `'2026-03-08'`.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/events.test.ts src/store/day.test.ts`. Expected: FAIL, modules not found.
-- [ ] **Step 4:** implement the three files. `checkPayload` measures the payload as UTF-8 JSON bytes against `PAYLOAD_MAX_BYTES`. `localDay` uses `Intl.DateTimeFormat('en-CA', { timeZone })`.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 6 (controller):** commit message `feat(store): event schema, v7 IDs, and local days`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/events.test.ts src/store/day.test.ts`. Expected: FAIL, modules not found.
+- [x] **Step 4:** implement the three files. `checkPayload` measures the payload as UTF-8 JSON bytes against `PAYLOAD_MAX_BYTES`. `localDay` uses `Intl.DateTimeFormat('en-CA', { timeZone })`.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 6 (controller):** commit message `feat(store): event schema, v7 IDs, and local days`.
 
 ### Task 2: Event order, reset visibility, and fixtures
 
@@ -825,7 +825,7 @@ export { exportFileName };
 
 ## Tracker
 
-- [ ] Task 1: Event schema, IDs, and days
+- [x] Task 1: Event schema, IDs, and days
 - [ ] Task 2: Event order, reset visibility, and fixtures
 - [ ] Task 3: SQLite core and migrations
 - [ ] Task 4: Storage backends and fallback
