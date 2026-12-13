@@ -13,16 +13,27 @@ import type { FigureRefSite } from './types.ts';
  */
 const FIG_TEXT_SM = 12.5;
 
-/** `font-size="11"` (React's output for `fontSize`) or `font-size:9px` in an inline style. Em and % are skipped. */
-const FONT_SIZE = /font-size(?:=["']|\s*:\s*)\s*(\d+(?:\.\d+)?)(?:px)?(?![\w%.])/g;
+/**
+ * `font-size="11"` (React's output for `fontSize`), `font-size:9px` or `font-size:0.5rem` in an inline style.
+ * A bare number is in SVG units. `rem` is 16px. Em and % depend on the parent, so they are skipped.
+ */
+const FONT_SIZE = /font-size(?:=["']|\s*:\s*)\s*(\d+(?:\.\d+)?)(px|rem)?(?![\w%.])/g;
+
+/** The `font` shorthand (`font:10px sans-serif`, `font:italic bold 10px/1.2 Arial`): its size has a unit. */
+const FONT_SHORTHAND = /(?<![\w-])font\s*:\s*([^;"]*)/g;
+const SHORTHAND_SIZE = /(?<![\w.])(\d+(?:\.\d+)?)(px|rem)(?![\w%.])/;
+
+const REM = 16;
+const toUnits = (value: string, unit: string | undefined): number => Number(value) * (unit === 'rem' ? REM : 1);
 
 function smallestFontSize(markup: string): number | null {
-  let smallest: number | null = null;
-  for (const match of markup.matchAll(FONT_SIZE)) {
-    const size = Number(match[1]);
-    if (smallest === null || size < smallest) smallest = size;
+  const sizes: number[] = [];
+  for (const match of markup.matchAll(FONT_SIZE)) sizes.push(toUnits(match[1] as string, match[2]));
+  for (const match of markup.matchAll(FONT_SHORTHAND)) {
+    const size = SHORTHAND_SIZE.exec(match[1] as string);
+    if (size) sizes.push(toUnits(size[1] as string, size[2]));
   }
-  return smallest;
+  return sizes.length === 0 ? null : Math.min(...sizes);
 }
 
 function message(error: unknown): string {

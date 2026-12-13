@@ -79,7 +79,8 @@ describe('emitContent', () => {
     emit(bundle, out, root);
     const text = readFileSync(join(out, 'lessons/l1.ts'), 'utf8');
     expect(text).toMatch(/^import type \{ BuiltLesson \} from '\.\..*types\.ts';$/m);
-    expect(text).toMatch(/^const data: BuiltLesson = JSON\.parse\(".*"\);$/m);
+    expect(text).toMatch(/^const data: BuiltLesson = deepFreeze\(JSON\.parse\(".*"\)\);$/m);
+    expect(text).toMatch(/^import \{ deepFreeze \} from '\.\..*deep-freeze\.ts';$/m);
     expect(text).toMatch(/^export default data;$/m);
   });
 
@@ -96,6 +97,22 @@ describe('emitContent', () => {
       app: [{ id: 'how', q: 'How?', a: 'Like this.' }],
       lessons: [{ q: 'Why?', a: 'Because.', lessonId: 'l1', courseId: 'c1', unitId: 'u1' }],
     });
+  });
+
+  it('deep-freezes the loaded data, so changing a loaded lesson throws in strict mode', async () => {
+    const { bundle, root } = fixtureBundle();
+    const out = outDir();
+    emit(bundle, out, root);
+    const lesson = (await import(/* @vite-ignore */ pathToFileURL(join(out, 'lessons/l1.ts')).href)).default;
+    expect(() => {
+      lesson.title = 'changed';
+    }).toThrow(TypeError);
+    expect(() => {
+      lesson.steps[0].title = 'changed';
+    }).toThrow(TypeError);
+    expect(() => lesson.steps.push({})).toThrow(TypeError);
+    const catalog = (await import(/* @vite-ignore */ pathToFileURL(join(out, 'catalog.ts')).href)).default;
+    expect(Object.isFrozen(catalog.lessons[0])).toBe(true);
   });
 
   it('deletes modules that are no longer in the bundle', () => {

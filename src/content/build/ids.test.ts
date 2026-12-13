@@ -142,7 +142,7 @@ describe('the ledger checks in loadContent', () => {
 
   it('is happy when a gone ID is listed in retired.yaml', () => {
     const { bundle, issues } = load({
-      'released-ids.txt': ledger(...FIXTURE_IDS, 'question:lf-pool-99'),
+      'released-ids.txt': ledger(...[...FIXTURE_IDS, 'question:lf-pool-99'].sort()),
       'retired.yaml': { retired: [{ id: 'question:lf-pool-99', reason: 'Replaced by a better question.' }] },
     });
     expect(real(issues)).toEqual([]);
@@ -273,5 +273,77 @@ describe('the ledger checks in loadContent', () => {
     expect(real(issues).map((i) => i.message)).toEqual([
       '"lesson:old" was deleted from content/released-ids.txt. Lines are never removed. Retire the ID instead.',
     ]);
+  });
+
+  describe('ledger format', () => {
+    const sorted = FIXTURE_IDS;
+    const find = (issues: ContentIssue[], text: string) => issues.filter((i) => i.message.includes(text));
+
+    it('warns about an unsorted ledger at the first line out of order, and errors with strict', () => {
+      const lines = [...sorted];
+      [lines[2], lines[3]] = [lines[3]!, lines[2]!];
+      const text = ledger(...lines);
+      const lax = load({ 'released-ids.txt': text });
+      expect(real(lax.issues)).toEqual([
+        { severity: 'warning', file: LEDGER_FILE, line: 4, column: 1, message: "content/released-ids.txt isn't sorted. Run npm run content:lock." },
+      ]);
+      expect(lax.bundle).not.toBeNull();
+      const strict = load({ 'released-ids.txt': text }, { strict: true });
+      expect(find(strict.issues, "isn't sorted")).toEqual([
+        { severity: 'error', file: LEDGER_FILE, line: 4, column: 1, message: "content/released-ids.txt isn't sorted. Run npm run content:lock." },
+      ]);
+      expect(strict.bundle).toBeNull();
+    });
+
+    it('warns about a duplicate line at its second occurrence, and errors with strict', () => {
+      const text = ledger(...sorted.slice(0, 3), sorted[2]!, ...sorted.slice(3));
+      const lax = load({ 'released-ids.txt': text });
+      expect(real(lax.issues)).toEqual([
+        { severity: 'warning', file: LEDGER_FILE, line: 4, column: 1, message: 'content/released-ids.txt has a duplicate line. Run npm run content:lock.' },
+      ]);
+      const strict = load({ 'released-ids.txt': text }, { strict: true });
+      expect(find(strict.issues, 'duplicate')[0]?.severity).toBe('error');
+    });
+
+    it('warns about CRLF line endings at the first such line, and errors with strict', () => {
+      const text = `${sorted.join('\r\n')}\r\n`;
+      const lax = load({ 'released-ids.txt': text });
+      expect(real(lax.issues)).toEqual([
+        { severity: 'warning', file: LEDGER_FILE, line: 1, column: 1, message: 'content/released-ids.txt has CRLF line endings. Run npm run content:lock.' },
+      ]);
+      expect(lax.bundle).not.toBeNull();
+      expect(find(load({ 'released-ids.txt': text }, { strict: true }).issues, 'CRLF')[0]?.severity).toBe('error');
+    });
+
+    it('stays quiet for a sorted, unique, LF ledger with blank lines', () => {
+      expect(real(load({ 'released-ids.txt': `${sorted.join('\n')}\n\n` }, { strict: true }).issues)).toEqual([]);
+    });
+  });
+
+  describe('retired.yaml', () => {
+    it('flags a duplicate ID at its second occurrence', () => {
+      const { issues } = load({
+        'retired.yaml': ['retired:', '  - id: lesson:old', '    reason: One.', '  - id: lesson:old', '    reason: Two.', ''].join('\n'),
+      });
+      expect(real(issues)).toEqual([
+        {
+          severity: 'error',
+          file: RETIRED_FILE,
+          line: 4,
+          column: 9,
+          message: '"lesson:old" is listed twice in retired.yaml. The first is on line 2.',
+        },
+      ]);
+    });
+
+    it('checks the reason as inline markdown, at its line', () => {
+      const { issues, bundle } = load({
+        'retired.yaml': ['retired:', '  - id: lesson:old', '    reason: Used <b>bold</b> html.', ''].join('\n'),
+      });
+      expect(real(issues)).toEqual([
+        { severity: 'error', file: RETIRED_FILE, line: 3, column: expect.any(Number), message: "Raw HTML isn't allowed. Use **bold** or *italic*." },
+      ]);
+      expect(bundle).toBeNull();
+    });
   });
 });

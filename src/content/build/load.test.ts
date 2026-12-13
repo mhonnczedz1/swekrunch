@@ -261,6 +261,23 @@ describe('check 1: names equal IDs', () => {
 });
 
 describe('check 2: lists match folders', () => {
+  it('warns about a course folder that path.yaml does not list, at its course.yaml', () => {
+    const { issues, bundle } = load((files) => {
+      files['courses/c2/course.yaml'] = { id: 'c2', title: 'Course two', summary: 'The second course.', units: ['u1'] };
+    });
+    expect(issues).toContainEqual(
+      issue('warning', 'content/courses/c2/course.yaml', 1, `Course "c2" isn't in path.yaml, so learners won't see it.`, 1),
+    );
+    // The rest of this tree is still wrong (c2 has no unit), but the warning itself never blocks.
+    expect(issues.filter((i) => i.message.includes("isn't in path.yaml")).every((i) => i.severity === 'warning')).toBe(true);
+    expect(bundle).toBeNull();
+  });
+
+  it('does not warn when path.yaml lists every course folder', () => {
+    const { issues } = load();
+    expect(issues.filter((i) => i.message.includes("isn't in path.yaml"))).toEqual([]);
+  });
+
   it('flags a lesson folder that unit.yaml does not list', () => {
     const { issues, root } = load((files) => {
       addLesson(files, 'l2', 'lg');
@@ -440,7 +457,53 @@ describe('check 4: IDs unique in a lesson or mock', () => {
   });
 });
 
+describe('check 4: a pool question may not reuse a step ID', () => {
+  it('flags a pool question whose ID is a non-check step ID in the same lesson, at the pool entry', () => {
+    const { issues, root } = load((files) => {
+      lesson(files).pool[0].id = 'intro';
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        LESSON_FILE,
+        lineOf(root, LESSON, 'id: intro', 2),
+        `Question ID "intro" is also a step ID in this lesson. The step is on line ${lineOf(root, LESSON, 'id: intro')}.`,
+      ),
+    ]);
+  });
+
+  it('reports a pool question that repeats a check step ID once (as the shared Question ID)', () => {
+    const { issues } = load((files) => {
+      lesson(files).pool[0].id = 'lf-check-1';
+    });
+    expect(real(issues).map((i) => i.message)).toEqual([expect.stringMatching(/^Question ID "lf-check-1" is also used at /)]);
+  });
+
+  it('allows other cross-kind matches: a pool ID equal to a lesson ID or to a step ID in another lesson', () => {
+    const { issues } = load((files) => {
+      addLesson(files, 'l2', 'lg');
+      lesson(files, 'courses/c1/u1/l2/lesson.yaml').pool[0].id = 'l1';
+      lesson(files, 'courses/c1/u1/l2/lesson.yaml').steps[2].id = 'lf-pool-1';
+    });
+    expect(real(issues).filter((i) => i.severity === 'error')).toEqual([]);
+  });
+});
+
 describe('check 5: review names reviewable steps', () => {
+  it('flags a step ID listed twice in review, at the second one', () => {
+    const { issues, root } = load((files) => {
+      lesson(files).review = ['lf-check-1', 'lf-check-1'];
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        LESSON_FILE,
+        lineOf(root, LESSON, '- lf-check-1', 2),
+        `"lf-check-1" is listed twice in review. The first is on line ${lineOf(root, LESSON, '- lf-check-1')}.`,
+      ),
+    ]);
+  });
+
   it('flags a review item that is not a check, build, or probe step', () => {
     const { issues, root } = load((files) => {
       lesson(files).review = ['lf-check-1', 'intro'];
@@ -564,6 +627,19 @@ describe('check 8: markdown', () => {
     expect(real(issues)).toEqual([
       issue('error', LESSON_FILE, 22, "Raw HTML isn't allowed. Use **bold** or *italic*.", 11),
     ]);
+  });
+
+  it('keeps an error in a `>` folded block on the field line, since folding joins the lines', () => {
+    const doc = lessonFixture();
+    (doc.steps[0] as Doc).body = 'BODYMARK';
+    const lines = stringify(doc).split('\n');
+    const at = lines.findIndex((line) => line.includes('body: BODYMARK'));
+    const indent = ' '.repeat(lines[at]!.length - lines[at]!.trimStart().length);
+    lines.splice(at, 1, `${indent}body: >`, `${indent}  First line.`, `${indent}  Has <b>bold</b> html.`);
+    const { issues } = load((files) => {
+      files[LESSON] = lines.join('\n');
+    });
+    expect(real(issues)).toEqual([issue('error', LESSON_FILE, at + 1, "Raw HTML isn't allowed. Use **bold** or *italic*.", expect.any(Number))]);
   });
 
   it('places an inline field error at the value', () => {
@@ -950,6 +1026,40 @@ describe('check 14: no giveaways', () => {
       issue('error', LESSON_FILE, lineOf(root, LESSON, 'text: None of the above'), `"None of the above" isn't allowed as an option. Name the option instead.`),
       issue('error', LESSON_FILE, lineOf(root, LESSON, 'text: All of the above'), `"All of the above" isn't allowed as an option. Name the option instead.`),
       issue('error', LESSON_FILE, lineOf(root, LESSON, 'text: none OF the above.'), `"none OF the above." isn't allowed as an option. Name the option instead.`),
+    ]);
+  });
+
+  it('finds "All of the above" through markdown, spacing, case, and trailing punctuation', () => {
+    const variants = ['All of the above.', 'all  of the ABOVE!', '**None of the above**', '`none of the above`', '*All of the above*?', '  none\tof  the above  '];
+    const { issues } = load((files) => {
+      const doc = lesson(files);
+      variants.forEach((text, i) => {
+        doc.pool[i].options[2].text = text;
+      });
+    });
+    expect(real(issues).filter((i) => i.message.includes("isn't allowed as an option"))).toHaveLength(variants.length);
+  });
+
+  it('does not flag an option that merely contains the phrase', () => {
+    const { issues } = load((files) => {
+      lesson(files).pool[0].options[2].text = 'Both of the above, plus one more';
+    });
+    expect(real(issues).filter((i) => i.message.includes("isn't allowed as an option"))).toEqual([]);
+  });
+
+  it('flags "All of the above" in a mock choice exercise', () => {
+    const { issues, root } = load((files) => {
+      const mock = mockFixture('m1');
+      (mock.steps[0]!.exercise as { options: { text: string }[] }).options[2]!.text = 'All of the above.';
+      files['mocks/m1.yaml'] = mock;
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        'content/mocks/m1.yaml',
+        lineOf(root, 'mocks/m1.yaml', 'text: All of the above.'),
+        `"All of the above." isn't allowed as an option. Name the option instead.`,
+      ),
     ]);
   });
 

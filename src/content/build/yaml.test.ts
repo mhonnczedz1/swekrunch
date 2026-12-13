@@ -272,6 +272,14 @@ describe('parseWith', () => {
     ]);
   });
 
+  it('keeps a missing-field error that lands on a line with a curly quote or tab', () => {
+    const text = lessonText(hookStep().replace('  - id: h', '  - id: h # “note”'));
+    const { issues } = parseWith(LessonSchema, readYaml(FILE, text));
+    const onLine = (line: number) => issues.filter((i) => i.line === line).map((i) => i.message.split('.')[0]);
+    expect(issues.map((i) => i.message.split('.')[0])).toContain('Missing `body`');
+    expect(onLine(8)).toEqual(expect.arrayContaining(['Missing `body`', expect.stringContaining('Curly quote')]));
+  });
+
   it('skips the schema and returns the YAML errors when the text does not parse', () => {
     const doc = readYaml(FILE, 'id: a\nlist: [1, 2\nnext: 3\n');
     const { value, issues } = parseWith(LessonSchema, doc);

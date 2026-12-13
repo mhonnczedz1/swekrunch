@@ -266,6 +266,18 @@ describe('content build CLI', () => {
       expect(lockWith([...ids.slice(1), ...ids.slice(1)])).toContain('content:lock: added 1 ID\n');
     });
 
+    it('rewrites an unsorted, duplicated, CRLF ledger as sorted, unique, LF lines with a final newline', () => {
+      const ids = collectIds(loadedIds());
+      const messy = `${[...ids].reverse().concat(ids[0] as string).join('\r\n')}\r\n`;
+      const root = makeContentTree((files) => {
+        files['released-ids.txt'] = messy;
+      });
+      const result = run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toMatch(/isn't sorted\. Run npm run content:lock\./);
+      expect(readFileSync(join(root, 'released-ids.txt'), 'utf8')).toBe(`${ids.join('\n')}\n`);
+    });
+
     it('writes nothing when there are errors', () => {
       const root = makeContentTree((files) => {
         delete (files['courses/c1/u1/l1/lesson.yaml'] as { steps: { body?: string }[] }).steps[0]?.body;

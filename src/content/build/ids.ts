@@ -50,6 +50,30 @@ export function readLedger(text: string): { entries: LedgerEntry[]; problems: Le
   return { entries, problems };
 }
 
+/**
+ * Format problems in a ledger that `content:lock` fixes: CRLF line endings, lines out of order, and repeated
+ * lines. Each kind is reported once, at its first offending line (the second occurrence for a repeat).
+ * Blank lines are ignored. Lines are compared as written (trimmed), the order `content:lock` writes them in.
+ */
+export function ledgerFormatProblems(text: string): { line: number; kind: 'crlf' | 'unsorted' | 'duplicate' }[] {
+  const found = new Map<'crlf' | 'unsorted' | 'duplicate', number>();
+  const note = (kind: 'crlf' | 'unsorted' | 'duplicate', line: number): void => {
+    if (!found.has(kind)) found.set(kind, line);
+  };
+  const seen = new Set<string>();
+  let previous: string | null = null;
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim();
+    if (raw.endsWith('\r')) note('crlf', i + 1);
+    if (line === '') return;
+    if (seen.has(line)) note('duplicate', i + 1);
+    else if (previous !== null && byText(previous, line) > 0) note('unsorted', i + 1);
+    seen.add(line);
+    previous = line;
+  });
+  return [...found].map(([kind, line]) => ({ kind, line })).sort((a, b) => a.line - b.line);
+}
+
 /** The keys of a ledger, sorted and unique. Lines that aren't keys are skipped (`readLedger` reports them). */
 export function parseLedger(text: string): LedgerKey[] {
   return sortedUnique(readLedger(text).entries.map((entry) => entry.key));

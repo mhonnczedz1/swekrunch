@@ -14,7 +14,8 @@ export type YamlLocation = {
   /**
    * First line of a scalar's text. For a `|` or `>` block scalar that is the line after the
    * indicator; for everything else it equals `line`. Only a `|` literal block keeps its line
-   * breaks, so only there do markdown errors get an exact line (a `>` folded block joins its lines).
+   * breaks, so only there do markdown errors get an exact line (a `>` folded block joins its lines, so
+   * its errors are reported on `line`, the field's first line, not on `contentLine`).
    */
   contentLine: number;
 };
@@ -320,6 +321,7 @@ function parseWithRaw<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null;
   if (result.success) return { value: result.data, issues };
 
   // A tab or curly quote already explains whatever the schema says about that line, so drop the echo.
+  // A "Missing" error is the exception: a quote on the line doesn't explain a field that isn't there.
   const flagged = new Set(
     doc.issues.filter((i) => i.message === TAB_MESSAGE || i.message === CURLY_MESSAGE).map((i) => i.line),
   );
@@ -335,6 +337,6 @@ function parseWithRaw<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null;
     const { line, column } = doc.locate(issue.path as YamlPath);
     issues.push(error(line, column, zodMessage(issue, doc.data)));
   }
-  const kept = issues.filter((issue, i) => i < before || !flagged.has(issue.line));
+  const kept = issues.filter((issue, i) => i < before || !flagged.has(issue.line) || issue.message.startsWith('Missing'));
   return { value: null, issues: kept.sort(bySpot) };
 }

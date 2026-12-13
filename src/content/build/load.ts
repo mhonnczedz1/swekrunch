@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, posix, resolve } from 'node:path';
 import type { z } from 'zod';
+import { parseInline } from '../markdown.ts';
 import { CourseSchema, FaqSchema, LessonSchema, MockSchema, PathSchema, UnitSchema } from '../schema/index.ts';
 import type { CheckStep, Id, Lesson, PoolQuestion } from '../schema/index.ts';
 import { RetiredSchema } from '../schema/meta.ts';
@@ -26,7 +27,7 @@ import {
   lessonQuestions,
 } from './cross-checks.ts';
 import type { LessonNode, Loaded, Tree, UnitNode } from './cross-checks.ts';
-import { collectIds, diffIds, ledgerRemovals, readLedger } from './ids.ts';
+import { collectIds, diffIds, ledgerFormatProblems, ledgerRemovals, readLedger } from './ids.ts';
 import { isFile } from './examples.ts';
 import type { ContentIssue } from './issues.ts';
 import { parseWith, readYaml } from './yaml.ts';
@@ -260,6 +261,12 @@ function checkLedger(
   const { entries, problems } = readLedger(ledgerText ?? '');
 
   for (const { line, message } of problems) error(ledgerFile, line, 1, `This line isn't a valid ID. ${message}`);
+  // `content:lock` fixes these, so they are warnings, and errors under --strict (CI).
+  const formatSeverity = opts.strict === true ? 'error' : 'warning';
+  for (const { line, kind } of ledgerFormatProblems(ledgerText ?? '')) {
+    const what = kind === 'crlf' ? 'has CRLF line endings' : kind === 'unsorted' ? "isn't sorted" : 'has a duplicate line';
+    sink.push({ severity: formatSeverity, file: ledgerFile, line, column: 1, message: `${ledgerFile} ${what}. Run npm run content:lock.` });
+  }
   if (typeof opts.previousLedger === 'string') {
     for (const key of ledgerRemovals(opts.previousLedger, ledgerText ?? '')) {
       error(
@@ -272,6 +279,7 @@ function checkLedger(
   }
 
   const retired = loadRetired(join(root, 'retired.yaml'), retiredFile, sink);
+  if (retired !== null) checkRetired(retired, retiredFile, sink);
   if (ledgerText === null && opts.strict === true && bundle !== null && collectIds(bundle).length > 0) {
     error(ledgerFile, 1, 1, `${ledgerFile} is missing. Run npm run content:lock.`);
     return;
@@ -301,6 +309,33 @@ function checkLedger(
       message: `${count} in ${ledgerFile} yet (${named}). Run npm run content:lock.`,
     });
   }
+}
+
+/** Retired IDs are listed once each, and a reason is inline markdown. */
+function checkRetired(retired: { value: Retired; doc: YamlDoc }, file: string, sink: ContentIssue[]): void {
+  const first = new Map<string, number>();
+  retired.value.retired.forEach((entry, i) => {
+    const earlier = first.get(entry.id);
+    if (earlier === undefined) {
+      first.set(entry.id, i);
+      return;
+    }
+    const spot = retired.doc.locate(['retired', i, 'id']);
+    const line = retired.doc.locate(['retired', earlier, 'id']).line;
+    sink.push({
+      severity: 'error',
+      file,
+      line: spot.line,
+      column: spot.column,
+      message: `"${entry.id}" is listed twice in retired.yaml. The first is on line ${line}.`,
+    });
+  });
+  retired.value.retired.forEach((entry, i) => {
+    const spot = retired.doc.locate(['retired', i, 'reason']);
+    for (const error of parseInline(entry.reason).errors) {
+      sink.push({ severity: 'error', file, line: spot.contentLine, column: spot.column, message: error.message });
+    }
+  });
 }
 
 /** `retired.yaml` read and checked. Missing or empty means nothing is retired. `null` when it has errors. */

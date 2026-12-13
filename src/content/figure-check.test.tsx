@@ -54,6 +54,26 @@ function EmSizes() {
   );
 }
 
+/** One text node per case, so the test reads the smallest size the check finds. */
+const SIZE_CASES: Record<string, () => React.JSX.Element> = {
+  shorthand: () => <text style={{ font: '10px sans-serif' }}>x</text>,
+  shorthandFull: () => <text style={{ font: 'italic bold 10px/1.2 Arial' }}>x</text>,
+  rem: () => <text style={{ fontSize: '0.5rem' }}>x</text>,
+  remAttr: () => <text fontSize="0.5rem">x</text>,
+  unitlessStyle: () => <text style={{ fontSize: 10 }}>x</text>,
+  unitlessAttr: () => <text fontSize={10}>x</text>,
+  svgAttr: () => <text fontSize="10">x</text>,
+};
+
+function SizeCase({ which }: { which: string }) {
+  const Case = SIZE_CASES[which] as () => React.JSX.Element;
+  return (
+    <svg>
+      <Case />
+    </svg>
+  );
+}
+
 function TableCheck({ caption }: { caption: string }) {
   return (
     <figure>
@@ -74,6 +94,7 @@ const figures: LessonFigures = defineFigures({
   edge: { props: z.object({ size: z.number() }), Component: Edge },
   px: { props: z.object({}), Component: PxAndEm },
   em: { props: z.object({}), Component: EmSizes },
+  size: { props: z.object({ which: z.string() }), Component: SizeCase },
   noProps: { Component: Coats } as never,
   noComponent: { props: z.object({}) } as never,
 });
@@ -97,7 +118,7 @@ describe('checkFigureRefs', () => {
         file: 'content/les-a/lesson.yaml',
         line: 12,
         column: 7,
-        message: 'Figure "coatz" isn\'t in figures.tsx. Defined: broken, coats, edge, em, keys, noComponent, noProps, px, tableCheck.',
+        message: 'Figure "coatz" isn\'t in figures.tsx. Defined: broken, coats, edge, em, keys, noComponent, noProps, px, size, tableCheck.',
       },
     ]);
   });
@@ -176,6 +197,31 @@ describe('checkFigureRefs', () => {
     expect(await checkFigureRefs([site('edge', { size: 12.5 })], load)).toEqual([]);
     const issues = await checkFigureRefs([site('edge', { size: 12.4 })], load);
     expect(issues[0]?.message).toMatch(/draws text at 12.4 units/);
+  });
+
+  it.each([
+    ['shorthand', 10],
+    ['shorthandFull', 10],
+    ['rem', 8],
+    ['remAttr', 8],
+    ['unitlessStyle', 10],
+    ['unitlessAttr', 10],
+    ['svgAttr', 10],
+  ])('reads %s sizes (%s units)', async (which, units) => {
+    const issues = await checkFigureRefs([site('size', { which })], load);
+    expect(issues[0]?.message).toMatch(new RegExp(`draws text at ${units} units`));
+  });
+
+  it('accepts big enough shorthand and rem sizes', async () => {
+    const big: Record<string, () => React.JSX.Element> = {
+      a: () => <text style={{ font: '14px sans-serif' }}>x</text>,
+      b: () => <text style={{ fontSize: '1rem' }}>x</text>,
+      c: () => <text style={{ font: 'bold 1.2em sans-serif' }}>x</text>,
+    };
+    for (const [key, Case] of Object.entries(big)) {
+      const defs = defineFigures({ f: { props: z.object({}), Component: () => <svg><Case /></svg> } });
+      expect(await checkFigureRefs([site('f')], async () => defs), key).toEqual([]);
+    }
   });
 
   it('ignores em and percent sizes', async () => {

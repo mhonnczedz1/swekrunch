@@ -180,6 +180,12 @@ export function checkLists(tree: Tree, sink: Sink): void {
   if (path) {
     const folders = tree.courses.map((c) => c.dir);
     compareList(sink, path, 'courses', path.value.courses, folders, 'Course', 'path.yaml', false);
+    // A course nobody lists still builds, but learners can't reach it, so it is a warning (the folder may be work in progress).
+    for (const course of tree.courses) {
+      if (course.loaded !== null && !path.value.courses.includes(course.dir)) {
+        reportAtTop(sink, course.loaded, `Course "${course.dir}" isn't in path.yaml, so learners won't see it.`, 'warning');
+      }
+    }
   }
   for (const course of tree.courses) {
     const loaded = ok(course.loaded);
@@ -267,6 +273,15 @@ export function checkScopedIds(tree: Tree, sink: Sink): void {
   for (const { loaded } of lessonEntries(tree)) {
     repeats(sink, loaded, loaded.value.steps, 'steps', 'Step', 'lesson');
     repeats(sink, loaded, loaded.value.concepts, 'concepts', 'Concept', 'lesson');
+    // A check step shares the "Question" ID space with the pool, which check 3 already reports. Other steps are
+    // matched here, so a pool question and a step can't share an ID in one lesson. Other cross-kind matches are fine.
+    const steps = loaded.value.steps;
+    loaded.value.pool.forEach((question, i) => {
+      const at = steps.findIndex((step) => step.kind !== 'check' && step.id === question.id);
+      if (at < 0) return;
+      const { line } = loaded.doc.locate(['steps', at, 'id']);
+      report(sink, loaded, ['pool', i, 'id'], `Question ID "${question.id}" is also a step ID in this lesson. The step is on line ${line}.`);
+    });
   }
   for (const mock of validMocks(tree)) repeats(sink, mock, mock.value.steps, 'steps', 'Step', 'mock');
 }
@@ -280,7 +295,15 @@ const REVIEWABLE = ['check', 'build', 'probe'];
 export function checkReview(tree: Tree, sink: Sink): void {
   for (const { loaded } of lessonEntries(tree)) {
     const allowed = new Set(loaded.value.steps.filter((s) => REVIEWABLE.includes(s.kind)).map((s) => s.id));
+    const seen = new Map<string, number>();
     loaded.value.review?.forEach((id, i) => {
+      const earlier = seen.get(id);
+      if (earlier !== undefined) {
+        const { line } = loaded.doc.locate(['review', earlier]);
+        report(sink, loaded, ['review', i], `"${id}" is listed twice in review. The first is on line ${line}.`);
+        return;
+      }
+      seen.set(id, i);
       if (!allowed.has(id)) report(sink, loaded, ['review', i], `"${id}" isn't a check, build, or probe step in this lesson.`);
     });
   }
@@ -473,11 +496,17 @@ function parentIndent(loaded: Loaded<unknown>, path: YamlPath, loc: { line: numb
   return Math.max(0, before.lastIndexOf('-'));
 }
 
-/** Where a markdown error lands: exactly inside a `|` block, at the value's line for other scalars. */
+/**
+ * Where a markdown error lands: exactly inside a `|` block, at the value's line for other scalars. A `>` folded
+ * block joins its lines, so its errors stay on the field's first line (the one holding the key and the `>`).
+ */
 function placeMdError(loaded: Loaded<unknown>, path: YamlPath, error: MdError): { line: number; column: number } {
   const loc = loaded.doc.locate(path);
   const isLiteral = loaded.lines[loc.line - 1]?.[loc.column - 1] === '|' && loc.contentLine > loc.line;
-  if (!isLiteral) return { line: loc.contentLine, column: loc.column };
+  if (!isLiteral) {
+    const folded = loaded.lines[loc.line - 1]?.[loc.column - 1] === '>' && loc.contentLine > loc.line;
+    return { line: folded ? loc.line : loc.contentLine, column: loc.column };
+  }
   const header = (loaded.lines[loc.line - 1] ?? '').slice(loc.column - 1);
   const explicit = /^\|(?:[+-]?([1-9])|([1-9])[+-]?)?(?:\s|$)/.exec(header);
   const digit = Number(explicit?.[1] ?? explicit?.[2] ?? 0);
@@ -710,7 +739,18 @@ export function checkTestYourself(tree: Tree, sink: Sink): void {
 // Check 14: no giveaways
 // ---------------------------------------------------------------------------
 
-const VAGUE_OPTION = /^\s*(all|none) of the above[.!]?\s*$/i;
+/** "All of the above" or "None of the above", once markdown marks, spacing, case, and end punctuation are set aside. */
+const VAGUE_OPTION = /^(all|none) of the above$/;
+
+function isVagueOption(text: string): boolean {
+  const plain = text
+    .replace(/\*|`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[\p{P}\s]+$/u, '');
+  return VAGUE_OPTION.test(plain);
+}
 const LONG_ANSWER_RATIO = 1.25;
 const LONGEST_SHARE = 1 / 3;
 const TRUE_SHARE: readonly [number, number] = [0.3, 0.7];
@@ -722,6 +762,16 @@ function rightOptionIndex(options: readonly ChoiceOption[], answer: string): num
 }
 
 export function checkGiveaways(tree: Tree, sink: Sink): void {
+  for (const mock of validMocks(tree)) {
+    mock.value.steps.forEach((step, i) => {
+      if (step.exercise.type !== 'choice') return;
+      step.exercise.options.forEach((option, j) => {
+        if (isVagueOption(option.text)) {
+          report(sink, mock, ['steps', i, 'exercise', 'options', j, 'text'], `"${option.text.trim()}" isn't allowed as an option. Name the option instead.`);
+        }
+      });
+    });
+  }
   for (const { loaded } of lessonEntries(tree)) {
     const lesson = loaded.value;
     const questions = lessonQuestions(lesson);
@@ -737,7 +787,7 @@ export function checkGiveaways(tree: Tree, sink: Sink): void {
       if (question.format !== 'choice') continue;
       const { options } = question as unknown as { options: ChoiceOption[] };
       options.forEach((option, i) => {
-        if (VAGUE_OPTION.test(option.text)) {
+        if (isVagueOption(option.text)) {
           report(sink, loaded, [...path, 'options', i, 'text'], `"${option.text.trim()}" isn't allowed as an option. Name the option instead.`);
         }
       });
