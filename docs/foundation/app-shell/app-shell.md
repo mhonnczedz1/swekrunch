@@ -184,9 +184,9 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 
 **Files:** create `.github/workflows/ci.yml`.
 
-- [ ] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `git fetch origin main` (the content-format released-IDs check compares against `main`; or check out with `fetch-depth: 0`), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
-- [ ] **Step 2:** open the PR for this task. Expected: CI runs on it and passes.
-- [ ] **Step 3:** commit: `ci: run verify on every PR`.
+- [x] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `git fetch origin main` (the content-format released-IDs check compares against `main`; or check out with `fetch-depth: 0`), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
+- [x] **Step 2:** open the PR for this task. Expected: CI runs on it and passes.
+- [x] **Step 3:** commit: `ci: run verify on every PR`.
 - [ ] **Step 4 (at the MVP, after Task 0 Step 5):** Vercel builds a preview for each PR. Open a PR and expect a preview URL.
 
 ### Task 3: Theme preference with no flash
@@ -238,6 +238,8 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] **Step 3:** create the catalog stub, the pages, and `AppFrame`.
 - [x] **Step 4:** run the same command. Expected: PASS in all 6 projects.
 - [x] **Step 5:** commit: `feat(shell): every route as a static placeholder with the app frame`.
+
+**Left for Path home:** More stays open after Escape, after a tap outside, and after tapping a link to the current page; the tab bar has no background; More items get no `aria-current`; no test at exactly 900px.
 
 ### Task 5: Offline support
 
@@ -343,7 +345,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 
 - [ ] Task 0: local git and worktrees (done); GitHub repo (done); Vercel, DNS (at the MVP); branch protection (with Task 2)
 - [x] Task 1: Scaffold and `verify`
-- [ ] Task 2: CI (right after Task 4); Vercel previews (at the MVP)
+- [ ] Task 2: CI (done, first run green on PR #2); Vercel previews (at the MVP)
 - [x] Task 3: Theme with no flash
 - [x] Task 4: Routes and app frame
 - [ ] Task 5: Offline support
