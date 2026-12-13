@@ -87,6 +87,7 @@ The exact Serwist setup, the caching strategy per asset type, the lint and forma
 - Every route works offline after the first load. Every UI check runs at phone and desktop sizes, in light and dark, and with reduced motion.
 - New screens (settings, welcome) need an approved HTML mockup in `docs/design/explorations/` before they're built.
 - If TypeScript 7 breaks `next build` type checking, pin the newest TypeScript 6 release and note it here.
+  - **Applied (Task 1):** TypeScript is pinned to 6.0.3, because `eslint-config-next` 16.5.1 and `typescript-eslint` 8.75.0 both declare a `<6.1.0` peer range and typescript-eslint refuses to load on TS 7. `next build` type checking itself works on 7.0.2.
 - If `@serwist/turbopack` can't precache every generated route, switch to `@serwist/next` with `next build --webpack` and note it here.
 
 ### Review focus
@@ -152,7 +153,7 @@ This task is the reviewer session's, not an orchestrator's. Steps marked **(user
 - Produces: `scripts/verify.mjs` reads an ordered `STEPS` array of `[label, command]` and skips steps whose npm script doesn't exist yet.
 - Produces: `scripts/check-progress.mjs`, run as `npm run progress:check`. It exports `readHeader(markdown: string): { status: string; active: string; next: string; waitingOn: string }` (from the four `- **Field:** value` lines after the `progress-header` comment) and `checkProgress(root: string): string[]` (one message per mismatch, `[]` when everything agrees). It compares each `docs/<feature>/PROGRESS.md` header with that feature's row in the root `PROGRESS.md` Status table (the row whose link points at the file), and reports a missing header, a missing row, or a field that differs: `docs/content/PROGRESS.md: Next is "content-format Task 2" but the root Status table says "content-format Task 1".` It exits 1 when there are messages.
 
-- [ ] **Step 1: Write the failing test** `src/smoke.test.ts`:
+- [x] **Step 1: Write the failing test** `src/smoke.test.ts`:
 
 ```ts
 import { test, expect } from 'vitest';
@@ -168,11 +169,11 @@ test('verify runs checks in the agreed order', () => {
   - Changing one feature's `Next` gives exactly the mismatch message above.
   - A feature file with no header, and a feature with no root row, each give one message naming the file.
   - `checkProgress` on the real repo gives `[]`.
-- [ ] **Step 2:** `npx vitest run src/smoke.test.ts scripts/check-progress.test.ts`. Expected: FAIL, cannot find `scripts/verify.mjs`.
-- [ ] **Step 3:** create the Next.js app (App Router, TypeScript, no Tailwind, `src/` aliases `@/*` → `src/*`), pin the versions from the tech stack, and write `scripts/verify.mjs` and `scripts/check-progress.mjs` (plain Node, no dependencies). `verify` runs each step with `npm run <label>`, skips missing scripts with a "skipped" line, and exits non-zero on the first failure.
-- [ ] **Step 4:** `playwright.config.ts`: `webServer` runs `npm run start -- -p 4173` (the build comes from `verify`); `baseURL` is `http://127.0.0.1:4173`. Projects: `desktop` (Desktop Chrome, 1280x800), `phone` (Pixel 7), `phone-webkit` (iPhone 15), each in light and dark via `colorScheme`, so 6 projects. Add `tests/e2e/smoke.spec.ts`: `/` returns 200 and shows an `<h1>`.
-- [ ] **Step 5:** `npm run verify`. Expected: lint, typecheck, test, build, and e2e pass, and content, examples, and gallery print "skipped". Run the server with the Bash tool's `run_in_background` if starting it by hand.
-- [ ] **Step 6:** `git status`: no `.next/`, `test-results/`, or `playwright-report/` staged. Commit: `chore: scaffold Next.js app with verify script`.
+- [x] **Step 2:** `npx vitest run src/smoke.test.ts scripts/check-progress.test.ts`. Expected: FAIL, cannot find `scripts/verify.mjs`.
+- [x] **Step 3:** create the Next.js app (App Router, TypeScript, no Tailwind, `src/` aliases `@/*` → `src/*`), pin the versions from the tech stack, and write `scripts/verify.mjs` and `scripts/check-progress.mjs` (plain Node, no dependencies). `verify` runs each step with `npm run <label>`, skips missing scripts with a "skipped" line, and exits non-zero on the first failure.
+- [x] **Step 4:** `playwright.config.ts`: `webServer` runs `npm run start -- -p 4173` (the build comes from `verify`); `baseURL` is `http://127.0.0.1:4173`. Projects: `desktop` (Desktop Chrome, 1280x800), `phone` (Pixel 7), `phone-webkit` (iPhone 15), each in light and dark via `colorScheme`, so 6 projects. Add `tests/e2e/smoke.spec.ts`: `/` returns 200 and shows an `<h1>`.
+- [x] **Step 5:** `npm run verify`. Expected: lint, typecheck, test, build, and e2e pass, and content, examples, and gallery print "skipped". Run the server with the Bash tool's `run_in_background` if starting it by hand.
+- [x] **Step 6:** `git status`: no `.next/`, `test-results/`, or `playwright-report/` staged. Commit: `chore: scaffold Next.js app with verify script`.
 
 ### Task 2: CI and Vercel previews (at the MVP, after Task 0 Steps 4 and 5)
 
@@ -337,7 +338,7 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 ## Tracker
 
 - [ ] Task 0: local git and worktrees (done); GitHub, Vercel, DNS (at the MVP)
-- [ ] Task 1: Scaffold and `verify`
+- [x] Task 1: Scaffold and `verify`
 - [ ] Task 2: CI and Vercel previews (at the MVP)
 - [ ] Task 3: Theme with no flash
 - [ ] Task 4: Routes and app frame

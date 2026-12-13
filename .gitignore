@@ -10,6 +10,8 @@ node_modules/
 out/
 src/content/generated/
 public/sqlite/
+next-env.d.ts
+*.tsbuildinfo
 
 # Test output
 test-results/
