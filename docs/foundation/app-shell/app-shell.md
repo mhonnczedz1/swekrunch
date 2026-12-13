@@ -239,6 +239,8 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] **Step 4:** run the same command. Expected: PASS in all 6 projects.
 - [x] **Step 5:** commit: `feat(shell): every route as a static placeholder with the app frame`.
 
+**Left for Path home:** More stays open after Escape, after a tap outside, and after tapping a link to the current page; the tab bar has no background; More items get no `aria-current`; no test at exactly 900px.
+
 ### Task 5: Offline support
 
 **Files:** create `app/sw.ts`, `src/shell/sw-register.tsx`, and `tests/e2e/offline.spec.ts`. Modify `next.config.ts` and `app/layout.tsx`.

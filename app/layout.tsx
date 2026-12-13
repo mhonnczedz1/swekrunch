@@ -1,6 +1,18 @@
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { AppFrame } from '@/shell/app-frame';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
+
+export const metadata: Metadata = {
+  title: { default: 'SWEKrunch', template: '%s · SWEKrunch' },
+};
+
+// viewportFit 'cover' makes env(safe-area-inset-*) non-zero on iPhone. No themeColor here: src/shell/theme.ts manages it.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
