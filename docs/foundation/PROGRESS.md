@@ -2,7 +2,7 @@
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
-- **Active:** yes (stage 1)
+- **Active:** yes (stage 2)
 - **Next:** app-shell Tasks 3 and 4
 - **Waiting on:** nothing
 
@@ -24,7 +24,7 @@ Build order for the Foundation orchestrator. Each line links to a task in the sp
 
 ## Hand-offs other features wait on
 
-- [ ] app-shell Task 1 on `main`: Content starts
+- [x] app-shell Task 1 on `main`: Content starts
 - [ ] local-store Tasks 1 to 7 on `main`: needed by Lessons and Path home
 - [ ] design-system Tasks 3 to 10 on `main`: needed by Lessons, Path home, and content-format Task 9
 - [ ] voxel-engine Task 6 on `main`: needed by content-format Task 9 and Path home
@@ -34,7 +34,7 @@ Build order for the Foundation orchestrator. Each line links to a task in the sp
 
 | Specific feature | Doc | Tasks done | Status |
 | --- | --- | --- | --- |
-| App shell | `app-shell/app-shell.md` | Task 0 local steps and Task 1 done (GitHub, Vercel, DNS at the MVP) | Task 1 handed off for review; Tasks 3 and 4 next |
+| App shell | `app-shell/app-shell.md` | Task 0 local steps and Task 1 done (GitHub, Vercel, DNS at the MVP) | Task 1 merged to `main`; Tasks 3 and 4 next |
 | Local store | `local-store/local-store.md` | 0 of 9 | planned |
 | Design system | `design-system/design-system.md` | 0 of 13 | planned |
 | Voxel engine | `voxel-engine/voxel-engine.md` | 0 of 9 | planned |

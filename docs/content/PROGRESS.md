@@ -1,10 +1,10 @@
 # Content progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** planned
-- **Active:** no
+- **Status:** ready to start
+- **Active:** yes (stage 2)
 - **Next:** content-format Task 1
-- **Waiting on:** app-shell Task 1 on `main` (Foundation)
+- **Waiting on:** nothing
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
 

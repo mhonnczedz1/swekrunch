@@ -6,7 +6,7 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 
 ## Now
 
-**Stage 1. Active: Foundation only.** Phase 0 is done, and all six worktrees exist. Start the Foundation session in `../swekrunch-foundation`. Everything else stays idle.
+**Stage 2. Active: Foundation and Content.** App-shell Task 1 (the scaffold) is on `main`. Foundation continues with app-shell Tasks 3 and 4, and Content starts content-format Task 1 in `../swekrunch-content`. Everything else stays idle.
 
 ## Who can be active
 
@@ -76,8 +76,8 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
-| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 1) | app-shell Tasks 3 and 4 | nothing |
-| [Content](docs/content/PROGRESS.md) | planned | no | content-format Task 1 | app-shell Task 1 on `main` (Foundation) |
+| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | app-shell Tasks 3 and 4 | nothing |
+| [Content](docs/content/PROGRESS.md) | ready to start | yes (stage 2) | content-format Task 1 | nothing |
 | [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |

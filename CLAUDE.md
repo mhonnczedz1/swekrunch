@@ -78,7 +78,7 @@ When two or more hand-offs are waiting, the lead can ask the user to start extra
 - Each reviewer gets its own worktree with no branch checked out: `git worktree add --detach ../swekrunch-review-<n> main`. It checks out the feature branch there to test, and never commits.
 - The lead assigns each hand-off to one reviewer by message. The reviewer reviews it and tries hard to break it, the same way the lead would.
 - The reviewer sends its result to the orchestrator and to the lead: changes requested as a numbered list, or approved.
-- **Only the lead merges**, one branch at a time, and only the lead edits the root `PROGRESS.md`. Before merging an approved branch, the lead re-runs `verify` on the merged result, since another merge may have landed after the review.
+- **Only the lead merges**, one branch at a time, and only the lead edits the root `PROGRESS.md`, except that each orchestrator updates its own Status row together with its header. Before merging an approved branch, the lead re-runs `verify` on the merged result, since another merge may have landed after the review.
 - When no hand-offs are waiting, the lead removes the review worktrees and tells the user the extra sessions can be closed.
 
 ## Licenses
