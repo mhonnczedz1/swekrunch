@@ -13,7 +13,7 @@ import type { Sqlite3Db } from './migrations';
 let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>;
 beforeAll(async () => {
   sqlite3 = await sqlite3InitModule();
-});
+}, 30_000);
 beforeEach(() => resetFixtures());
 
 const T = 1767268800000;

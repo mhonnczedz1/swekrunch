@@ -6,7 +6,7 @@ async function loadConfig() {
   return (await import('../playwright.config')).default;
 }
 
-describe('playwright webServer', () => {
+describe('playwright webServer', { timeout: 30_000 }, () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });

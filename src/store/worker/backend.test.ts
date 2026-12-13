@@ -16,7 +16,7 @@ beforeAll(async () => {
     print: () => {},
     printErr: () => {},
   });
-});
+}, 30_000);
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {

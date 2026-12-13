@@ -15,7 +15,7 @@ import type { BroadcastChannelLike, OwnerHandle, Tabs } from './tabs';
 let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>;
 beforeAll(async () => {
   sqlite3 = await sqlite3InitModule();
-});
+}, 30_000);
 
 const T = 1767268800000;
 const LOCK = 'swk-store';

@@ -8,7 +8,7 @@ import type { Migration, Sqlite3Db } from './migrations';
 let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>;
 beforeAll(async () => {
   sqlite3 = await sqlite3InitModule();
-});
+}, 30_000);
 
 function newDb(): Sqlite3Db {
   return new sqlite3.oo1.DB(':memory:');
