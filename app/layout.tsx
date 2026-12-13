@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AppFrame } from '@/shell/app-frame';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -8,7 +9,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <AppFrame>{children}</AppFrame>
+      </body>
     </html>
   );
 }
