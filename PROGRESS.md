@@ -6,7 +6,18 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 
 ## Now
 
-**Stage 2. Active: Foundation and Content.** App-shell Task 1 (the scaffold) is on `main`. Foundation continues with app-shell Tasks 3 and 4, and Content starts content-format Task 1 in `../swekrunch-content`. Everything else stays idle.
+**Stage 2, paused.** Foundation and Content are paused at a task boundary, with everything committed and pushed. No session is open.
+
+**To resume:** the user opens the Foundation and Content sessions (Sonnet 5.5, medium effort), and the lead sends each a short resume kickoff pointing here.
+- **Foundation** (`feature/foundation`, local-store Tasks 1 to 6 done, not yet in a PR):
+  1. make `scripts/playwright-config.test.ts` independent of the folder, and pick the port block from `import.meta.dirname`
+  2. local-store Tasks 7 and 8
+  3. rebase, `verify`, and open the "local-store Tasks 1 to 8" PR (the Lessons and Path home hand-off)
+  4. design-system Task 1. Before that, the user must allow `fonts.gstatic.com` in their sandbox.
+- **Content** (`feature/content`, PR #9 open with the review fixes on top):
+  1. revert the `>` folded-block error line to the first text line (the lead's ruling)
+  2. rebase, run the full `verify`, and hand PR #9 back for review
+  3. code-examples Task 1. Its plan is approved, and it's on the branch.
 
 ## Who can be active
 
