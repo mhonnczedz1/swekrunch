@@ -241,17 +241,17 @@ describe('unsynced and meta', () => {
   test('listUnsynced orders by (device, seq); markSynced and markAllUnsynced adjust counts', async () => {
     const core = StoreCore.open(newDb());
     const rows = [
-      ev('lesson.done', { lesson: 'a' }, { device: 'b-dev', seq: 2 }),
-      ev('lesson.done', { lesson: 'b' }, { device: 'a-dev', seq: 2 }),
-      ev('lesson.done', { lesson: 'c' }, { device: 'a-dev', seq: 1 }),
+      ev('lesson.done', { lesson: 'a' }, { device: 'z-dev', seq: 2 }),
+      ev('lesson.done', { lesson: 'b' }, { device: '-a-dev', seq: 2 }),
+      ev('lesson.done', { lesson: 'c' }, { device: '-a-dev', seq: 1 }),
     ];
     await core.merge(rows, 'import');
     await core.append(pending(T));
     expect(core.countUnsynced()).toBe(4);
     const two = core.listUnsynced(2);
     expect(two.map((e) => [e.device, e.seq])).toEqual([
-      ['a-dev', 1],
-      ['a-dev', 2],
+      ['-a-dev', 1],
+      ['-a-dev', 2],
     ]);
     await core.markSynced(two.map((e) => e.id));
     expect(core.countUnsynced()).toBe(2);

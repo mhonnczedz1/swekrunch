@@ -406,7 +406,7 @@ export function openBackend(sqlite3: Sqlite3Static, deps?: {
 - The snapshot backend loads saved bytes into an in-memory database with `sqlite3.capi.sqlite3_deserialize` (bytes copied into wasm memory with `sqlite3.wasm.allocFromTypedArray`, flags `SQLITE_DESERIALIZE_FREEONCLOSE | SQLITE_DESERIALIZE_RESIZEABLE`, so the database can grow). `afterWrite` exports with `sqlite3.capi.sqlite3_js_db_export` and saves. If saving rejects, it restores the last good bytes into the database, then throws `StoreError('quota')` for `QuotaExceededError` and `StoreError('unavailable')` otherwise.
 - `persistent` is false only for `memory`.
 
-- [ ] **Step 1: Write the failing tests** (node environment, a fake snapshot store, a fake `wait` that records its arguments and resolves at once, and fake `openOpfs` functions that return a real in-memory database with a `release` spy):
+- [x] **Step 1: Write the failing tests** (node environment, a fake snapshot store, a fake `wait` that records its arguments and resolves at once, and fake `openOpfs` functions that return a real in-memory database with a `release` spy):
   - **Safari private mode:** `openOpfs` rejects with `new DOMException('', 'UnknownError')`. The result has `kind: 'indexeddb'` and `persistent: true`, and `wait` was never called.
   - `openSnapshots` also rejects with `InvalidStateError`: `kind: 'memory'`, `persistent: false`, and no throw.
   - With `force: 'indexeddb'`, the `openOpfs` spy is never called. With `force: 'memory'`, neither spy is called, and the result is `kind: 'memory'`.
@@ -416,10 +416,10 @@ export function openBackend(sqlite3: Sqlite3Static, deps?: {
   - `close()` on an OPFS backend closes the database and then calls `release` once.
   - Snapshot round trip: a core on the snapshot backend appends 2 events. A new backend on the same fake store opens a core with 2 events and the same device ID.
   - **Snapshot quota:** after 1 append, the fake store's next `save` rejects with `QuotaExceededError`. The append rejects with `'quota'`, `countUnsynced()` is still 1, a core reopened from the fake store has 1 event, and the next append succeeds with `seq` 2.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/backend.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `backend.ts`. The default `openOpfs` can't run in Node; Task 6's e2e tests cover it.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit message `feat(store): OPFS backend with IndexedDB and memory fallback`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/backend.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `backend.ts`. The default `openOpfs` can't run in Node; Task 6's e2e tests cover it.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit message `feat(store): OPFS backend with IndexedDB and memory fallback`.
 
 ### Task 5: Tab ownership
 
@@ -828,7 +828,7 @@ export { exportFileName };
 - [x] Task 1: Event schema, IDs, and days
 - [x] Task 2: Event order, reset visibility, and fixtures
 - [x] Task 3: SQLite core and migrations
-- [ ] Task 4: Storage backends and fallback
+- [x] Task 4: Storage backends and fallback
 - [ ] Task 5: Tab ownership
 - [ ] Task 6: Worker entry and client API
 - [ ] Task 7: View extension point
