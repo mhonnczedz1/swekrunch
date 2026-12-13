@@ -62,11 +62,12 @@ export class StoreCore {
   private cutoff: Record<string, number>;
   private visibleList: readonly ViewEvent[];
   private versionCounter = 0;
+  private readonly db: Sqlite3Db;
+  private readonly afterWrite: (() => Promise<void>) | undefined;
 
-  private constructor(
-    private readonly db: Sqlite3Db,
-    private readonly afterWrite: (() => Promise<void>) | undefined,
-  ) {
+  private constructor(db: Sqlite3Db, afterWrite: (() => Promise<void>) | undefined) {
+    this.db = db;
+    this.afterWrite = afterWrite;
     this.device = '';
     this.lastSeq = 0;
     this.cutoff = {};
