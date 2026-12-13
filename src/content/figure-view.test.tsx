@@ -62,4 +62,54 @@ describe('FigureView', () => {
     );
     expect(html).toBe('');
   });
+
+  it('passes the number prop to the component', () => {
+    const html = renderToStaticMarkup(
+      <FigureView figures={figures} figure={{ name: 'fake', caption: 'c' }} number={3} />,
+    );
+    expect(html).toContain('data-number="3"');
+  });
+
+  it('renders the parsed props, so schema defaults apply', () => {
+    const withDefault = defineFigures({
+      fake: { props: z.object({ label: z.string().default('from-default') }), Component: Fake },
+    });
+    const html = renderToStaticMarkup(
+      <FigureView figures={withDefault} figure={{ name: 'fake', caption: 'c' }} />,
+    );
+    expect(html).toContain('data-label="from-default"');
+  });
+
+  it('merges frame props over figure props before parsing', () => {
+    const html = renderToStaticMarkup(
+      <FigureView
+        figures={figures}
+        figure={{ name: 'fake', caption: 'c', props: { label: 'figure' } }}
+        frameProps={{ tone: 'cool' }}
+      />,
+    );
+    expect(html).toContain('data-label="figure"');
+    expect(html).toContain('data-tone="cool"');
+  });
+
+  it('renders nothing when the props fail the schema', () => {
+    const strict = defineFigures({ fake: { props: z.object({ label: z.string() }), Component: Fake } });
+    const html = renderToStaticMarkup(
+      <FigureView figures={strict} figure={{ name: 'fake', caption: 'c', props: { label: 5 } }} />,
+    );
+    expect(html).toBe('');
+  });
+
+  it('does not let frame props override alt or caption', () => {
+    const html = renderToStaticMarkup(
+      <FigureView
+        figures={figures}
+        figure={{ name: 'fake', caption: 'Real caption', alt: 'Real alt' }}
+        frameProps={{ alt: 'Hijacked alt', caption: 'Hijacked caption' }}
+      />,
+    );
+    expect(html).toContain('aria-label="Real alt"');
+    expect(html).toContain('<figcaption>Real caption</figcaption>');
+    expect(html).not.toContain('Hijacked');
+  });
 });

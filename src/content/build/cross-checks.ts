@@ -223,7 +223,12 @@ export function checkUniqueIds(tree: Tree, sink: Sink): void {
   }
   for (const { loaded } of lessonEntries(tree)) {
     claim('Lesson', loaded.value.id, loaded, ['id']);
+    // A step ID repeated inside the lesson is check 4's to report, so check 3 skips the repeat.
+    const stepIds = new Set<string>();
     loaded.value.steps.forEach((step, i) => {
+      const repeated = stepIds.has(step.id);
+      stepIds.add(step.id);
+      if (repeated) return;
       if (step.kind === 'check') claim('Question', step.id, loaded, ['steps', i, 'id']);
       if (step.kind === 'rule') claim('Rule', step.id, loaded, ['steps', i, 'id']);
     });
@@ -461,13 +466,30 @@ function allLoaded(tree: Tree): Ok<unknown>[] {
   return files.flatMap((l) => (ok(l) ? [ok(l) as Ok<unknown>] : []));
 }
 
+/** The indent of the map or list item that holds the value at `path` (0-based columns). */
+function parentIndent(loaded: Loaded<unknown>, path: YamlPath, loc: { line: number; column: number }): number {
+  if (typeof path[path.length - 1] === 'string') return loaded.doc.locate(path, 'key').column - 1;
+  const before = (loaded.lines[loc.line - 1] ?? '').slice(0, loc.column - 1);
+  return Math.max(0, before.lastIndexOf('-'));
+}
+
 /** Where a markdown error lands: exactly inside a `|` block, at the value's line for other scalars. */
 function placeMdError(loaded: Loaded<unknown>, path: YamlPath, error: MdError): { line: number; column: number } {
   const loc = loaded.doc.locate(path);
   const isLiteral = loaded.lines[loc.line - 1]?.[loc.column - 1] === '|' && loc.contentLine > loc.line;
   if (!isLiteral) return { line: loc.contentLine, column: loc.column };
-  const firstText = loaded.lines.slice(loc.contentLine - 1).find((line) => line.trim() !== '') ?? '';
-  const indent = firstText.length - firstText.trimStart().length;
+  const header = (loaded.lines[loc.line - 1] ?? '').slice(loc.column - 1);
+  const explicit = /^\|(?:[+-]?([1-9])|([1-9])[+-]?)?(?:\s|$)/.exec(header);
+  const digit = Number(explicit?.[1] ?? explicit?.[2] ?? 0);
+  let indent: number;
+  if (digit > 0) {
+    // `|2`: the content starts `digit` columns past the parent's indent, so retained spaces count as text.
+    const parent = parentIndent(loaded, path, loc);
+    indent = parent + digit;
+  } else {
+    const firstText = loaded.lines.slice(loc.contentLine - 1).find((line) => line.trim() !== '') ?? '';
+    indent = firstText.length - firstText.trimStart().length;
+  }
   return { line: loc.contentLine + error.line - 1, column: error.column + indent };
 }
 

@@ -54,8 +54,12 @@ export const LedgerKeySchema = z.string().check((ctx) => {
 export type LedgerKey = z.infer<typeof LedgerKeySchema>;
 
 export const RetiredSchema = z.strictObject({
+  // A bare `retired:` in YAML reads as null, which means no entries.
   retired: z
-    .array(z.strictObject({ id: LedgerKeySchema, reason: InlineSchema }))
+    .preprocess(
+      (value) => value ?? [],
+      z.array(z.strictObject({ id: LedgerKeySchema, reason: InlineSchema })),
+    )
     .default([]),
 });
 export type Retired = z.infer<typeof RetiredSchema>;

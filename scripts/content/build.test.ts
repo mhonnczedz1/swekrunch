@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -120,6 +120,8 @@ describe('content build CLI', () => {
       writeFileSync(join(base, 'README.md'), 'x');
       git(base, 'add', '-A');
       git(base, 'commit', '-q', '-m', 'init');
+      // The ledger exists only in the working tree, as it does after the first `content:lock`.
+      writeFileSync(join(root, 'released-ids.txt'), `${collectIds(loadedIds()).join('\n')}\n`);
       const out = join(tempDir(), 'generated');
       expect(run(['--strict', '--root', root, '--out', out], base).status).toBe(0);
       expect(existsSync(join(out, 'catalog.ts'))).toBe(true);
@@ -143,6 +145,46 @@ describe('content build CLI', () => {
       expect(existsSync(out)).toBe(false);
     });
 
+    it('fails with a git error line, not "nothing shipped", when the ledger cannot be read', () => {
+      const root = makeContentTree((files) => {
+        files['released-ids.txt'] = `${collectIds(loadedIds()).join('\n')}\n`;
+      });
+      const base = dirname(root);
+      git(base, 'init', '-q', '-b', 'main');
+      git(base, 'add', '-A');
+      git(base, 'commit', '-q', '-m', 'ledger');
+      const blob = execFileSync('git', ['rev-parse', 'main:content/released-ids.txt'], { cwd: base, encoding: 'utf8' }).trim();
+      unlinkSync(join(base, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+      const out = join(tempDir(), 'generated');
+      const result = run(['--strict', '--root', root, '--out', out], base);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^error: Couldn't read released-ids\.txt from main: /);
+      expect(existsSync(out)).toBe(false);
+    });
+
+    it('prefers origin/main over main', () => {
+      const ids = collectIds(loadedIds());
+      const root = makeContentTree((files) => {
+        files['released-ids.txt'] = `${ids.join('\n')}\n`;
+      });
+      const base = dirname(root);
+      const ledger = join(root, 'released-ids.txt');
+      git(base, 'init', '-q', '-b', 'main');
+      writeFileSync(ledger, `${[...ids, 'lesson:main-only'].join('\n')}\n`);
+      git(base, 'add', '-A');
+      git(base, 'commit', '-q', '-m', 'main ledger');
+      git(base, 'checkout', '-q', '-b', 'remote-tip');
+      writeFileSync(ledger, `${[...ids, 'lesson:origin-only'].join('\n')}\n`);
+      git(base, 'commit', '-q', '-am', 'origin ledger');
+      git(base, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+      git(base, 'checkout', '-q', 'main');
+      writeFileSync(ledger, `${ids.join('\n')}\n`);
+      const result = run(['--strict', '--root', root, '--out', join(tempDir(), 'generated')], base);
+      expect(result.status).toBe(1);
+      expect(result.all).toContain('"lesson:origin-only" was deleted');
+      expect(result.all).not.toContain('lesson:main-only');
+    });
+
     it('does not look at git without --strict', () => {
       const root = makeContentTree();
       expect(run(['--root', root, '--out', join(tempDir(), 'generated')]).status).toBe(0);
@@ -161,6 +203,20 @@ describe('content build CLI', () => {
       expect(written).toEqual([...written].sort());
       const again = run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]);
       expect(again.stdout).toContain('content:lock: added 0 IDs');
+    });
+
+    it('counts only the keys actually added, with singular and plural', () => {
+      const ids = collectIds(loadedIds());
+      const lockWith = (lines: string[]) => {
+        const root = makeContentTree((files) => {
+          files['released-ids.txt'] = `${lines.join('\n')}\n`;
+        });
+        return run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]).stdout;
+      };
+      expect(lockWith(ids.slice(1))).toContain('content:lock: added 1 ID\n');
+      expect(lockWith(ids.slice(2))).toContain('content:lock: added 2 IDs\n');
+      // Repeated lines in the old ledger count once, so they don't hide a new ID.
+      expect(lockWith([...ids.slice(1), ...ids.slice(1)])).toContain('content:lock: added 1 ID\n');
     });
 
     it('writes nothing when there are errors', () => {

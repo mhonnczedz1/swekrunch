@@ -1,9 +1,18 @@
 // The example files a lesson's example step needs, and the text the code tabs show.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Lesson } from '../schema/index.ts';
 import type { ExampleCode } from '../types.ts';
 import type { YamlPath } from './yaml.ts';
+
+/** True when `path` exists and is a regular file (a folder of the same name does not count). */
+export function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
 
 /** The six files an example step needs, relative to the lesson folder. Each language's first file is its solution. */
 export const EXAMPLE_FILES = {
@@ -43,7 +52,7 @@ export function checkLessonExamples(
   if (second !== undefined) report(['steps', second, 'kind'], 'A lesson can have at most one example step.');
 
   const missing = LANGUAGES.flatMap((lang) => EXAMPLE_FILES[lang]).filter(
-    (name) => !existsSync(join(lessonDir, name)),
+    (name) => !isFile(join(lessonDir, name)),
   );
   if (missing.length > 0) {
     report(['steps', first, 'kind'], `This example step is missing: ${missing.join(', ')}.`);
@@ -56,10 +65,11 @@ export function checkLessonExamples(
     const name = EXAMPLE_FILES[lang][0];
     const source = readFileSync(join(lessonDir, name), 'utf8');
     const lines = source.split(/\r?\n/);
+    const showAt = lines.findIndex((line) => line.includes('region show'));
     if (lines.filter((line) => line.includes('region show')).length > 1) {
       report(['steps', first, 'kind'], `${name} has more than one "region show" block. Use one.`);
       sound = false;
-    } else if (lines.some((line) => line.includes('region show')) && !lines.some((l) => l.includes('endregion'))) {
+    } else if (showAt >= 0 && !lines.some((l, i) => i > showAt && l.includes('endregion'))) {
       report(['steps', first, 'kind'], `${name} has a "region show" block with no "endregion".`);
       sound = false;
     }

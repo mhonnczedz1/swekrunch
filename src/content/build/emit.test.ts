@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -129,6 +129,23 @@ describe('emitContent', () => {
     expect(existsSync(join(root, 'path.yaml'))).toBe(true);
     expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
   });
+  it('refuses an out folder reached through a symlink to the content root or its parent', () => {
+    const { bundle, root } = fixtureBundle();
+    const links = dirname(outDir());
+    const toRoot = join(links, 'to-root');
+    const toParent = join(links, 'to-parent');
+    symlinkSync(root, toRoot);
+    symlinkSync(dirname(root), toParent);
+    // A not-yet-existing folder under a symlink resolves through its nearest existing parent.
+    for (const dir of [toRoot, toParent, join(toRoot, 'new-folder')]) {
+      expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
+    }
+    // A content root reached through a symlink is compared by its real path too.
+    expect(() => emitContent(bundle, root, toRoot)).toThrow(/Refusing to empty/);
+    expect(existsSync(join(root, 'path.yaml'))).toBe(true);
+    expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
+  });
+
 });
 
 describe('buildCatalog', () => {

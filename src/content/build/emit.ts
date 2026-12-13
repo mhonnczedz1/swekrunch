@@ -1,7 +1,7 @@
 // Writes the content bundle as TypeScript modules the app imports. Node only: the app never imports this file.
 // Data modules are one `JSON.parse` of a string literal, which typechecks and parses much faster than a big object literal.
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
   Catalog,
@@ -103,15 +103,31 @@ function isInside(inner: string, outer: string): boolean {
   return path === '' || (!path.startsWith('..') && !isAbsolute(path));
 }
 
+/**
+ * The real path of `path`: symlinks resolved through its nearest existing ancestor, with the
+ * not-yet-existing rest appended as written. So a link to the content root can't hide it.
+ */
+function realPathOf(path: string): string {
+  let existing = resolve(path);
+  const rest: string[] = [];
+  while (!existsSync(existing) && dirname(existing) !== existing) {
+    rest.unshift(basename(existing));
+    existing = dirname(existing);
+  }
+  return join(realpathSync(existing), ...rest);
+}
+
 /** Throws before anything is deleted when emptying `out` would take the project's or the content's own files with it. */
 function assertSafeOutDir(outDir: string, contentRoot: string): void {
-  const out = resolve(outDir);
+  const out = realPathOf(outDir);
+  const repo = realPathOf(REPO_ROOT);
+  const content = realPathOf(contentRoot);
   const unsafe =
-    isInside(REPO_ROOT, out) ||
-    out === join(REPO_ROOT, 'src') ||
-    out === join(REPO_ROOT, 'content') ||
-    isInside(contentRoot, out) ||
-    isInside(out, contentRoot);
+    isInside(repo, out) ||
+    out === join(repo, 'src') ||
+    out === join(repo, 'content') ||
+    isInside(content, out) ||
+    isInside(out, content);
   if (unsafe) {
     throw new Error(
       `Refusing to empty "${outDir}": it holds the project's or the content's own files. Use a folder like src/content/generated.`,

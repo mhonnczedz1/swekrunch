@@ -48,7 +48,13 @@ export async function checkFigureRefs(
     let entry = loaded.get(site.lessonId);
     if (!entry) {
       try {
-        entry = { figures: await load(site.lessonId) };
+        const figures: unknown = await load(site.lessonId);
+        if (typeof figures !== 'object' || figures === null) {
+          entry = { error: 'figures.tsx has no default export. Use export default defineFigures({...}).' };
+          issues.push(at(entry.error));
+        } else {
+          entry = { figures: figures as LessonFigures };
+        }
       } catch (error) {
         entry = { error: message(error) };
         // One report per lesson, at its first ref.
@@ -60,8 +66,12 @@ export async function checkFigureRefs(
 
     const def = Object.hasOwn(entry.figures, site.name) ? entry.figures[site.name] : undefined;
     if (!def) {
-      const defined = Object.keys(entry.figures).sort().join(', ');
+      const defined = Object.keys(entry.figures).sort().join(', ') || '(none)';
       issues.push(at(`Figure "${site.name}" isn't in figures.tsx. Defined: ${defined}.`));
+      continue;
+    }
+    if (typeof def !== 'object' || typeof def.props?.safeParse !== 'function' || def.Component === undefined) {
+      issues.push(at(`Figure "${site.name}" is missing props or Component in figures.tsx.`));
       continue;
     }
 

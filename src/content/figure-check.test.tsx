@@ -29,6 +29,31 @@ function SmallKeys({ caption }: { caption: string }) {
   );
 }
 
+function Edge({ size }: { size: number }) {
+  return (
+    <svg>
+      <text fontSize={size}>edge</text>
+    </svg>
+  );
+}
+
+function PxAndEm() {
+  return (
+    <svg>
+      <text fontSize="11px">px</text>
+    </svg>
+  );
+}
+
+function EmSizes() {
+  return (
+    <svg>
+      <text fontSize="0.5em">em</text>
+      <text style={{ fontSize: '50%' }}>pct</text>
+    </svg>
+  );
+}
+
 function TableCheck({ caption }: { caption: string }) {
   return (
     <figure>
@@ -46,6 +71,11 @@ const figures: LessonFigures = defineFigures({
   keys: { props: z.object({}), Component: SmallKeys },
   tableCheck: { props: z.object({ buckets: z.number() }), Component: TableCheck },
   broken: { props: z.object({}), Component: Broken },
+  edge: { props: z.object({ size: z.number() }), Component: Edge },
+  px: { props: z.object({}), Component: PxAndEm },
+  em: { props: z.object({}), Component: EmSizes },
+  noProps: { Component: Coats } as never,
+  noComponent: { props: z.object({}) } as never,
 });
 
 function site(name: string, props: Record<string, unknown> = {}): FigureRefSite {
@@ -67,7 +97,7 @@ describe('checkFigureRefs', () => {
         file: 'content/les-a/lesson.yaml',
         line: 12,
         column: 7,
-        message: 'Figure "coatz" isn\'t in figures.tsx. Defined: broken, coats, keys, tableCheck.',
+        message: 'Figure "coatz" isn\'t in figures.tsx. Defined: broken, coats, edge, em, keys, noComponent, noProps, px, tableCheck.',
       },
     ]);
   });
@@ -130,5 +160,55 @@ describe('checkFigureRefs', () => {
   it('reports a figure that throws while rendering', async () => {
     const issues = await checkFigureRefs([site('broken')], load);
     expect(issues[0]?.message).toBe('Figure "broken" failed to render: boom');
+  });
+
+  it('says (none) when figures.tsx defines nothing', async () => {
+    const issues = await checkFigureRefs([site('coats')], async () => ({}));
+    expect(issues[0]?.message).toBe('Figure "coats" isn\'t in figures.tsx. Defined: (none).');
+  });
+
+  it('reports px sizes under the minimum', async () => {
+    const issues = await checkFigureRefs([site('px')], load);
+    expect(issues[0]?.message).toMatch(/draws text at 11 units/);
+  });
+
+  it('does not flag exactly 12.5, and flags just under it', async () => {
+    expect(await checkFigureRefs([site('edge', { size: 12.5 })], load)).toEqual([]);
+    const issues = await checkFigureRefs([site('edge', { size: 12.4 })], load);
+    expect(issues[0]?.message).toMatch(/draws text at 12.4 units/);
+  });
+
+  it('ignores em and percent sizes', async () => {
+    expect(await checkFigureRefs([site('em')], load)).toEqual([]);
+  });
+
+  it('reports a module with no default export once, at the first ref', async () => {
+    for (const bad of [undefined, null, 'x']) {
+      const issues = await checkFigureRefs([site('coats'), site('keys')], async () => bad as never);
+      expect(issues).toEqual([
+        {
+          severity: 'error',
+          file: 'content/les-a/lesson.yaml',
+          line: 12,
+          column: 7,
+          message: 'figures.tsx has no default export. Use export default defineFigures({...}).',
+        },
+      ]);
+    }
+  });
+
+  it('reports a def missing props or Component, never a TypeError', async () => {
+    for (const name of ['noProps', 'noComponent']) {
+      const issues = await checkFigureRefs([site(name)], load);
+      expect(issues).toEqual([
+        {
+          severity: 'error',
+          file: 'content/les-a/lesson.yaml',
+          line: 12,
+          column: 7,
+          message: `Figure "${name}" is missing props or Component in figures.tsx.`,
+        },
+      ]);
+    }
   });
 });

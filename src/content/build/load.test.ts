@@ -886,3 +886,208 @@ describe('check 14: no giveaways', () => {
     expect(real(issues)).toEqual([]);
   });
 });
+
+describe('files that are folders', () => {
+  it('reports a lesson.yaml folder as an error, never a throw', () => {
+    const { issues, bundle } = load((files) => {
+      delete files[LESSON];
+      files['courses/c1/u1/l1/lesson.yaml/keep.txt'] = 'x';
+    });
+    expect(bundle).toBeNull();
+    expect(real(issues)).toContainEqual(
+      issue('error', LESSON_FILE, 1, 'lesson.yaml is a folder, not a file.', 1),
+    );
+  });
+
+  it('reports an example file that is a folder as missing', () => {
+    const { issues, bundle } = load((files) => {
+      delete files['courses/c1/u1/l1/examples/python/solution.py'];
+      files['courses/c1/u1/l1/examples/python/solution.py/keep.txt'] = 'x';
+    });
+    expect(bundle).toBeNull();
+    expect(real(issues).map((i) => i.message)).toEqual([
+      'This example step is missing: examples/python/solution.py.',
+    ]);
+  });
+
+  it('reports faq.yaml, retired.yaml, and released-ids.txt folders as errors', () => {
+    for (const name of ['faq.yaml', 'retired.yaml', 'released-ids.txt']) {
+      const { issues, bundle } = load((files) => {
+        files[`${name}/keep.txt`] = 'x';
+      });
+      expect(bundle, name).toBeNull();
+      expect(real(issues).map((i) => i.message), name).toEqual([`${name} is a folder, not a file.`]);
+    }
+  });
+});
+
+describe('check 8: explicit-indent block scalars', () => {
+  it('places an error column inside a |2 block, counting the retained spaces', () => {
+    const doc = lessonFixture();
+    (doc.steps[0] as Doc).body = 'BODYMARK';
+    const lines = stringify(doc).split('\n');
+    const at = lines.findIndex((line) => line.includes('body: BODYMARK'));
+    const indent = ' '.repeat(lines[at]!.length - lines[at]!.trimStart().length);
+    // The content indent is the key's indent plus 2; the extra two spaces are part of the text.
+    lines.splice(at, 1, `${indent}body: |2`, `${indent}    Has <b>bold</b> html.`);
+    const { issues } = load((files) => {
+      files[LESSON] = lines.join('\n');
+    });
+    const column = indent.length + 4 + 'Has '.length + 1;
+    expect(real(issues)).toEqual([
+      issue('error', LESSON_FILE, at + 2, "Raw HTML isn't allowed. Use **bold** or *italic*.", column),
+    ]);
+  });
+});
+
+describe('check 10: regions out of order', () => {
+  it('flags an endregion that comes before region show', () => {
+    const { issues, root } = load((files) => {
+      files['courses/c1/u1/l1/examples/go/solution.go'] = '// endregion\n// region show\na\n';
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        LESSON_FILE,
+        lineOf(root, LESSON, 'kind: example'),
+        'examples/go/solution.go has a "region show" block with no "endregion".',
+      ),
+    ]);
+  });
+});
+
+describe('duplicate step IDs are reported once', () => {
+  it('reports a repeated check step ID once, not in both checks 3 and 4', () => {
+    const { issues } = load((files) => {
+      lesson(files).steps.push({ ...lesson(files).steps[1] });
+    });
+    const dupes = real(issues).filter((i) => i.message.includes('"lf-check-1"'));
+    expect(dupes).toHaveLength(1);
+  });
+
+  it('reports a repeated rule step ID once', () => {
+    const { issues } = load((files) => {
+      const rule = { id: 'r1', kind: 'rule', text: 'Keep it.' };
+      lesson(files).steps.push(rule, { ...rule });
+    });
+    expect(real(issues).filter((i) => i.message.includes('"r1"'))).toHaveLength(1);
+  });
+});
+
+describe('other loader behavior', () => {
+  it('skips dot files and dot folders', () => {
+    const { issues, bundle } = load((files) => {
+      files['.hidden/lesson.yaml'] = 'nope';
+      files['courses/c1/.git/x.txt'] = 'x';
+      files['courses/c1/u1/.DS_Store'] = 'x';
+      files['courses/c1/u1/.draft/lesson.yaml'] = 'nope: [';
+      files['mocks/.m1.yaml'] = 'nope: [';
+    });
+    expect(bundle).not.toBeNull();
+    expect(issues.every((i) => TEST_YOURSELF.test(i.message))).toBe(true);
+  });
+
+  it('loads an empty content folder with a missing path.yaml error only', () => {
+    const { issues, bundle } = load((files) => {
+      for (const key of Object.keys(files)) delete files[key];
+    });
+    expect(bundle).toBeNull();
+    expect(issues.map((i) => i.message)).toEqual(['Missing path.yaml.']);
+  });
+
+  it('reports a YAML syntax error in a lesson and skips its schema', () => {
+    const { issues, bundle } = load((files) => {
+      files[LESSON] = 'id: l1\ntitle: [unclosed\nsteps: x\n';
+    });
+    expect(bundle).toBeNull();
+    const errors = real(issues).filter((i) => i.file === LESSON_FILE);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((i) => i.message.startsWith('YAML syntax: '))).toBe(true);
+  });
+
+  it('gives only the schema error for an unknown puzzle rule type', () => {
+    const { issues } = load((files) => {
+      const puzzle = puzzleFixture();
+      (puzzle.rules[0] as Doc).type = 'sideways';
+      lesson(files).steps.push({ id: 'build-1', kind: 'build', body: 'Order.', puzzle });
+    });
+    const errors = real(issues);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.message).toMatch(/^Unknown `type` `sideways`/);
+  });
+
+  it('gives only the schema error for an unknown puzzle rule type in a mock', () => {
+    const { issues } = load((files) => {
+      const mock = mockFixture('m1');
+      const puzzle = puzzleFixture();
+      (puzzle.rules[0] as Doc).type = 'sideways';
+      (mock.steps[0] as Doc).exercise = { type: 'order', puzzle };
+      files['mocks/m1.yaml'] = mock;
+    });
+    const errors = real(issues);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.message).toMatch(/^Unknown `type` `sideways`/);
+  });
+
+  it('reports a unit listed twice in a course and a course twice in the path', () => {
+    const { issues } = load((files) => {
+      lesson(files, 'courses/c1/course.yaml').units.push('u1');
+      lesson(files, 'path.yaml').courses.push('c1');
+    });
+    expect(real(issues).map((i) => i.message).sort()).toEqual([
+      'Course "c1" is listed twice.',
+      'Unit "u1" is listed twice.',
+    ]);
+  });
+
+  it('removes duplicate identical issues from a reused YAML alias', () => {
+    const { issues } = load((files) => {
+      const doc = lesson(files);
+      const shared = { name: 'coats', caption: 'Fig. 9 · Shared', bogus: 1 };
+      doc.steps[0].figure = shared;
+      doc.steps[2].figure = shared; // stringify writes the second use as an alias
+    });
+    expect(real(issues).filter((i) => i.message === 'Unknown field `bogus`.')).toHaveLength(1);
+  });
+});
+
+describe('check 14 boundaries', () => {
+  const textOf = (n: number) => 'Claim about '.padEnd(n, 'x');
+  /** Every option 16 characters long, then the right one (b) set to `rightLength`. */
+  function withRightLength(doc: Doc, rightLength: number) {
+    for (const q of [doc.pool[0]]) {
+      q.options[0].text = textOf(16);
+      q.options[2].text = textOf(16);
+      q.options[1].text = textOf(rightLength);
+    }
+  }
+
+  it('does not warn at exactly 25% longer, and warns one character past', () => {
+    const at = load((files) => withRightLength(lesson(files), 20));
+    expect(real(at.issues)).toEqual([]);
+    const past = load((files) => withRightLength(lesson(files), 21));
+    expect(real(past.issues).map((i) => i.message)).toEqual([
+      'Question "lf-pool-1": the right answer is much longer than the others, which gives it away.',
+    ]);
+  });
+
+  /** 10 true or false questions, `trues` of them true. */
+  function withTrues(doc: Doc, trues: number) {
+    doc.pool = doc.pool.map((q: Doc, i: number) =>
+      i >= 4 ? trueFalseQuestion(q.id, q.concept, q.difficulty, i - 4 < trues) : q,
+    );
+  }
+
+  it('stays quiet at 30% and 70% true, and warns at 20% and 80%', () => {
+    for (const trues of [3, 7]) {
+      const { issues } = load((files) => withTrues(lesson(files), trues));
+      expect(real(issues), String(trues)).toEqual([]);
+    }
+    for (const trues of [2, 8]) {
+      const { issues } = load((files) => withTrues(lesson(files), trues));
+      expect(real(issues).map((i) => i.message), String(trues)).toEqual([
+        `${trues} of 10 true or false questions are true. Keep it between 30% and 70% true, so guessing one way doesn't work.`,
+      ]);
+    }
+  });
+});

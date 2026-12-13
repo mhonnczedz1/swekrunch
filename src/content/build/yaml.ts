@@ -13,7 +13,8 @@ export type YamlLocation = {
   column: number;
   /**
    * First line of a scalar's text. For a `|` or `>` block scalar that is the line after the
-   * indicator; for everything else it equals `line`. Lets markdown errors land on the right line.
+   * indicator; for everything else it equals `line`. Only a `|` literal block keeps its line
+   * breaks, so only there do markdown errors get an exact line (a `>` folded block joins its lines).
    */
   contentLine: number;
 };
@@ -283,6 +284,22 @@ export function zodMessage(issue: z.core.$ZodIssue, root?: unknown): string {
  * When the YAML itself does not parse, the schema is skipped: its complaints would only be noise.
  */
 export function parseWith<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null; issues: ContentIssue[] } {
+  const result = parseWithRaw(schema, doc);
+  return { value: result.value, issues: dedupe(result.issues) };
+}
+
+/** The issues without exact repeats (same file, line, column, and message), keeping the first of each. */
+function dedupe(issues: ContentIssue[]): ContentIssue[] {
+  const seen = new Set<string>();
+  return issues.filter((i) => {
+    const key = JSON.stringify([i.severity, i.file, i.line, i.column, i.message]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function parseWithRaw<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null; issues: ContentIssue[] } {
   const issues = [...doc.issues];
   if (doc.parseFailed) return { value: null, issues };
 

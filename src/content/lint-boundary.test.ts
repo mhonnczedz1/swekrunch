@@ -22,6 +22,10 @@ describe('content build import boundary', () => {
     ['../src/content/build/load.ts', 'app/page.tsx'],
     ['node:fs', 'src/content/x.ts'],
     ['node:fs', 'app/page.tsx'],
+    ['./build', 'src/content/x.ts'],
+    ['../build', 'src/content/api/x.ts'],
+    ['../content/build', 'src/lib/x.ts'],
+    ['@/content/build', 'src/lib/x.ts'],
   ])('blocks importing %s from %s', async (specifier, file) => {
     const messages = await restricted(file, `import * as x from '${specifier}';\nexport { x };\n`);
     expect(messages).toHaveLength(1);
@@ -33,9 +37,19 @@ describe('content build import boundary', () => {
     ['./build/emit.ts', 'src/content/x.test.ts'],
     ['./build/emit.ts', 'src/content/x.test.tsx'],
     ['./build/emit.ts', 'src/content/x.check.tsx'],
-    ['./build/issues.ts', 'src/content/figure-check.ts'],
     ['./api.ts', 'src/content/x.ts'],
   ])('allows importing %s from %s', async (specifier, file) => {
     expect(await restricted(file, `import * as x from '${specifier}';\nexport { x };\n`)).toEqual([]);
+  });
+
+  it('allows a type-only import from the build anywhere in the app, such as figure-check.ts', async () => {
+    const code = "import type { ContentIssue } from './build/issues.ts';\nexport type X = ContentIssue;\n";
+    expect(await restricted('src/content/figure-check.ts', code)).toEqual([]);
+    expect(await restricted('src/content/other.ts', code)).toEqual([]);
+  });
+
+  it('blocks a value import from the build in figure-check.ts', async () => {
+    const code = "import { formatIssue } from './build/emit.ts';\nexport { formatIssue };\n";
+    expect(await restricted('src/content/figure-check.ts', code)).toHaveLength(1);
   });
 });

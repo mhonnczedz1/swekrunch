@@ -27,6 +27,7 @@ import {
 } from './cross-checks.ts';
 import type { LessonNode, Loaded, Tree, UnitNode } from './cross-checks.ts';
 import { collectIds, diffIds, ledgerRemovals, readLedger } from './ids.ts';
+import { isFile } from './examples.ts';
 import type { ContentIssue } from './issues.ts';
 import { parseWith, readYaml } from './yaml.ts';
 import type { YamlDoc } from './yaml.ts';
@@ -70,8 +71,9 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
   const relative = (...parts: string[]) => posix.join(rootName, ...parts);
 
   function loadYaml<T>(abs: string, file: string, schema: z.ZodType<T>, what: string): Loaded<T> | null {
-    if (!existsSync(abs)) {
-      sink.push({ severity: 'error', file, line: 1, column: 1, message: `Missing ${what}.` });
+    if (!isFile(abs)) {
+      const message = existsSync(abs) ? `${what} is a folder, not a file.` : `Missing ${what}.`;
+      sink.push({ severity: 'error', file, line: 1, column: 1, message });
       return null;
     }
     const text = readFileSync(abs, 'utf8');
@@ -181,7 +183,13 @@ function checkLedger(
   const ledgerFile = posix.join(rootName, 'released-ids.txt');
   const retiredFile = posix.join(rootName, 'retired.yaml');
   const ledgerPath = join(root, 'released-ids.txt');
-  const ledgerText = existsSync(ledgerPath) ? readFileSync(ledgerPath, 'utf8') : null;
+  let ledgerText: string | null = null;
+  if (isFile(ledgerPath)) {
+    ledgerText = readFileSync(ledgerPath, 'utf8');
+  } else if (existsSync(ledgerPath)) {
+    error(ledgerFile, 1, 1, 'released-ids.txt is a folder, not a file.');
+    return;
+  }
   const { entries, problems } = readLedger(ledgerText ?? '');
 
   for (const { line, message } of problems) error(ledgerFile, line, 1, `This line isn't a valid ID. ${message}`);
@@ -197,6 +205,10 @@ function checkLedger(
   }
 
   const retired = loadRetired(join(root, 'retired.yaml'), retiredFile, sink);
+  if (ledgerText === null && opts.strict === true && bundle !== null && collectIds(bundle).length > 0) {
+    error(ledgerFile, 1, 1, 'content/released-ids.txt is missing. Run npm run content:lock.');
+    return;
+  }
   if (bundle === null || retired === null || problems.length > 0 || ledgerText === null) return;
 
   const current = collectIds(bundle);
@@ -224,6 +236,10 @@ function checkLedger(
 
 /** `retired.yaml` read and checked. Missing or empty means nothing is retired. `null` when it has errors. */
 function loadRetired(abs: string, file: string, sink: ContentIssue[]): { value: Retired; doc: YamlDoc } | null {
+  if (existsSync(abs) && !isFile(abs)) {
+    sink.push({ severity: 'error', file, line: 1, column: 1, message: 'retired.yaml is a folder, not a file.' });
+    return null;
+  }
   if (!existsSync(abs)) return { value: { retired: [] }, doc: readYaml(file, '') };
   const text = readFileSync(abs, 'utf8');
   const doc = readYaml(file, text);

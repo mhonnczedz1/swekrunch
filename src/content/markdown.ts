@@ -70,6 +70,8 @@ type SrcLine = { text: string; line: number; col: number; ind?: number };
 // Lines joined with a single space, with a map from joined index back to line/column.
 type Source = { text: string; segs: { start: number; line: number; col: number }[] };
 
+/** The keys `[[figure:key]]` accepts. Step `figures:` records use the same rule. */
+export const FIGURE_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const FIGURE_LINE = /^\[\[figure(?::([A-Za-z0-9][A-Za-z0-9_-]*))?\]\]$/;
 // Anything that looks like a figure line, in any case or spacing: the strict form above or an error.
 const FIGURE_LIKE = /^\[\[\s*figure/i;

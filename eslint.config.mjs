@@ -27,8 +27,6 @@ export default defineConfig([
       '**/*.test.ts',
       '**/*.test.tsx',
       '**/*.check.tsx',
-      // Vitest-only helper that takes the build's `ContentIssue` type (erased at compile time).
-      'src/content/figure-check.ts',
     ],
     rules: {
       'no-restricted-imports': [
@@ -36,7 +34,21 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['**/content/build/**', '**/build/**', 'build/**', './build/**', '../build/**'],
+              // Type-only imports from the build are erased at compile time, so they are fine anywhere.
+              allowTypeImports: true,
+              // The bare folder forms (`./build`, `../build`, `**/content/build`) are blocked too.
+              group: [
+                '**/content/build',
+                '**/content/build/**',
+                '**/build',
+                '**/build/**',
+                'build',
+                'build/**',
+                './build',
+                './build/**',
+                '../build',
+                '../build/**',
+              ],
               message: 'The content build is Node-only. App code reads src/content/api.ts instead.',
             },
             { group: ['node:*'], message: 'Node modules are for the content build only (src/content/build/).' },

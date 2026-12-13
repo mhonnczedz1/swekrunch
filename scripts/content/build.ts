@@ -16,6 +16,7 @@ import { loadContent } from '../../src/content/build/load.ts';
 type Options = { strict: boolean; lock: boolean; root: string; out: string };
 
 class UsageError extends Error {}
+class GitError extends Error {}
 
 function parseArgs(argv: string[]): Options {
   const options: Options = { strict: false, lock: false, root: 'content', out: 'src/content/generated' };
@@ -32,10 +33,13 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-/** The text of `released-ids.txt` in the last commit of `ref`; '' when that commit has no ledger. `null` when `ref` doesn't exist. */
+/**
+ * The text of `released-ids.txt` in the last commit of `ref`; '' when that commit has no ledger (nothing
+ * shipped). `null` when `ref` doesn't exist. Any other git failure throws, so it can't pass for "nothing shipped".
+ */
 function ledgerAt(ref: string, cwd: string): string | null {
   const git = (...args: string[]): string =>
-    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
   } catch {
@@ -43,9 +47,12 @@ function ledgerAt(ref: string, cwd: string): string | null {
   }
   try {
     // `./` makes the path relative to `cwd`, so `--root` can be any folder inside the repo.
+    if (git('ls-tree', '--name-only', ref, '--', './released-ids.txt').trim() === '') return '';
     return git('show', `${ref}:./released-ids.txt`);
-  } catch {
-    return '';
+  } catch (error) {
+    const stderr = (error as { stderr?: unknown }).stderr;
+    const detail = (typeof stderr === 'string' && stderr.trim() !== '' ? stderr : String(error)).trim().split('\n')[0];
+    throw new GitError(`Couldn't read released-ids.txt from ${ref}: ${detail}`);
   }
 }
 
@@ -74,7 +81,13 @@ function main(argv: string[]): number {
 
   let ledger: string | null | undefined;
   if (options.strict) {
-    ledger = previousLedger(root);
+    try {
+      ledger = previousLedger(root);
+    } catch (error) {
+      if (!(error instanceof GitError)) throw error;
+      console.error(`error: ${error.message}`);
+      return 1;
+    }
     if (ledger === null) {
       console.error('error: --strict needs origin/main or main to check the ID ledger history. Run git fetch origin main.');
       return 1;
@@ -108,8 +121,8 @@ function main(argv: string[]): number {
     const released = existsSync(ledgerFile) ? parseLedger(readFileSync(ledgerFile, 'utf8')) : [];
     const merged = mergeLedger(released, collectIds(bundle));
     writeFileSync(ledgerFile, merged);
-    const total = merged === '' ? 0 : merged.trim().split('\n').length;
-    console.log(`content:lock: added ${plural(total - released.length, 'ID')}`);
+    const added = parseLedger(merged).length - released.length;
+    console.log(`content:lock: added ${plural(added, 'ID')}`);
   }
   return 0;
 }

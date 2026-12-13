@@ -113,12 +113,10 @@ describe('ledgerRemovals', () => {
 });
 
 describe('the ledger checks in loadContent', () => {
-  it('stays quiet when there is no ledger (nothing has shipped), even with strict', () => {
-    for (const strict of [false, true]) {
-      const { bundle, issues } = load({}, { strict });
-      expect(real(issues)).toEqual([]);
-      expect(bundle).not.toBeNull();
-    }
+  it('stays quiet when there is no ledger and strict is off (nothing has shipped)', () => {
+    const { bundle, issues } = load({}, { strict: false });
+    expect(real(issues)).toEqual([]);
+    expect(bundle).not.toBeNull();
   });
 
   it('accepts a complete ledger, and a blank line in it', () => {
@@ -225,5 +223,32 @@ describe('the ledger checks in loadContent', () => {
     for (const previousLedger of [null, undefined]) {
       expect(real(load(files, { previousLedger }).issues)).toEqual([]);
     }
+  });
+
+  it('errors in strict mode when IDs exist but there is no ledger', () => {
+    const { issues, bundle } = load({}, { strict: true });
+    expect(real(issues)).toEqual([
+      {
+        severity: 'error',
+        file: LEDGER_FILE,
+        line: 1,
+        column: 1,
+        message: 'content/released-ids.txt is missing. Run npm run content:lock.',
+      },
+    ]);
+    expect(bundle).toBeNull();
+  });
+
+  it('stays silent without strict when there is no ledger', () => {
+    const { issues, bundle } = load({});
+    expect(real(issues)).toEqual([]);
+    expect(bundle).not.toBeNull();
+  });
+
+  it('reports the deleted lines when previousLedger is given and the ledger is missing', () => {
+    const { issues } = load({}, { previousLedger: ledger('lesson:old') });
+    expect(real(issues).map((i) => i.message)).toEqual([
+      '"lesson:old" was deleted from content/released-ids.txt. Lines are never removed. Retire the ID instead.',
+    ]);
   });
 });

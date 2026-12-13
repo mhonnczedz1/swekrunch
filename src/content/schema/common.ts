@@ -45,7 +45,9 @@ export type Option = z.infer<typeof OptionSchema>;
 
 export const SourceSchema = z.strictObject({
   title: TextSchema,
-  url: z.url({ protocol: /^https$/ }),
+  url: z
+    .url({ protocol: /^https$/ })
+    .refine((url) => url.startsWith('https://'), { error: 'must start with lowercase https://' }),
 });
 export type Source = z.infer<typeof SourceSchema>;
 
