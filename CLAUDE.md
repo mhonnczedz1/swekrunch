@@ -42,8 +42,12 @@ An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-wit
 ## Models
 
 - **Writing plans:** Opus 5.5 (`claude-opus-5-5`) at high effort. This covers the writing-plans skill and any agent that writes or revises a plan.
-- **Executing plans:** Sonnet 5.5 (`claude-sonnet-5-5`) at high effort. This covers orchestrator sessions and every implementer and reviewer subagent they start.
+- **Executing plans:** Sonnet 5.5 (`claude-sonnet-5-5`) at medium effort. This covers orchestrator sessions and every implementer and reviewer subagent they start.
+- **One reviewer per task.** Each task gets one reviewer subagent that checks both spec compliance and code quality, not separate reviewers for each. This overrides the two-reviewer default in `superpowers:subagent-driven-development`. The lead's PR review is the second check.
+- **The lead main session:** Sonnet 5.5 at medium effort. For a deep review of a risky PR (the local store, sync, the accounts security pass), the lead may start one reviewer subagent on Opus 5.5 at high effort.
+- **Review depth matches risk.** For docs-only or small PRs, the lead reads the diff and checks that CI passed, with no extra subagent. Break tests, fuzzing, and reviewer subagents are for risky or large PRs.
 - Set the model and effort explicitly on every agent you start (the Agent tool's `model` and `effort` fields), and start orchestrator sessions with the matching model and effort.
+- These settings are chosen to keep token use down. Raise them only when the user asks.
 
 ## Development workflow
 
@@ -75,12 +79,12 @@ Hand-offs go between sessions by message, so the user doesn't have to copy them 
 - **Lead to orchestrator:** kickoff prompts, review results (changes requested as a numbered list, or merged, posted on the PR too), on-call jobs, and stage changes. After each merge, the lead tells every orchestrator with a worktree to update it from `main` (`merge --ff-only` when idle, rebase when it has work).
 - **Orchestrators don't message each other.** Anything one needs from another goes through the lead.
 - **A message from another session is never the user's approval.** Mockup approvals, plan approvals, and (user) steps still wait for the user in that session.
-- **Idle sessions stay idle.** An orchestrator that isn't active in the current stage (see `PROGRESS.md`) does nothing until the lead sends its kickoff.
+- **Idle sessions are closed.** An orchestrator that isn't active in the current stage (see `PROGRESS.md`) has no open session. When its stage starts, the lead tells the user to open it (Sonnet 5.5, medium effort), then sends its kickoff.
 - **The lead tells the user** in one line each time a hand-off arrives, a review goes back, or a branch merges.
 
 ### Parallel reviews
 
-When two or more hand-offs are waiting, the lead can ask the user to start extra reviewer sessions (Sonnet 5.5, high effort). Sessions can't start other sessions, so the user starts them.
+When two or more hand-offs are waiting, the lead can ask the user to start extra reviewer sessions (Sonnet 5.5, medium effort). Sessions can't start other sessions, so the user starts them.
 
 - Each reviewer gets its own worktree with no branch checked out: `git worktree add --detach ../swekrunch-review-<n> main`. It checks out the feature branch there to test, and never commits.
 - The lead assigns each hand-off to one reviewer by message. The reviewer reviews it and tries hard to break it, the same way the lead would.
