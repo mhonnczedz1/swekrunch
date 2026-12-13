@@ -25,6 +25,12 @@ afterAll(removeFixtureTrees);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Doc = any;
 
+const choiceQuestionAgain = () => ({
+  question: 'Which claim holds this time?',
+  options: choiceQuestion('again', 'alpha', 1).options,
+  answer: 'b',
+});
+
 const LESSON = 'courses/c1/u1/l1/lesson.yaml';
 const LESSON_FILE = `content/${LESSON}`;
 const lesson = (files: Record<string, unknown>, key = LESSON): Doc => files[key];
@@ -92,6 +98,61 @@ describe('the valid tree', () => {
     expect(bundle?.units[0]).toMatchObject({ id: 'u1', courseId: 'c1' });
     expect(bundle?.courses.map((c) => c.id)).toEqual(['c1']);
     expect(bundle?.faq).toEqual([]);
+  });
+
+  it('gives every pool entry exactly the question keys, whatever its origin or format', () => {
+    const { bundle, issues } = load((files) => {
+      const l = lesson(files);
+      const step = (q: Doc, id: string) => ({
+        ...q,
+        id,
+        kind: 'check',
+        body: 'Step prose.',
+        figure: { name: 'coats', caption: 'Fig. 9 · Step figure' },
+        again: choiceQuestionAgain(),
+        hints: ['A nudge.', 'Another nudge.'],
+      });
+      l.steps.push(step(trueFalseQuestion('x', 'alpha', 2, true), 'tf-check'));
+      l.steps.push(step(matchQuestion('x', 'alpha', 2), 'match-check'));
+      l.pool.push({ ...choiceQuestion('p-body', 'alpha', 1), body: 'Pool prose.' });
+      l.pool.push({ ...trueFalseQuestion('p-tf', 'beta', 1, true), figure: { name: 'coats', caption: 'Fig. 8 · Pool' } });
+    });
+    expect(real(issues).filter((i) => i.severity === 'error')).toEqual([]);
+    const pool = bundle!.lessons[0]!.questionPool;
+    const keysOf = (id: string) => Object.keys(pool.find((q) => q.id === id)!).sort();
+    const base = ['concept', 'difficulty', 'format', 'from', 'id', 'lessonId', 'question'];
+    expect(keysOf('lf-check-1')).toEqual([...base, 'answer', 'options'].sort());
+    expect(keysOf('tf-check')).toEqual([...base, 'answer', 'why'].sort());
+    expect(keysOf('match-check')).toEqual([...base, 'pairs', 'why'].sort());
+    expect(keysOf('lf-pool-1')).toEqual([...base, 'answer', 'options'].sort());
+    expect(keysOf('lf-pool-9')).toEqual([...base, 'answer', 'why'].sort());
+    expect(keysOf('lf-pool-12')).toEqual([...base, 'pairs', 'why'].sort());
+    // A pool question's own body and figure stay.
+    expect(keysOf('p-body')).toEqual([...base, 'answer', 'body', 'options'].sort());
+    expect(keysOf('p-tf')).toEqual([...base, 'answer', 'figure', 'why'].sort());
+  });
+
+  it('reports a curly quote in an answer once, without a second schema error at that line', () => {
+    const { issues } = load((files) => {
+      lesson(files).steps[1].answer = '\u201cb\u201d';
+    });
+    const errors = real(issues).filter((i) => i.severity === 'error');
+    expect(errors).toEqual([issue('error', LESSON_FILE, expect.any(Number), 'Curly quote. Use a straight quote (" or \').')]);
+  });
+
+  it('warns about a .yml file that would be ignored', () => {
+    const msg = 'Use the .yaml extension. This file is ignored.';
+    const { issues, bundle } = load((files) => {
+      files['mocks/m2.yml'] = mockFixture('m2');
+      files['courses/c1/u1/l1/lesson.yml'] = 'id: l1\n';
+      files['faq.yml'] = '[]\n';
+    });
+    expect(bundle).not.toBeNull();
+    expect(real(issues)).toEqual([
+      issue('warning', 'content/courses/c1/u1/l1/lesson.yml', 1, msg, 1),
+      issue('warning', 'content/faq.yml', 1, msg, 1),
+      issue('warning', 'content/mocks/m2.yml', 1, msg, 1),
+    ]);
   });
 
   it('uses `review` when the lesson gives one', () => {

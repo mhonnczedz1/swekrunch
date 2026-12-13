@@ -268,7 +268,6 @@ describe('parseWith', () => {
     expect(issues.map((i) => [i.line, i.message.split('.')[0]])).toEqual([
       [8, 'Missing `body`'],
       [10, 'Curly quote'],
-      [12, 'Unknown field `figur`'],
       [12, 'Curly quote'],
     ]);
   });

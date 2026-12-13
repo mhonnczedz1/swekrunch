@@ -319,6 +319,11 @@ function parseWithRaw<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null;
   const result = schema.safeParse(doc.data);
   if (result.success) return { value: result.data, issues };
 
+  // A tab or curly quote already explains whatever the schema says about that line, so drop the echo.
+  const flagged = new Set(
+    doc.issues.filter((i) => i.message === TAB_MESSAGE || i.message === CURLY_MESSAGE).map((i) => i.line),
+  );
+  const before = issues.length;
   for (const issue of result.error.issues) {
     if (issue.code === 'unrecognized_keys') {
       for (const key of issue.keys) {
@@ -330,5 +335,6 @@ function parseWithRaw<T>(schema: z.ZodType<T>, doc: YamlDoc): { value: T | null;
     const { line, column } = doc.locate(issue.path as YamlPath);
     issues.push(error(line, column, zodMessage(issue, doc.data)));
   }
-  return { value: null, issues: issues.sort(bySpot) };
+  const kept = issues.filter((issue, i) => i < before || !flagged.has(issue.line));
+  return { value: null, issues: kept.sort(bySpot) };
 }

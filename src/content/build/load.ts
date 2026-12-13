@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, posix, resolve } from 'node:path';
 import type { z } from 'zod';
 import { CourseSchema, FaqSchema, LessonSchema, MockSchema, PathSchema, UnitSchema } from '../schema/index.ts';
-import type { Id, Lesson } from '../schema/index.ts';
+import type { CheckStep, Id, Lesson, PoolQuestion } from '../schema/index.ts';
 import { RetiredSchema } from '../schema/meta.ts';
 import type { Retired } from '../schema/meta.ts';
 import type { BuiltLesson, ContentBundle, ExampleCode, FigureRefSite, LessonQuestion } from '../types.ts';
@@ -41,6 +41,9 @@ export type LoadOptions = {
    */
   previousLedger?: string | null;
 };
+
+/** How many unreleased IDs the warning names before it says "and N more". */
+const MAX_NAMED = 5;
 
 export type LoadResult = { bundle: ContentBundle | null; issues: ContentIssue[] };
 
@@ -83,6 +86,15 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
     return { file, lines: text.split('\n'), doc, schema, value };
   }
 
+  /** A warning for each `<name>.yml` in `dirAbs` (the loader only reads `.yaml`). */
+  function warnYml(dirAbs: string, relParts: string[], names: string[]): void {
+    for (const name of names) {
+      if (!isFile(join(dirAbs, name))) continue;
+      const message = 'Use the .yaml extension. This file is ignored.';
+      sink.push({ severity: 'warning', file: relative(...relParts, name), line: 1, column: 1, message });
+    }
+  }
+
   const tree: Tree = {
     path: loadYaml(join(root, 'path.yaml'), relative('path.yaml'), PathSchema, 'path.yaml'),
     courses: [],
@@ -90,12 +102,16 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
     faq: null,
   };
 
+  warnYml(root, [], ['path.yml', 'faq.yml', 'retired.yml']);
   for (const courseDir of entries(join(root, 'courses'), isDir)) {
     const courseAbs = join(root, 'courses', courseDir);
+    warnYml(courseAbs, ['courses', courseDir], ['course.yml']);
     const units: UnitNode[] = entries(courseAbs, isDir).map((unitDir) => {
       const unitAbs = join(courseAbs, unitDir);
+      warnYml(unitAbs, ['courses', courseDir, unitDir], ['unit.yml']);
       const lessons: LessonNode[] = entries(unitAbs, isDir).map((lessonDir) => {
         const absDir = join(unitAbs, lessonDir);
+        warnYml(absDir, ['courses', courseDir, unitDir, lessonDir], ['lesson.yml']);
         return {
           dir: lessonDir,
           absDir,
@@ -131,6 +147,9 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
     });
   }
 
+  for (const name of entries(join(root, 'mocks'), (file, dir) => !dir && file.endsWith('.yml'))) {
+    warnYml(join(root, 'mocks'), ['mocks'], [name]);
+  }
   for (const name of entries(join(root, 'mocks'), (file, dir) => !dir && file.endsWith('.yaml'))) {
     tree.mocks.push({
       name: name.slice(0, -'.yaml'.length),
@@ -199,14 +218,14 @@ function checkLedger(
         ledgerFile,
         1,
         1,
-        `"${key}" was deleted from content/released-ids.txt. Lines are never removed. Retire the ID instead.`,
+        `"${key}" was deleted from ${ledgerFile}. Lines are never removed. Retire the ID instead.`,
       );
     }
   }
 
   const retired = loadRetired(join(root, 'retired.yaml'), retiredFile, sink);
   if (ledgerText === null && opts.strict === true && bundle !== null && collectIds(bundle).length > 0) {
-    error(ledgerFile, 1, 1, 'content/released-ids.txt is missing. Run npm run content:lock.');
+    error(ledgerFile, 1, 1, `${ledgerFile} is missing. Run npm run content:lock.`);
     return;
   }
   if (bundle === null || retired === null || problems.length > 0 || ledgerText === null) return;
@@ -215,7 +234,7 @@ function checkLedger(
   const { gone, reused, unreleased } = diffIds({ current, released: entries.map((e) => e.key), retired: retired.value });
   for (const key of gone) {
     const line = entries.find((entry) => entry.key === key)?.line ?? 1;
-    error(ledgerFile, line, 1, `"${key}" shipped and is gone. Restore it, or list it in content/retired.yaml.`);
+    error(ledgerFile, line, 1, `"${key}" shipped and is gone. Restore it, or list it in ${retiredFile}.`);
   }
   for (const key of reused) {
     const index = retired.value.retired.findIndex((entry) => entry.id === key);
@@ -224,12 +243,14 @@ function checkLedger(
   }
   if (unreleased.length > 0) {
     const count = unreleased.length === 1 ? '1 new ID isn\'t' : `${unreleased.length} new IDs aren't`;
+    const shown = unreleased.slice(0, MAX_NAMED).join(', ');
+    const named = unreleased.length > MAX_NAMED ? `${shown}, and ${unreleased.length - MAX_NAMED} more` : shown;
     sink.push({
       severity: opts.strict === true ? 'error' : 'warning',
       file: ledgerFile,
       line: 1,
       column: 1,
-      message: `${count} in content/released-ids.txt yet. Run npm run content:lock.`,
+      message: `${count} in ${ledgerFile} yet (${named}). Run npm run content:lock.`,
     });
   }
 }
@@ -254,9 +275,29 @@ function present<T>(loaded: Loaded<T> | null): T[] {
   return loaded !== null && loaded.value !== null ? [loaded.value] : [];
 }
 
-/** A copy of `source` without the listed keys. */
-function omit(source: object, keys: readonly string[]): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)));
+/**
+ * One pool entry, built field by field so nothing from a check step leaks in. A check step's `body`
+ * and `figure` are lesson prose for that step, not part of the question; a pool question's own stay.
+ */
+function poolEntry(question: CheckStep | PoolQuestion, from: 'check' | 'pool', lessonId: Id): LessonQuestion {
+  const common = {
+    id: question.id,
+    question: question.question,
+    ...(from === 'pool' && question.body !== undefined ? { body: question.body } : {}),
+    ...(from === 'pool' && question.figure !== undefined ? { figure: question.figure } : {}),
+    concept: question.concept,
+    difficulty: question.difficulty,
+    lessonId,
+    from,
+  };
+  switch (question.format) {
+    case 'choice':
+      return { ...common, format: 'choice', options: question.options, answer: question.answer };
+    case 'truefalse':
+      return { ...common, format: 'truefalse', answer: question.answer, why: question.why };
+    case 'match':
+      return { ...common, format: 'match', pairs: question.pairs, why: question.why };
+  }
 }
 
 function buildLesson(
@@ -264,11 +305,7 @@ function buildLesson(
   ids: { courseId: Id; unitId: Id },
   code: ExampleCode | null,
 ): BuiltLesson {
-  // A check step is a question plus step-only fields; the pool keeps the question and drops those.
-  const questionPool = lessonQuestions(lesson).map(
-    ({ question, from }) =>
-      ({ ...omit(question, ['kind', 'again', 'hints']), lessonId: lesson.id, from }) as LessonQuestion,
-  );
+  const questionPool = lessonQuestions(lesson).map(({ question, from }) => poolEntry(question, from, lesson.id));
   const reviewItems =
     lesson.review ??
     lesson.steps.filter((s) => s.kind === 'check' || s.kind === 'build' || s.kind === 'probe').map((s) => s.id);

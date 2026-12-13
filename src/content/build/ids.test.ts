@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { makeContentTree, mockFixture, removeFixtureTrees } from './fixture-tree.ts';
 import { collectIds, diffIds, ledgerRemovals, mergeLedger, parseLedger } from './ids.ts';
@@ -180,7 +182,8 @@ describe('the ledger checks in loadContent', () => {
 
   it('counts IDs that are not in the ledger yet: a warning, and an error with strict', () => {
     const text = ledger(...FIXTURE_IDS.slice(3));
-    const message = "3 new IDs aren't in content/released-ids.txt yet. Run npm run content:lock.";
+    const [a, b, c] = FIXTURE_IDS;
+    const message = `3 new IDs aren't in content/released-ids.txt yet (${a}, ${b}, ${c}). Run npm run content:lock.`;
     const lax = load({ 'released-ids.txt': text });
     expect(real(lax.issues)).toEqual([{ severity: 'warning', file: LEDGER_FILE, line: 1, column: 1, message }]);
     expect(lax.bundle).not.toBeNull();
@@ -193,8 +196,28 @@ describe('the ledger checks in loadContent', () => {
   it('says "1 new ID isn\'t" for a single new ID', () => {
     const { issues } = load({ 'released-ids.txt': ledger(...FIXTURE_IDS.slice(1)) });
     expect(real(issues).map((i) => i.message)).toEqual([
-      "1 new ID isn't in content/released-ids.txt yet. Run npm run content:lock.",
+      `1 new ID isn't in content/released-ids.txt yet (${FIXTURE_IDS[0]}). Run npm run content:lock.`,
     ]);
+  });
+
+  it('names the first 5 new IDs and counts the rest', () => {
+    const { issues } = load({ 'released-ids.txt': ledger(...FIXTURE_IDS.slice(7)) });
+    const named = FIXTURE_IDS.slice(0, 5).join(', ');
+    expect(real(issues).map((i) => i.message)).toEqual([
+      `7 new IDs aren't in content/released-ids.txt yet (${named}, and 2 more). Run npm run content:lock.`,
+    ]);
+  });
+
+  it('names the ledger by the root folder it was given', () => {
+    const root = makeContentTree();
+    const other = join(dirname(root), 'lessons-src');
+    renameSync(root, other);
+    writeFileSync(join(other, 'released-ids.txt'), ledger(...FIXTURE_IDS.filter((id) => id !== 'unit:u1'), 'lesson:old'));
+    const { issues } = loadContent(other, { previousLedger: ledger(...FIXTURE_IDS, 'lesson:old', 'lesson:older') });
+    const messages = real(issues).map((i) => i.message);
+    expect(messages).toContain('"lesson:older" was deleted from lessons-src/released-ids.txt. Lines are never removed. Retire the ID instead.');
+    expect(messages).toContain('1 new ID isn\'t in lessons-src/released-ids.txt yet (unit:u1). Run npm run content:lock.');
+    expect(messages.join('\n')).not.toContain('content/released-ids.txt');
   });
 
   it('reports a line that is not an ID, at that line', () => {
