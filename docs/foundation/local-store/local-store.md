@@ -284,7 +284,7 @@ export interface CatalogIndex { lessons: readonly LessonRef[] }        // path o
   - `randomEventSets(seed: number): { a: WireEvent[]; b: WireEvent[] }`. It builds one shared pool over `dev-a`, `dev-b`, and `dev-c`: known-type events plus 0 to 4 `reset` events, every one with its own ID and its own `(device, seq)` (each device's `seq` counts up from 1), and each reset's cutoffs are `seq` values already used. A and B each draw 0 to 40 events from that pool, with 0 to 2 of its resets each. Because every event comes from the one pool, no two events share a `(device, seq)`. The same seed always gives the same sets. Tasks 3, 7, and 9 reuse it.
   - `FIXTURE_CATALOG: CatalogIndex`: course `data-structures`, unit `hash-maps` with `hm-1`, `hm-2`, `hm-3`, then unit `linked-lists` with `ll-1`, `ll-2`.
 
-- [ ] **Step 1: Write the failing tests** in `src/store/log.test.ts`:
+- [x] **Step 1: Write the failing tests** in `src/store/log.test.ts`:
   - Two events with the same `at` sort by `id`.
   - `dev-a` events with `seq` 1, 2, 3 and a reset with `cutoff: { 'dev-a': 2 }`: `visibleEvents` returns only `seq` 3.
   - A `dev-b` event with `seq` 1 stays visible under `cutoff: { 'dev-a': 5 }`.
@@ -293,10 +293,10 @@ export interface CatalogIndex { lessons: readonly LessonRef[] }        // path o
   - `reset` events and unknown types never appear in `visibleEvents`.
   - Merge properties, for seeds 1 to 200 with `randomEventSets(seed)`: `visibleEvents(unionById(A, B))` deep-equals `visibleEvents(unionById(B, A))`, `unionById(A, A)` equals `unionById(A)`, and `visibleEvents(unionById(unionById(A, B), B))` equals `visibleEvents(unionById(A, B))`.
   - `randomEventSets(7)` called twice gives the same JSON, and over seeds 1 to 200 at least one set holds a `reset` that hides an event (so the properties above exercise resets).
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/log.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `log.ts`, `fixtures.ts`, and `views/define.ts`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit message `feat(store): event order, reset visibility, and fixtures`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/log.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `log.ts`, `fixtures.ts`, and `views/define.ts`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit message `feat(store): event order, reset visibility, and fixtures`.
 
 ### Task 3: SQLite core and migrations
 
@@ -826,7 +826,7 @@ export { exportFileName };
 ## Tracker
 
 - [x] Task 1: Event schema, IDs, and days
-- [ ] Task 2: Event order, reset visibility, and fixtures
+- [x] Task 2: Event order, reset visibility, and fixtures
 - [ ] Task 3: SQLite core and migrations
 - [ ] Task 4: Storage backends and fallback
 - [ ] Task 5: Tab ownership
