@@ -183,7 +183,7 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 
 **Files:** create `.github/workflows/ci.yml`.
 
-- [ ] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
+- [ ] **Step 1:** the workflow runs on pull requests and pushes to `main`, on `ubuntu-latest`: `actions/setup-node` (from `.nvmrc`, npm cache), `actions/setup-python` (3.15), `actions/setup-go` (1.27), `git fetch origin main` (the content-format released-IDs check compares against `main`; or check out with `fetch-depth: 0`), `npm ci`, `npx playwright install --with-deps chromium webkit`, then `npm run verify`. On failure, it uploads `playwright-report/` as an artifact (never committed).
 - [ ] **Step 2:** open a draft PR from any feature branch. Expected: CI passes and Vercel posts a preview URL.
 - [ ] **Step 3:** commit: `ci: run verify on every PR`.
 
@@ -197,7 +197,7 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 - Produces: `useDocumentTheme(): 'light' | 'dark'` in `src/shell/use-document-theme.ts`. It follows `html[data-theme]` through a `MutationObserver` and returns `'light'` on the server. It is the one hook every feature uses to read the current theme (the voxel engine re-exports it from `@/engine/react`).
 - The design system styles `html[data-theme="light"]` and `html[data-theme="dark"]`.
 
-- [ ] **Step 1: Write the failing tests** in `src/shell/theme.test.ts`:
+- [x] **Step 1: Write the failing tests** in `src/shell/theme.test.ts`:
   - `resolveTheme('system', true)` is `'dark'`, and `resolveTheme('system', false)` is `'light'`.
   - `resolveTheme('light', true)` is `'light'`.
   - With `localStorage.getItem` throwing, `readThemePref()` returns `'system'`.
@@ -205,11 +205,11 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
   - Running `THEME_BOOT_SCRIPT` with a stored `'dark'` sets `data-theme="dark"`.
   - In `src/shell/use-document-theme.test.tsx`: setting `document.documentElement.dataset.theme = 'dark'` re-renders a consumer with `'dark'`, and `renderToString` gives `'light'`.
   - With `localStorage` throwing, running `THEME_BOOT_SCRIPT` doesn't throw, and `data-theme` follows `matchMedia('(prefers-color-scheme: dark)')`.
-- [ ] **Step 2:** `npx vitest run src/shell/theme.test.ts`. Expected: FAIL, the module isn't found.
-- [ ] **Step 3:** implement the functions. The boot script is a self-contained IIFE string with try/catch around storage. It also listens for system scheme changes while the preference is `'system'`.
-- [ ] **Step 4:** `tests/e2e/theme.spec.ts`. An init script stores `'dark'` and records every `data-theme` mutation. After `goto('/')`, expect `data-theme="dark"` and exactly zero later mutations (no flash). A second case uses `colorScheme: 'dark'` and no stored value.
-- [ ] **Step 5:** `npx vitest run src/shell && npm run build && npx playwright test theme`. Expected: PASS.
-- [ ] **Step 6:** commit: `feat(shell): theme preference applied before first paint`.
+- [x] **Step 2:** `npx vitest run src/shell/theme.test.ts`. Expected: FAIL, the module isn't found.
+- [x] **Step 3:** implement the functions. The boot script is a self-contained IIFE string with try/catch around storage. It also listens for system scheme changes while the preference is `'system'`.
+- [x] **Step 4:** `tests/e2e/theme.spec.ts`. An init script stores `'dark'` and records every `data-theme` mutation. After `goto('/')`, expect `data-theme="dark"` and exactly zero later mutations (no flash). A second case uses `colorScheme: 'dark'` and no stored value.
+- [x] **Step 5:** `npx vitest run src/shell && npm run build && npx playwright test theme`. Expected: PASS.
+- [x] **Step 6:** commit: `feat(shell): theme preference applied before first paint`.
 
 ### Task 4: Routes and the app frame
 
@@ -342,7 +342,7 @@ The workflow file can be written earlier, but it only runs once the GitHub remot
 - [ ] Task 0: local git and worktrees (done); GitHub, Vercel, DNS (at the MVP)
 - [x] Task 1: Scaffold and `verify`
 - [ ] Task 2: CI and Vercel previews (at the MVP)
-- [ ] Task 3: Theme with no flash
+- [x] Task 3: Theme with no flash
 - [ ] Task 4: Routes and app frame
 - [ ] Task 5: Offline support
 - [ ] Task 6: Update bar
