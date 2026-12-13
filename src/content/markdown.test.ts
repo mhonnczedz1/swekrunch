@@ -339,3 +339,239 @@ describe('parseInline', () => {
     expect(parseInline('')).toEqual({ inline: [], errors: [] });
   });
 });
+
+const FIGURE_MSG = 'A figure goes on its own line as [[figure]] or [[figure:key]].';
+const DEEP_MSG = 'Markup is nested too deeply.';
+
+function timed<T>(fn: () => T): { value: T; ms: number } {
+  const start = performance.now();
+  const value = fn();
+  return { value, ms: performance.now() - start };
+}
+
+describe('hostile input', () => {
+  it('reports deep emphasis nesting once instead of overflowing the stack', () => {
+    const { value, ms } = timed(() => parseMarkdown('*a '.repeat(3000)));
+    expect(ms).toBeLessThan(2000);
+    expect(value.errors).toEqual([{ line: 1, column: 97, message: DEEP_MSG }]);
+    const mixed = timed(() => parseMarkdown('**a *b '.repeat(3000)));
+    expect(mixed.ms).toBeLessThan(2000);
+    expect(mixed.value.errors).toEqual([{ line: 1, column: 113, message: DEEP_MSG }]);
+  });
+
+  it('does the same for parseInline', () => {
+    const { value, ms } = timed(() => parseInline('*a '.repeat(3000)));
+    expect(ms).toBeLessThan(2000);
+    expect(value.errors).toEqual([{ line: 1, column: 97, message: DEEP_MSG }]);
+  });
+
+  it('parses many unclosed links in linear time', () => {
+    const { value, ms } = timed(() => parseMarkdown('[a](b '.repeat(50000)));
+    expect(ms).toBeLessThan(2000);
+    expect(value.errors.length).toBeGreaterThan(0);
+    expect(value.errors[0]).toEqual({ line: 1, column: 1, message: "This link isn't closed." });
+  });
+
+  it('parses many unclosed links across many lines in near-linear time', () => {
+    const { value, ms } = timed(() => parseMarkdown('[a](b\n'.repeat(20000)));
+    expect(ms).toBeLessThan(2000);
+    expect(value.errors.length).toBeGreaterThan(0);
+  });
+
+  it('parses many unclosed images and figure openers in linear time', () => {
+    for (const unit of ['![a](b ', '[[figure ', '_a ', '~~a ', '[a][b ']) {
+      const { ms } = timed(() => parseMarkdown(unit.repeat(30000)));
+      expect(ms).toBeLessThan(2000);
+    }
+  });
+
+  it('caps links nested inside link labels', () => {
+    let s = 'a';
+    for (let i = 0; i < 2000; i++) s = `[${s}](https://x.dev)`;
+    const { value, ms } = timed(() => parseMarkdown(s));
+    expect(ms).toBeLessThan(2000);
+    expect(value.errors.filter((e) => e.message === DEEP_MSG)).toHaveLength(1);
+  });
+
+  it('keeps normal nesting below the cap error-free', () => {
+    const { errors } = parseInline(`${'**a *b '.repeat(8)}c${'* a**'.repeat(8)}`);
+    expect(errors.filter((e) => e.message === DEEP_MSG)).toEqual([]);
+  });
+});
+
+describe('markdown outside the subset', () => {
+  const err = (src: string) => parseMarkdown(src).errors;
+
+  it('rejects tables, once per table', () => {
+    const msg = "Tables aren't allowed. Use a figure.";
+    expect(err('| a | b |\n|---|---|\n| 1 | 2 |')).toEqual([{ line: 1, column: 1, message: msg }]);
+    expect(err('text\n\n  |---|---|')).toEqual([{ line: 3, column: 3, message: msg }]);
+    expect(err('a | b\n--|--\n1 | 2')).toEqual([{ line: 2, column: 1, message: msg }]);
+    expect(err('a\n\n|x| is the size')).toEqual([{ line: 3, column: 1, message: msg }]);
+  });
+
+  it('allows a lone pipe in text', () => {
+    expect(err('a | b and x || y')).toEqual([]);
+    expect(err('use `|` here')).toEqual([]);
+  });
+
+  it('rejects block quotes, once per quote', () => {
+    const msg = "Block quotes aren't allowed. Use a card.";
+    expect(err('> quoted\n> more')).toEqual([{ line: 1, column: 1, message: msg }]);
+    expect(err('text\n\n  > q')).toEqual([{ line: 3, column: 3, message: msg }]);
+    expect(err('> a\n\n> b')).toEqual([
+      { line: 1, column: 1, message: msg },
+      { line: 3, column: 1, message: msg },
+    ]);
+  });
+
+  it('rejects horizontal rules', () => {
+    const msg = "Horizontal rules aren't allowed. Start a new heading or card instead.";
+    for (const rule of ['---', '***', '___', '- - -', '----']) {
+      expect(err(rule)).toEqual([{ line: 1, column: 1, message: msg }]);
+    }
+    expect(err('a\n\n  ---')).toEqual([{ line: 3, column: 3, message: msg }]);
+  });
+
+  it('does not mistake emphasis or dashes for rules', () => {
+    expect(err('***both***')).toEqual([]);
+    expect(err('-- x')).toEqual([]);
+    expect(err('x --- y')).toEqual([]);
+  });
+
+  it('rejects strikethrough', () => {
+    const msg = "Strikethrough isn't allowed. Reword the text instead.";
+    expect(err('a ~~gone~~ b')).toEqual([{ line: 1, column: 3, message: msg }]);
+    expect(err('a ~~ b ~~ c')).toEqual([]);
+    expect(err('about ~5 or ~10')).toEqual([]);
+    expect(err('`~~x~~`')).toEqual([]);
+  });
+
+  it('rejects underscore emphasis but keeps underscores in words and code', () => {
+    const msg = 'Use *italic* and **bold**, not underscores.';
+    expect(err('an _em_ here')).toEqual([{ line: 1, column: 4, message: msg }]);
+    expect(err('a __strong__ b')).toEqual([{ line: 1, column: 3, message: msg }]);
+    expect(err('(_em_)')).toEqual([{ line: 1, column: 2, message: msg }]);
+    expect(err('- list _em_ item')).toEqual([{ line: 1, column: 8, message: msg }]);
+    for (const ok of [
+      'snake_case_name and other_var',
+      '_private is a convention',
+      '_a_b stays',
+      'call `__init__` and `_x_`',
+      'a_ b',
+      'x * _ * y',
+      'path my_dir/some_file_name.py',
+    ]) {
+      expect(err(ok)).toEqual([]);
+    }
+  });
+
+  it('rejects reference links and definitions', () => {
+    const link = "Reference links aren't allowed. Write links as [text](https://...).";
+    const def = "Link definitions aren't allowed. Write links as [text](https://...).";
+    expect(err('see [a][1] now')).toEqual([{ line: 1, column: 5, message: link }]);
+    expect(err('[a][]')).toEqual([{ line: 1, column: 1, message: link }]);
+    expect(err('[1]: https://a.dev')).toEqual([{ line: 1, column: 1, message: def }]);
+    expect(err('x\n\n  [note]: https://a.dev/x')).toEqual([{ line: 3, column: 3, message: def }]);
+  });
+
+  it('keeps index expressions as text', () => {
+    expect(err('matrix[i][j] = grid[0][1]')).toEqual([]);
+    expect(err('array[0] and [note]')).toEqual([]);
+    expect(err('grid is [[1, 2], [3, 4]]')).toEqual([]);
+  });
+
+  it('rejects task lists', () => {
+    const msg = "Task lists aren't allowed. Use a plain - list.";
+    expect(err('- [ ] todo')).toEqual([{ line: 1, column: 3, message: msg }]);
+    expect(err('- [x] done')).toEqual([{ line: 1, column: 3, message: msg }]);
+    expect(err('1. [ ] a')).toEqual([{ line: 1, column: 4, message: msg }]);
+    expect(err('- [link](https://a.dev)\n- [note] fine')).toEqual([]);
+  });
+
+  it('rejects indented code', () => {
+    const msg = "Indented code isn't allowed. Use inline code.";
+    expect(err('text\n\n    code here\n    more')).toEqual([{ line: 3, column: 5, message: msg }]);
+    expect(err('\tcode')).toEqual([{ line: 1, column: 2, message: msg }]);
+    expect(err('a\n\n    x\n\nb\n\n    y')).toEqual([
+      { line: 3, column: 5, message: msg },
+      { line: 7, column: 5, message: msg },
+    ]);
+  });
+
+  it('allows deep indent in a list item, a card, or a wrapped paragraph', () => {
+    expect(err('- a\n    wrapped')).toEqual([]);
+    expect(err('- a\n\n    para')).toEqual([]);
+    expect(err(':::card\n    x\n:::')).toEqual([]);
+    expect(err('a\n    wrapped')).toEqual([]);
+  });
+
+  it('rejects a heading with a trailing ##', () => {
+    const msg = "Don't close a heading with #.";
+    expect(err('## Title ##')).toEqual([{ line: 1, column: 10, message: msg }]);
+    expect(err('### Title ###')).toEqual([{ line: 1, column: 11, message: msg }]);
+    expect(err('## C#')).toEqual([]);
+    expect(err('## Title')).toEqual([]);
+  });
+
+  it('rejects mistyped figure lines in any case or spacing', () => {
+    for (const bad of ['[[Figure]]', '[[ figure ]]', '[[figure: key]]', '[[FIGURE:key]]']) {
+      expect(err(bad)).toEqual([{ line: 1, column: 1, message: FIGURE_MSG }]);
+    }
+    expect(err('see [[Figure]] here')).toEqual([{ line: 1, column: 5, message: FIGURE_MSG }]);
+    expect(parseInline('[[Figure]]').errors).toEqual([{ line: 1, column: 1, message: INLINE_ONLY }]);
+  });
+
+  it('applies the inline rules in parseInline too', () => {
+    expect(parseInline('an _em_ and ~~old~~').errors.map((e) => e.column)).toEqual([4, 13]);
+    expect(parseInline('see [a][1]').errors).toEqual([
+      {
+        line: 1,
+        column: 5,
+        message: "Reference links aren't allowed. Write links as [text](https://...).",
+      },
+    ]);
+  });
+});
+
+describe('error positions and containers', () => {
+  it('reports a fence line in parseInline once', () => {
+    expect(parseInline('```js').errors).toEqual([{ line: 1, column: 1, message: INLINE_ONLY }]);
+    expect(parseInline('~~~').errors).toEqual([{ line: 1, column: 1, message: INLINE_ONLY }]);
+  });
+
+  it('keeps an unknown container from swallowing the next real close', () => {
+    const { blocks, errors } = parseMarkdown(':::note\nx\n:::card A\nb\n:::');
+    expect(errors).toEqual([
+      { line: 1, column: 1, message: 'Unknown container. Use :::card or :::analogy.' },
+    ]);
+    expect(blocks.map((b) => b.t)).toEqual(['p', 'card']);
+  });
+
+  it('still closes an unknown container with its own :::', () => {
+    expect(parseMarkdown(':::note\nx\n:::').errors).toEqual([
+      { line: 1, column: 1, message: 'Unknown container. Use :::card or :::analogy.' },
+    ]);
+    expect(parseMarkdown(':::note\nx\n:::\n:::').errors).toEqual([
+      { line: 1, column: 1, message: 'Unknown container. Use :::card or :::analogy.' },
+      { line: 4, column: 1, message: 'This ::: has no card to close.' },
+    ]);
+  });
+
+  it('maps columns inside a list item, a heading, and a card title', () => {
+    expect(parseMarkdown('- one <b>x</b>').errors).toEqual([{ line: 1, column: 7, message: HTML_MSG }]);
+    expect(parseMarkdown('1. one <b>x</b>').errors).toEqual([{ line: 1, column: 8, message: HTML_MSG }]);
+    expect(parseMarkdown('## Hi <b>x</b>').errors).toEqual([{ line: 1, column: 7, message: HTML_MSG }]);
+    expect(parseMarkdown('  ### Hi <b>x</b>').errors).toEqual([{ line: 1, column: 10, message: HTML_MSG }]);
+    expect(parseMarkdown(':::card A <b>x</b>\nx\n:::').errors).toEqual([
+      { line: 1, column: 11, message: HTML_MSG },
+    ]);
+    expect(parseMarkdown('x\n\n- a\n- b `open').errors).toEqual([
+      { line: 4, column: 5, message: "This ` isn't closed." },
+    ]);
+  });
+
+  it('counts columns in UTF-16 code units, so an emoji is 2', () => {
+    expect(parseMarkdown('\u{1F642} <b>x</b>').errors).toEqual([{ line: 1, column: 4, message: HTML_MSG }]);
+  });
+});

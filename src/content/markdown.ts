@@ -1,6 +1,7 @@
 // The body markdown subset: paragraphs, ## and ### headings, **bold**, *italic*,
 // `code`, - and 1. lists, https links, :::card / :::analogy containers (one level),
-// and figure lines. Pure and dependency free: Node loads this file with type
+// and figure lines. Any other markdown (tables, quotes, rules, ~~strike~~, _underscore_ emphasis,
+// reference links, task lists, indented code) is an error, never literal text. Pure and dependency free: Node loads this file with type
 // stripping, and the client bundles it.
 
 export type MdInline =
@@ -15,7 +16,11 @@ export type MdBlock =
   | { t: 'card'; tone: 'card' | 'analogy'; title: string | null; blocks: MdBlock[] }
   | { t: 'figure'; key: string | null };
 
-/** 1-based line and column inside the source string that was parsed. */
+/**
+ * Where and what went wrong. `line` and `column` are 1-based positions inside the source string
+ * that was parsed. `column` counts UTF-16 code units (JavaScript string indices), not characters,
+ * so an emoji such as U+1F642 counts as 2.
+ */
 export type MdError = { line: number; column: number; message: string };
 
 const MSG = {
@@ -41,20 +46,49 @@ const MSG = {
   bullet: 'Use - for bullet lists.',
   listNested: "Lists can't be nested.",
   inlineOnly: 'Only inline markup is allowed here.',
+  table: "Tables aren't allowed. Use a figure.",
+  quote: "Block quotes aren't allowed. Use a card.",
+  rule: "Horizontal rules aren't allowed. Start a new heading or card instead.",
+  strike: "Strikethrough isn't allowed. Reword the text instead.",
+  underscore: 'Use *italic* and **bold**, not underscores.',
+  refLink: "Reference links aren't allowed. Write links as [text](https://...).",
+  refDef: "Link definitions aren't allowed. Write links as [text](https://...).",
+  task: "Task lists aren't allowed. Use a plain - list.",
+  indentedCode: "Indented code isn't allowed. Use inline code.",
+  headingClose: "Don't close a heading with #.",
+  tooDeep: 'Markup is nested too deeply.',
 } as const;
 
+// Emphasis and link labels nest at most this deep. Deeper input gets one error and plain text,
+// so hostile input can neither overflow the stack nor stall the parser.
+const MAX_DEPTH = 32;
+
 // A line of source text with where it sits in the original string.
-type SrcLine = { text: string; line: number; col: number };
+// `ind` is the indent width (a tab counts as 4), when the line came from the raw source.
+type SrcLine = { text: string; line: number; col: number; ind?: number };
 
 // Lines joined with a single space, with a map from joined index back to line/column.
 type Source = { text: string; segs: { start: number; line: number; col: number }[] };
 
 const FIGURE_LINE = /^\[\[figure(?::([A-Za-z0-9][A-Za-z0-9_-]*))?\]\]$/;
+// Anything that looks like a figure line, in any case or spacing: the strict form above or an error.
+const FIGURE_LIKE = /^\[\[\s*figure/i;
+const FIGURE_LIKE_AT = /\[\[\s*figure/iy;
+const TABLE_ROW = /^\|.*\|/;
+const TABLE_SEPARATOR = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?$/;
+const HORIZONTAL_RULE = /^([-*_])(?:\s*\1){2,}$/;
+const REF_DEF = /^\[[^\]]+\]:\s*\S/;
+const TASK_ITEM = /^\[[ xX]\](?:\s|$)/;
+const HEADING_CLOSE = /\s+(#+)$/;
 const AUTOLINK = /<[A-Za-z][A-Za-z0-9+.-]*:[^\s<>]*>/y;
 const HTML_TAG = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>|<!--/y;
 
 function isWs(ch: string | undefined): boolean {
   return ch === undefined || ch === '' || /\s/.test(ch);
+}
+
+function isWordChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
 }
 
 function makeSource(lines: SrcLine[]): Source {
@@ -69,11 +103,15 @@ function makeSource(lines: SrcLine[]): Source {
 }
 
 function posAt(src: Source, index: number): { line: number; column: number } {
-  let seg = src.segs[0];
-  for (const s of src.segs) {
-    if (s.start <= index) seg = s;
-    else break;
+  // Binary search for the last segment that starts at or before the index.
+  let lo = 0;
+  let hi = src.segs.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((src.segs[mid]?.start ?? 0) <= index) lo = mid;
+    else hi = mid - 1;
   }
+  const seg = src.segs[lo];
   return { line: seg ? seg.line : 1, column: (seg ? seg.col : 1) + index - (seg ? seg.start : 0) };
 }
 
@@ -91,39 +129,101 @@ type Span = { nodes: MdInline[]; next: number; closed: boolean };
 
 function parseSource(src: Source, errors: MdError[]): MdInline[] {
   const s = src.text;
+  const n = s.length;
   let htmlReported = false;
+  let deepReported = false;
 
   const err = (index: number, message: string) => {
     errors.push({ ...posAt(src, index), message });
   };
 
-  // Matching ] for the [ at `open`, within [open, end). Returns -1 when there is none.
-  const findClose = (open: number, end: number): number => {
-    let depth = 0;
-    for (let k = open; k < end; k++) {
-      if (s[k] === '[') depth++;
-      else if (s[k] === ']' && --depth === 0) return k;
+  // Bracket and parenthesis pairs, matched once in a single pass (ignoring everything else), so
+  // every lookup is O(1). A pair that closes past a span's end counts as unmatched in that span.
+  let pairs: { square: Int32Array; round: Int32Array } | null = null;
+  const getPairs = () => {
+    if (pairs) return pairs;
+    const square = new Int32Array(n).fill(-1);
+    const round = new Int32Array(n).fill(-1);
+    const sq: number[] = [];
+    const rd: number[] = [];
+    for (let k = 0; k < n; k++) {
+      const c = s[k];
+      if (c === '[') sq.push(k);
+      else if (c === ']') {
+        const o = sq.pop();
+        if (o !== undefined) square[o] = k;
+      } else if (c === '(') rd.push(k);
+      else if (c === ')') {
+        const o = rd.pop();
+        if (o !== undefined) round[o] = k;
+      }
     }
-    return -1;
+    pairs = { square, round };
+    return pairs;
+  };
+
+  // For a character c, the first index at or after `from` holding c (or "]]" for c = ']'), else -1.
+  const nextTable = new Map<string, Int32Array>();
+  const nextOf = (needle: string, from: number): number => {
+    let table = nextTable.get(needle);
+    if (!table) {
+      table = new Int32Array(n + 1).fill(-1);
+      for (let k = n - 1; k >= 0; k--) {
+        table[k] = s.startsWith(needle, k) ? k : (table[k + 1] ?? -1);
+      }
+      nextTable.set(needle, table);
+    }
+    return from >= n ? -1 : (table[from] ?? -1);
+  };
+
+  // Start indexes of the underscore runs that could close underscore emphasis: right-flanking,
+  // so they follow non-whitespace and are not followed by a letter or digit.
+  let closers: number[] | null = null;
+  const underscoreCloser = (from: number, end: number): boolean => {
+    if (!closers) {
+      closers = [];
+      for (let k = 0; k < n; k++) {
+        if (s[k] !== '_') continue;
+        let m = 1;
+        while (k + m < n && s[k + m] === '_') m++;
+        if (k > 0 && !isWs(s[k - 1]) && !isWordChar(s[k + m])) closers.push(k);
+        k += m - 1;
+      }
+    }
+    let lo = 0;
+    let hi = closers.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((closers[mid] ?? 0) < from) lo = mid + 1;
+      else hi = mid;
+    }
+    const found = closers[lo];
+    return found !== undefined && found < end;
+  };
+
+  const tooDeep = (index: number) => {
+    if (deepReported) return;
+    deepReported = true;
+    err(index, MSG.tooDeep);
   };
 
   // Parses s[start, end). `stop` is the emphasis delimiter that closes this span, if any.
-  const parse = (start: number, end: number, stop: '**' | '*' | null): Span => {
+  const parse = (start: number, end: number, stop: '**' | '*' | null, depth: number): Span => {
     const nodes: MdInline[] = [];
     let i = start;
     while (i < end) {
       const ch = s[i];
 
       if (ch === '`') {
-        let n = 1;
-        while (i + n < end && s[i + n] === '`') n++;
-        let k = i + n;
+        let run = 1;
+        while (i + run < end && s[i + run] === '`') run++;
+        let k = i + run;
         let found = -1;
         while (k < end) {
           if (s[k] === '`') {
             let m = 1;
             while (k + m < end && s[k + m] === '`') m++;
-            if (m === n) {
+            if (m === run) {
               found = k;
               break;
             }
@@ -132,35 +232,42 @@ function parseSource(src: Source, errors: MdError[]): MdInline[] {
         }
         if (found === -1) {
           err(i, "This ` isn't closed.");
-          pushNode(nodes, { t: 'text', v: s.slice(i, i + n) });
-          i += n;
+          pushNode(nodes, { t: 'text', v: s.slice(i, i + run) });
+          i += run;
         } else {
-          nodes.push({ t: 'code', v: s.slice(i + n, found) });
-          i = found + n;
+          nodes.push({ t: 'code', v: s.slice(i + run, found) });
+          i = found + run;
         }
         continue;
       }
 
       if (ch === '*') {
-        let n = 1;
-        while (i + n < end && s[i + n] === '*') n++;
+        let run = 1;
+        while (i + run < end && s[i + run] === '*') run++;
         const canClose = i > start && !isWs(s[i - 1]);
-        const canOpen = i + n < end && !isWs(s[i + n]);
-        if (stop === '**' && n >= 2 && canClose) return { nodes, next: i + 2, closed: true };
-        if (stop === '*' && canClose && (n === 1 || !canOpen)) {
+        const canOpen = i + run < end && !isWs(s[i + run]);
+        if (stop === '**' && run >= 2 && canClose) return { nodes, next: i + 2, closed: true };
+        if (stop === '*' && canClose && (run === 1 || !canOpen)) {
           return { nodes, next: i + 1, closed: true };
         }
         if (!canOpen) {
-          pushNode(nodes, { t: 'text', v: s.slice(i, i + n) });
-          i += n;
+          pushNode(nodes, { t: 'text', v: s.slice(i, i + run) });
+          i += run;
           continue;
         }
-        const kind = n >= 2 ? '**' : '*';
-        const inner = parse(i + kind.length, end, kind);
+        if (depth >= MAX_DEPTH) {
+          tooDeep(i);
+          pushNode(nodes, { t: 'text', v: s.slice(i, i + run) });
+          i += run;
+          continue;
+        }
+        const kind = run >= 2 ? '**' : '*';
+        const inner = parse(i + kind.length, end, kind, depth + 1);
         if (inner.closed) {
           nodes.push({ t: kind === '**' ? 'strong' : 'em', c: inner.nodes });
         } else {
-          err(i, `This ${kind} isn't closed.`);
+          // When nesting was capped, the spans left open are a symptom, not a second mistake.
+          if (!deepReported) err(i, `This ${kind} isn't closed.`);
           pushNode(nodes, { t: 'text', v: kind });
           for (const node of inner.nodes) pushNode(nodes, node);
         }
@@ -168,11 +275,40 @@ function parseSource(src: Source, errors: MdError[]): MdInline[] {
         continue;
       }
 
+      if (ch === '_') {
+        let run = 1;
+        while (i + run < end && s[i + run] === '_') run++;
+        // Underscore emphasis in the CommonMark sense: left-flanking at a word boundary, with a
+        // closer later on. Underscores inside words (snake_case) are plain text.
+        const opens = i + run < end && !isWs(s[i + run]) && !isWordChar(s[i - 1]);
+        if (opens && underscoreCloser(i + run, end)) err(i, MSG.underscore);
+        pushNode(nodes, { t: 'text', v: s.slice(i, i + run) });
+        i += run;
+        continue;
+      }
+
+      if (ch === '~' && s[i + 1] === '~') {
+        let run = 2;
+        while (i + run < end && s[i + run] === '~') run++;
+        if (i + run < end && !isWs(s[i + run])) {
+          const close = nextOf('~~', i + run);
+          if (close !== -1 && close + 2 <= end) {
+            err(i, MSG.strike);
+            pushNode(nodes, { t: 'text', v: s.slice(i, close + 2) });
+            i = close + 2;
+            continue;
+          }
+        }
+        pushNode(nodes, { t: 'text', v: s.slice(i, i + run) });
+        i += run;
+        continue;
+      }
+
       if (ch === '!' && s[i + 1] === '[') {
         err(i, MSG.image);
-        const close = findClose(i + 1, end);
-        if (close !== -1 && s[close + 1] === '(') {
-          const p = s.indexOf(')', close + 2);
+        const close = getPairs().square[i + 1] ?? -1;
+        if (close !== -1 && close < end && s[close + 1] === '(') {
+          const p = nextOf(')', close + 2);
           if (p !== -1 && p < end) {
             i = p + 1;
             continue;
@@ -183,35 +319,43 @@ function parseSource(src: Source, errors: MdError[]): MdInline[] {
       }
 
       if (ch === '[') {
-        if (s.startsWith('[[figure', i)) {
+        FIGURE_LIKE_AT.lastIndex = i;
+        if (FIGURE_LIKE_AT.test(s)) {
           err(i, MSG.figure);
-          const close = s.indexOf(']]', i);
+          const close = nextOf(']]', i);
           i = close === -1 || close >= end ? i + 2 : close + 2;
           continue;
         }
-        const close = findClose(i, end);
+        const matched = getPairs().square[i] ?? -1;
+        const close = matched !== -1 && matched < end ? matched : -1;
         if (close === -1 || s[close + 1] !== '(') {
+          if (close > i + 1 && s[close + 1] === '[' && !/[\p{L}\p{N}_\])]/u.test(s[i - 1] ?? '')) {
+            const second = getPairs().square[close + 1] ?? -1;
+            const nested = s.indexOf('[', close + 2);
+            if (second !== -1 && second < end && (nested === -1 || nested > second)) {
+              err(i, MSG.refLink);
+            }
+          }
           pushNode(nodes, { t: 'text', v: '[' });
           i += 1;
           continue;
         }
-        let depth = 0;
-        let p = -1;
-        for (let k = close + 1; k < end; k++) {
-          if (s[k] === '(') depth++;
-          else if (s[k] === ')' && --depth === 0) {
-            p = k;
-            break;
-          }
-        }
+        const matchedParen = getPairs().round[close + 1] ?? -1;
+        const p = matchedParen !== -1 && matchedParen < end ? matchedParen : -1;
         if (p === -1) {
           err(i, MSG.linkOpen);
           pushNode(nodes, { t: 'text', v: '[' });
           i += 1;
           continue;
         }
+        if (depth >= MAX_DEPTH) {
+          tooDeep(i);
+          pushNode(nodes, { t: 'text', v: '[' });
+          i += 1;
+          continue;
+        }
         const href = s.slice(close + 2, p);
-        const label = parse(i + 1, close, null).nodes;
+        const label = parse(i + 1, close, null, depth + 1).nodes;
         let ok = true;
         if (/\s/.test(href)) {
           err(i, MSG.linkSpace);
@@ -260,7 +404,7 @@ function parseSource(src: Source, errors: MdError[]): MdInline[] {
     return { nodes, next: end, closed: false };
   };
 
-  return parse(0, s.length, null).nodes;
+  return parse(0, n, null, 0).nodes;
 }
 
 function sortErrors(errors: MdError[]): MdError[] {
@@ -273,12 +417,14 @@ function sortErrors(errors: MdError[]): MdError[] {
 function splitLines(src: string): SrcLine[] {
   return src.split(/\r?\n/).map((raw, idx) => {
     const lead = raw.length - raw.trimStart().length;
-    return { text: raw.trim(), line: idx + 1, col: lead + 1 };
+    let ind = 0;
+    for (const c of raw.slice(0, lead)) ind += c === '\t' ? 4 : 1;
+    return { text: raw.trim(), line: idx + 1, col: lead + 1, ind };
   });
 }
 
 const BLOCK_START =
-  /^(?:[-*+]\s|\d+\.\s|#{1,6}(?:\s|$)|:::|```|~~~|\[\[figure)/;
+  /^(?:[-*+]\s|\d+\.\s|#{1,6}(?:\s|$)|:::|```|~~~|\[\[\s*figure)/i;
 
 /** Parses a short field: inline markup only. */
 export function parseInline(src: string): { inline: MdInline[]; errors: MdError[] } {
@@ -292,9 +438,9 @@ export function parseInline(src: string): { inline: MdInline[]; errors: MdError[
     }
   }
   const inline = parseSource(makeSource(lines), errors);
-  // A figure line already got the "only inline" error; don't report it twice.
+  // A block line already got the "only inline" error; don't report the same spot twice.
   const kept = errors.filter(
-    (e) => !(e.message === MSG.figure && blockish.has(`${e.line}:${e.column}`)),
+    (e) => e.message === MSG.inlineOnly || !blockish.has(`${e.line}:${e.column}`),
   );
   return { inline, errors: sortErrors(kept) };
 }
@@ -312,7 +458,11 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
   const errors: MdError[] = [];
   const top: MdBlock[] = [];
   let card: CardState | null = null;
-  let ignoredDepth = 0;
+  // Every open ::: container, innermost last. 'real' is the card being built; 'ignored' is an
+  // unknown or nested one, so its own ::: close isn't taken for a real card's close.
+  const open: ('real' | 'ignored')[] = [];
+  let run: 'table' | 'quote' | null = null;
+  let indentedRun = false;
   let para: SrcLine[] = [];
   let list: ListState | null = null;
   let inFence = false;
@@ -348,8 +498,14 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
     if (t === '') {
       flushPara();
       if (list) list.blankSeen = true;
+      run = null;
       continue;
     }
+
+    const prevRun = run;
+    const wasIndented = indentedRun;
+    run = null;
+    indentedRun = false;
 
     if (t.startsWith('```') || t.startsWith('~~~')) {
       flush();
@@ -361,9 +517,9 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
     if (t.startsWith(':::')) {
       flush();
       if (t === ':::') {
-        if (ignoredDepth > 0) ignoredDepth--;
-        else if (!card) addError(l, MSG.cardStray);
-        else {
+        const closed = open.pop();
+        if (closed === undefined) addError(l, MSG.cardStray);
+        else if (closed === 'real' && card) {
           top.push({ t: 'card', tone: card.tone, title: card.title, blocks: card.blocks });
           card = null;
         }
@@ -373,13 +529,13 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
       const name = m ? m[1] : '';
       if (name !== 'card' && name !== 'analogy') {
         addError(l, MSG.cardUnknown);
-        ignoredDepth++; // its closing ::: is not a stray
+        open.push('ignored'); // its closing ::: is not a stray
         continue;
       }
       if (card) {
         addError(l, MSG.cardNested);
         card.nestedReported = true;
-        ignoredDepth++;
+        open.push('ignored');
         continue;
       }
       const rawTitle = (m?.[2] ?? '').trim();
@@ -396,15 +552,40 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
         if (parsed.some((n) => n.t !== 'text')) addError(l, MSG.cardTitle);
       }
       card = { tone: name, title, blocks: [], nestedReported: false };
+      open.push('real');
       cardLine = { line: l.line, column: l.col };
       continue;
     }
 
-    if (t.startsWith('[[figure')) {
+    if (FIGURE_LIKE.test(t)) {
       flush();
       const m = FIGURE_LINE.exec(t);
       if (m) out().push({ t: 'figure', key: m[1] ?? null });
       else addError(l, MSG.figure);
+      continue;
+    }
+
+    // Markdown outside the subset: one error per table or quote, at its first line.
+    if (TABLE_ROW.test(t) || TABLE_SEPARATOR.test(t)) {
+      flush();
+      if (prevRun !== 'table') addError(l, MSG.table);
+      run = 'table';
+      continue;
+    }
+    if (t.startsWith('>')) {
+      flush();
+      if (prevRun !== 'quote') addError(l, MSG.quote);
+      run = 'quote';
+      continue;
+    }
+    if (HORIZONTAL_RULE.test(t)) {
+      flush();
+      addError(l, MSG.rule);
+      continue;
+    }
+    if (REF_DEF.test(t)) {
+      flush();
+      addError(l, MSG.refDef);
       continue;
     }
 
@@ -418,10 +599,17 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
       else if (content === '') addError(l, MSG.hEmpty);
       else {
         const col = l.col + t.indexOf(content, level);
+        const closing = HEADING_CLOSE.exec(content);
+        let text = content;
+        if (closing) {
+          const hashes = closing.index + closing[0].length - (closing[1] ?? '').length;
+          errors.push({ line: l.line, column: col + hashes, message: MSG.headingClose });
+          text = content.slice(0, closing.index);
+        }
         out().push({
           t: 'h',
           level: level === 2 ? 2 : 3,
-          c: inline([{ text: content, line: l.line, col }]),
+          c: inline([{ text, line: l.line, col }]),
         });
       }
       continue;
@@ -437,10 +625,18 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
       const body = marker[2] ?? '';
       if (bullet && bullet[1] !== '-') addError(l, MSG.bullet);
       if (list && l.col > 1 && !list.blankSeen) addError(l, MSG.listNested);
+      if (TASK_ITEM.test(body)) addError(l, MSG.task, t.length - body.length);
       if (list && list.ordered !== isOrdered) flushList();
       if (!list) list = { ordered: isOrdered, items: [], blankSeen: false };
       list.blankSeen = false;
       list.items.push([{ text: body, line: l.line, col: l.col + t.length - body.length }]);
+      continue;
+    }
+
+    // Four spaces make indented code, unless the line continues a list item, a paragraph, or a card.
+    if (!card && !list && para.length === 0 && (l.ind ?? 0) >= 4) {
+      if (!wasIndented) addError(l, MSG.indentedCode);
+      indentedRun = true;
       continue;
     }
 
