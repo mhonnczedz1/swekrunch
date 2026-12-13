@@ -571,8 +571,8 @@ export { StoreError, ImportError } and every type from events.ts;
 - `setSignedIn(true, accountId)` stores `signed_in` as `'1'`. When `accountId` is given and differs from the `account` meta (or there is none), it first calls `core.markAllUnsynced()` and then stores `account`, so a device that synced to one account pushes all its events to the next one. `setSignedIn(false)` stores `'0'` and keeps `account`.
 - `<StoreBoot />` starts the client on mount and sets `window.__swkStore` to the module's exports. `store-boot.tsx` declares `declare global { interface Window { __swkStore?: typeof import('./index') } }` for the e2e specs.
 
-- [ ] **Step 1: Spike the worker build first.** Write `store.worker.ts` with only `sqlite3InitModule()`, opening `:memory:`, and posting the SQLite version, and spawn it from a temporary call in `client.ts` with `new Worker(new URL('./worker/store.worker.ts', import.meta.url), { type: 'module', name: 'swk-store' })`. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build`, start the server, and open `/` with Playwright MCP. Expected: the worker loads, `sqlite3.wasm` comes from `/_next/static/` with no 404, and the console has no error. If the wasm doesn't resolve, apply the `public/sqlite/` fallback from Global constraints and note it there. Remove the temporary call before going on.
-- [ ] **Step 2: Write the failing unit tests.** In `handlers.test.ts` (node environment, in-memory database):
+- [x] **Step 1: Spike the worker build first.** Write `store.worker.ts` with only `sqlite3InitModule()`, opening `:memory:`, and posting the SQLite version, and spawn it from a temporary call in `client.ts` with `new Worker(new URL('./worker/store.worker.ts', import.meta.url), { type: 'module', name: 'swk-store' })`. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build`, start the server, and open `/` with Playwright MCP. Expected: the worker loads, `sqlite3.wasm` comes from `/_next/static/` with no 404, and the console has no error. If the wasm doesn't resolve, apply the `public/sqlite/` fallback from Global constraints and note it there. Remove the temporary call before going on.
+- [x] **Step 2: Write the failing unit tests.** In `handlers.test.ts` (node environment, in-memory database):
   - `append` returns `seq` 1 and emits `{ kind: 'append', types: ['lesson.step'] }`.
   - `mergeEvents` of 2 new events returns `{ added: 2, rejected: 0 }`, leaves `countUnsynced()` unchanged, and emits `kind: 'merge'`.
   - **A new account:** 3 events, all marked synced. `setSignedIn(true, 'u1')` makes `countUnsynced()` 3 and `core.getMeta('signed_in')` `'1'`. After `markSynced` of all 3, `setSignedIn(false)` and then `setSignedIn(true, 'u1')` leave it at 0, and `setSignedIn(true, 'u2')` makes it 3 again.
@@ -584,10 +584,10 @@ export { StoreError, ImportError } and every type from events.ts;
   - `append` posts an event whose `day` is `localDay(at)` and whose `id` is a v7 ID for that `at` (`parseInt(id.replaceAll('-', '').slice(0, 12), 16) === at`).
   - `listUnsynced()` posts the limit 500.
   - The module's own `append` (the default client, with no `window` in Node) rejects with `'unavailable'`.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
-- [ ] **Step 4:** implement the handlers, the worker entry, the client, the hooks, `StoreBoot`, and `index.ts`, and mount `<StoreBoot />` in `app/layout.tsx`. The client spawns the worker as in Step 1.
-- [ ] **Step 5:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 6: Write the e2e tests** in `tests/e2e/store.spec.ts`, using `window.__swkStore` (see Global constraints for project marks, errors, and URLs):
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
+- [x] **Step 4:** implement the handlers, the worker entry, the client, the hooks, `StoreBoot`, and `index.ts`, and mount `<StoreBoot />` in `app/layout.tsx`. The client spawns the worker as in Step 1.
+- [x] **Step 5:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 6: Write the e2e tests** in `tests/e2e/store.spec.ts`, using `window.__swkStore` (see Global constraints for project marks, errors, and URLs):
   - **Survives a reload:** append a `lesson.step` and reload. `listUnsynced()` has 1 event with the same `id`.
   - **Chromium uses OPFS** (Chromium): `getStatus()` includes `{ state: 'ready', backend: 'opfs', usingFallback: false }`.
   - **Forced fallback:** an init script sets `swk-store-force-backend` to `'indexeddb'`. Status shows `backend: 'indexeddb', usingFallback: true`, and an appended event survives a reload.
@@ -596,9 +596,9 @@ export { StoreError, ImportError } and every type from events.ts;
   - **Restart** (`desktop` only): `chromium.launchPersistentContext` in a fresh folder from `fs.mkdtempSync(path.join(os.tmpdir(), 'swk-store-profile-'))`, using the full URL. Append, close, relaunch on the same folder, and 1 event is there. Remove the folder afterwards.
 
   The offline case (the store opens with the network off) is in app-shell Task 5's offline spec, because it needs the service worker.
-- [ ] **Step 7:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS, with the Chromium and `desktop` cases skipped in the other projects.
+- [x] **Step 7:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS, with the Chromium and `desktop` cases skipped in the other projects.
 - [ ] **Step 8 (at the MVP, once a Vercel preview exists):** manual check on an iPhone (Safari, the installed app, and a private tab) and an Android phone in Chrome. From devtools, append, reload, and restart the browser. In the private tab, expect `usingFallback: true` and no error. In Safari, open two tabs, append in each, switch between them, and check that both see every event. If the console shows an OPFS error while switching, record its `name` here, because Task 4 retries only on `NoModificationAllowedError`. Record the results here.
-- [ ] **Step 9 (controller):** commit message `feat(store): worker entry and client API`.
+- [x] **Step 9 (controller):** commit message `feat(store): worker entry and client API`.
 
 ### Task 7: View extension point
 
@@ -830,7 +830,7 @@ export { exportFileName };
 - [x] Task 3: SQLite core and migrations
 - [x] Task 4: Storage backends and fallback
 - [x] Task 5: Tab ownership
-- [ ] Task 6: Worker entry and client API
+- [x] Task 6: Worker entry and client API (Step 8, the iPhone and Android check, at the MVP)
 - [ ] Task 7: View extension point
 - [ ] Task 8: Lessons and prefs views
 - [ ] Task 9: Export, import, reset, and clear

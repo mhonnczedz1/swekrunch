@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { AppFrame } from '@/shell/app-frame';
+import { StoreBoot } from '@/store/store-boot';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
+        <StoreBoot />
         <AppFrame>{children}</AppFrame>
       </body>
     </html>
