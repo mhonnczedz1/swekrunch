@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWEKrunch: design directions (exploration 01)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=Chakra+Petch:wght@500;700&family=Space+Mono:wght@400;700&family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1a1a1c; color: #e8e8ea; font-family: system-ui, sans-serif; line-height: 1.5; padding: 40px 32px 80px; }
+  .intro { max-width: 1240px; margin: 0 auto 40px; }
+  .intro h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  .intro p { color: #a8a8ad; max-width: 820px; }
+  section.dir { max-width: 1240px; margin: 0 auto 64px; }
+  .dir-head { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
+  .letter { font-size: 40px; font-weight: 800; line-height: 1; color: #fff; min-width: 40px; }
+  .dir-head h2 { font-size: 22px; margin-bottom: 4px; }
+  .dir-head p { color: #b5b5ba; max-width: 860px; font-size: 15px; }
+  .chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 6px; font: 12px/1 ui-monospace, monospace; color: #9a9aa0; }
+  .chip i { width: 18px; height: 18px; border-radius: 3px; display: inline-block; border: 1px solid #ffffff22; }
+  .row { display: flex; gap: 28px; align-items: flex-start; }
+
+  /* ===== shared desktop + phone frames ===== */
+  .desk { flex: 1; min-width: 0; height: 540px; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 180px 1fr 270px; position: relative; }
+  .nav { padding: 22px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .logo { margin-bottom: 26px; }
+  .nav a { display: block; padding: 8px 10px; text-decoration: none; }
+  .nav .spacer { flex: 1; }
+  .world { position: relative; display: flex; align-items: center; justify-content: center; }
+  .world svg { width: 100%; height: 100%; }
+  .world .cap { position: absolute; top: 18px; left: 18px; right: 18px; }
+  .panel { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .streak .n { font-size: 44px; line-height: 1; }
+  .card { padding: 16px; }
+  .card .k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .card h3 { margin: 6px 0 4px; font-size: 18px; line-height: 1.2; }
+  .card .q { font-size: 13px; opacity: .85; margin-bottom: 12px; }
+  .btn { display: inline-block; padding: 10px 16px; font-size: 13px; text-decoration: none; cursor: pointer; border: 0; }
+  .bar { height: 10px; margin-top: 8px; position: relative; }
+  .bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; }
+
+  .phone { width: 300px; height: 600px; flex: 0 0 300px; background: #0b0b0c; border-radius: 40px; padding: 10px; box-shadow: 0 0 0 1px #333; }
+  .screen { width: 100%; height: 100%; border-radius: 31px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .ptop { display: flex; justify-content: space-between; align-items: center; padding: 30px 18px 8px; }
+  .pworld { height: 150px; display: flex; justify-content: center; }
+  .pworld svg { height: 100%; }
+  .pcard { margin: 6px 14px 10px; padding: 12px 14px; }
+  .plist { flex: 1; overflow: hidden; padding: 4px 14px; }
+  .lesson { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .lesson svg { width: 38px; height: 38px; flex: 0 0 38px; }
+  .lesson span { font-size: 13px; line-height: 1.2; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 6px 22px; text-align: center; font-size: 10px; }
+
+  /* ===== A: Blueprint to Build ===== */
+  .tA { --ink: #1b2a8f; --paper: #f4f1e8; --orange: #ff6a1a; color: var(--ink); font-family: 'IBM Plex Mono', monospace; }
+  .tA.desk, .tA .screen { background-color: var(--paper);
+    background-image: linear-gradient(#1b2a8f12 1px, transparent 1px), linear-gradient(90deg, #1b2a8f12 1px, transparent 1px);
+    background-size: 22px 22px; }
+  .tA .logo, .tA h3, .tA .streak .n { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; }
+  .tA .logo { font-size: 24px; letter-spacing: -.02em; }
+  .tA .logo em { font-style: normal; color: var(--orange); }
+  .tA .nav { border-right: 1.5px solid var(--ink); }
+  .tA .nav a { color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .tA .nav a.on { background: var(--ink); color: var(--paper); }
+  .tA .nav a.soft { font-size: 11px; border: 1.5px dashed var(--ink); text-align: center; }
+  .tA .cap { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .tA .cap b { font-family: 'Bricolage Grotesque'; font-size: 20px; text-transform: none; letter-spacing: -.01em; display: block; }
+  .tA .panel { border-left: 1.5px solid var(--ink); }
+  .tA .card { border: 1.5px solid var(--ink); background: #fffdf7; }
+  .tA .card.hot { border-color: var(--orange); box-shadow: 5px 5px 0 var(--orange); }
+  .tA .btn { background: var(--ink); color: var(--paper); text-transform: uppercase; letter-spacing: .08em; font-family: inherit; }
+  .tA .btn.hot { background: var(--orange); color: #fff; }
+  .tA .bar { border: 1.5px solid var(--ink); }
+  .tA .bar b { background: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 6px); }
+  .tA .pcard { border: 1.5px solid var(--orange); background: #fffdf7; box-shadow: 4px 4px 0 var(--orange); }
+  .tA .tabs { border-top: 1.5px solid var(--ink); text-transform: uppercase; }
+  .tA .tabs .on { color: var(--orange); font-weight: 600; }
+
+  /* ===== B: Scrap Garden ===== */
+  .tB { --ink: #3b2a20; --plate: #3b2a20; --cream: #f3e3c8; --teal: #2f7f7a; --sprout: #7bc043; --sun: #f2c14e; color: var(--ink); font-family: 'Space Mono', monospace; }
+  .tB.desk, .tB .screen { background: linear-gradient(180deg, #f8e2bd 0%, #f0bf86 55%, #dc8a52 100%); }
+  .tB .logo, .tB h3, .tB .streak .n, .tB .cap b { font-family: 'Chakra Petch', sans-serif; font-weight: 700; }
+  .tB .logo { font-size: 24px; }
+  .tB .logo em { font-style: normal; color: var(--teal); }
+  .tB .nav a { color: var(--ink); font-size: 13px; border-radius: 4px; }
+  .tB .nav a.on { background: var(--plate); color: var(--sun); }
+  .tB .nav a.soft { font-size: 11px; border: 1.5px solid #3b2a2066; text-align: center; }
+  .tB .cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .tB .cap b { font-size: 21px; text-transform: none; display: block; letter-spacing: 0; }
+  .tB .panel { background: #3b2a2014; }
+  .tB .card, .tB .pcard { background: var(--plate); color: var(--cream); border-radius: 6px; position: relative;
+    background-image: radial-gradient(circle at 8px 8px, #8a6a52 2px, transparent 2.5px), radial-gradient(circle at calc(100% - 8px) 8px, #8a6a52 2px, transparent 2.5px),
+      radial-gradient(circle at 8px calc(100% - 8px), #8a6a52 2px, transparent 2.5px), radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #8a6a52 2px, transparent 2.5px); }
+  .tB .card.hot { box-shadow: inset 0 0 0 2px var(--sun); }
+  .tB .btn { background: var(--sun); color: var(--ink); font-weight: 700; border-radius: 4px; font-family: inherit; }
+  .tB .bar { background: #00000033; border-radius: 5px; }
+  .tB .bar b { background: var(--sprout); border-radius: 5px; }
+  .tB .tabs { background: var(--plate); color: #c9b49a; }
+  .tB .tabs .on { color: var(--sun); }
+
+  /* ===== C: Sky Archipelago ===== */
+  .tC { --ink: #1d2b53; --sky: #4fa3ef; --sun: #ffd84a; --grass: #72c94b; color: var(--ink); font-family: 'Atkinson Hyperlegible', sans-serif; }
+  .tC.desk, .tC .screen { background: linear-gradient(180deg, #3d8fe0 0%, #79bdf6 60%, #b5e0ff 100%); }
+  .tC .logo, .tC h3, .tC .streak .n, .tC .cap b { font-family: 'Pixelify Sans', sans-serif; font-weight: 700; }
+  .tC .logo { font-size: 26px; color: #fff; text-shadow: 3px 3px 0 var(--ink); }
+  .tC .logo em { font-style: normal; color: var(--sun); }
+  .tC .nav a { color: #fff; font-family: 'Silkscreen', monospace; font-size: 12px; }
+  .tC .nav a.on { background: #fff; color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+  .tC .nav a.soft { font-size: 10px; border: 2px dashed #fff; text-align: center; }
+  .tC .cap { font-family: 'Silkscreen', monospace; font-size: 10px; color: #fff; }
+  .tC .cap b { font-size: 22px; display: block; text-shadow: 2px 2px 0 var(--ink); }
+  .tC .card, .tC .pcard { background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+  .tC .card.hot { background: #fffbe6; }
+  .tC .card .k { font-family: 'Silkscreen', monospace; letter-spacing: 0; }
+  .tC .streak { color: #fff; }
+  .tC .streak .n { text-shadow: 3px 3px 0 var(--ink); }
+  .tC .btn { background: var(--sun); color: var(--ink); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: 'Pixelify Sans'; font-size: 15px; }
+  .tC .bar { border: 2px solid var(--ink); background: #fff; }
+  .tC .bar b { background: var(--grass); }
+  .tC .tabs { background: #fff; border-top: 3px solid var(--ink); font-family: 'Silkscreen', monospace; font-size: 9px; }
+  .tC .tabs .on { color: #e07a00; }
+  .tC .ptop { color: #fff; }
+
+  .notes { max-width: 1240px; margin: 0 auto; color: #b5b5ba; font-size: 14px; border-top: 1px solid #333; padding-top: 20px; }
+  .notes li { margin-left: 18px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <pattern id="hatchA" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="#f4f1e8"/>
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1b2a8f" stroke-width="1" opacity=".45"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="intro">
+  <h1>SWEKrunch: three design directions</h1>
+  <p>Same screen in each direction: the learning path home, on desktop and phone. The world in the middle is your progress, drawn in voxels.
+     All three share one idea: <strong>Krunch</strong>, a small original compactor robot who crunches messy concepts into neat blocks (that's the name).
+     Pick one, or tell me what to take from each.</p>
+</div>
+
+<section class="dir" id="A">
+  <div class="dir-head"><div class="letter">A</div><div>
+    <h2>Blueprint to Build</h2>
+    <p>Everything you haven't learned yet is a blueprint: hatched, dashed, unbuilt. Finishing a lesson builds that block for real. It shares your site's drafting DNA, so the two feel related, but with warm paper, deeper ink, a safety-orange accent, and a different type pairing so it stands on its own.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#f4f1e8"></i>paper</span><span class="chip"><i style="background:#1b2a8f"></i>ink</span>
+      <span class="chip"><i style="background:#ff6a1a"></i>safety orange</span><span class="chip">Bricolage Grotesque + IBM Plex Mono</span>
+    </div></div></div>
+  <div class="row">
+    <div class="desk tA" data-theme="A"></div>
+    <div class="phone"><div class="screen tA" data-theme="A"></div></div>
+  </div>
+</section>
+
+<section class="dir" id="B">
+  <div class="dir-head"><div class="letter">B</div><div>
+    <h2>Scrap Garden</h2>
+    <p>The most story-driven option. Krunch tidies a dusty scrapyard one concept at a time; every lesson you master turns a scrap cube into green ground and something starts to grow. Warm dusk palette, riveted metal panels. It takes the lonely-robot-cleaning-up mood you mentioned, with our own robot and world.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#f0bf86"></i>dusk</span><span class="chip"><i style="background:#3b2a20"></i>plate</span>
+      <span class="chip"><i style="background:#2f7f7a"></i>oxidized teal</span><span class="chip"><i style="background:#7bc043"></i>sprout</span>
+      <span class="chip">Chakra Petch + Space Mono</span>
+    </div></div></div>
+  <div class="row">
+    <div class="desk tB" data-theme="B"></div>
+    <div class="phone"><div class="screen tB" data-theme="B"></div></div>
+  </div>
+</section>
+
+<section class="dir" id="C">
+  <div class="dir-head"><div class="letter">C</div><div>
+    <h2>Sky Archipelago</h2>
+    <p>Closest to your pixel references. Each course is a floating voxel island and a learning path is the chain of islands. Unlearned lessons are ghost blocks; learned ones become grass. Bright, chunky, playful, with hard pixel shadows and a pixel display font.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#4fa3ef"></i>sky</span><span class="chip"><i style="background:#72c94b"></i>grass</span>
+      <span class="chip"><i style="background:#ffd84a"></i>sun</span><span class="chip"><i style="background:#1d2b53"></i>ink</span>
+      <span class="chip">Pixelify Sans + Atkinson Hyperlegible</span>
+    </div></div></div>
+  <div class="row">
+    <div class="desk tC" data-theme="C"></div>
+    <div class="phone"><div class="screen tC" data-theme="C"></div></div>
+  </div>
+</section>
+
+<div class="notes">
+  <p><strong>What's the same in all three (from what we've agreed):</strong></p>
+  <ul>
+    <li>A streak counter only, with no rewards or notifications.</li>
+    <li>"Up next" always leads with the lesson's analogy, so you see the hook before you start.</li>
+    <li>Review shows how many cards are due across all courses.</li>
+    <li>Sign-in is a quiet, optional link at the bottom of the nav. It never blocks anything.</li>
+  </ul>
+</div>
+
+<script>
+/* ---------- tiny isometric voxel renderer ---------- */
+const DX = 0.866, DY = 0.5;
+const P = (x, y, z, u) => [(x - y) * DX * u, (x + y) * DY * u - z * u];
+const poly = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+function faces(x, y, z, u) {
+  const p = (a, b, c) => P(a, b, c, u);
+  return {
+    top:   [p(x, y, z + 1), p(x + 1, y, z + 1), p(x + 1, y + 1, z + 1), p(x, y + 1, z + 1)],
+    left:  [p(x, y + 1, z), p(x + 1, y + 1, z), p(x + 1, y + 1, z + 1), p(x, y + 1, z + 1)],
+    right: [p(x + 1, y, z), p(x + 1, y + 1, z), p(x + 1, y + 1, z + 1), p(x + 1, y, z + 1)],
+  };
+}
+
+function robot(it, u, c, track) {
+  const { x, y, z } = it, p = (a, b, cc) => P(a, b, cc, u);
+  const x0 = x + .15, x1 = x + .85, y0 = y + .15, y1 = y + .85, z0 = z, z1 = z + .78;
+  const top = [p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1)];
+  const left = [p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1)];
+  const right = [p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)];
+  const L = (s, t) => p(x0 + (x1 - x0) * s, y1, z0 + (z1 - z0) * t);
+  const R = (s, t) => p(x1, y0 + (y1 - y0) * s, z0 + (z1 - z0) * t);
+  const q = (a, b, cc, d) => [a, b, cc, d];
+  const visor = q(L(.1, .42), L(.9, .42), L(.9, .88), L(.1, .88));
+  const e1 = q(L(.24, .56), L(.4, .56), L(.4, .76), L(.24, .76));
+  const e2 = q(L(.6, .56), L(.76, .56), L(.76, .76), L(.6, .76));
+  const mouth = q(L(.38, .2), L(.62, .2), L(.62, .27), L(.38, .27));
+  const ab = p(x + .5, y + .5, z1), at = p(x + .5, y + .5, z1 + .42);
+  track(top); track(left); track(right); track([at]);
+  let s = `<g stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round">
+    <polygon points="${poly(left)}" fill="${c.left}"/><polygon points="${poly(right)}" fill="${c.right}"/><polygon points="${poly(top)}" fill="${c.top}"/>
+    <polygon points="${poly(visor)}" fill="${c.visor}"/></g>
+    <polygon points="${poly(e1)}" fill="${c.eye}"/><polygon points="${poly(e2)}" fill="${c.eye}"/>
+    <polygon points="${poly(mouth)}" fill="${c.stroke}" opacity=".6"/>`;
+  for (const t of [.22, .42, .62]) { const a = R(.12, t), b = R(.88, t); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c.ridge}" stroke-width="1.4"/>`; }
+  s += `<line x1="${ab[0]}" y1="${ab[1]}" x2="${at[0]}" y2="${at[1]}" stroke="${c.stroke}" stroke-width="1.4"/><circle cx="${at[0]}" cy="${at[1]}" r="${u * .08}" fill="${c.ant}" stroke="${c.stroke}" stroke-width="1"/>`;
+  return s;
+}
+
+function render(svg, items, th, u, tags = []) {
+  const out = []; let mnX = 1e9, mnY = 1e9, mxX = -1e9, mxY = -1e9;
+  const track = pts => pts.forEach(([a, b]) => { mnX = Math.min(mnX, a); mxX = Math.max(mxX, a); mnY = Math.min(mnY, b); mxY = Math.max(mxY, b); });
+  items.sort((a, b) => (a.x + a.y + a.z) - (b.x + b.y + b.z) || a.z - b.z);
+  for (const it of items) {
+    if (it.t === 'robot') { out.push(robot(it, u, th.robot, track)); continue; }
+    const s = th.styles[it.t], f = faces(it.x, it.y, it.z, u);
+    track(f.top); track(f.left); track(f.right);
+    const attrs = `stroke="${s.stroke || 'none'}" stroke-width="${s.sw ?? 1}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" ${s.op ? `opacity="${s.op}"` : ''}`;
+    out.push(`<g ${attrs}><polygon points="${poly(f.left)}" fill="${s.left}"/><polygon points="${poly(f.right)}" fill="${s.right}"/><polygon points="${poly(f.top)}" fill="${s.top}"/></g>`);
+  }
+  for (const tg of tags) {
+    const [tx, ty] = P(tg.x + .5, tg.y + .5, tg.z, u), ly = ty - u * 1.6, w = tg.text.length * th.tag.cw + 16;
+    track([[tx - 10, ly - 22], [tx + w, ly + 4]]);
+    out.push(th.tag.draw(tx, ty, ly, w, tg.text));
+  }
+  const pad = u * .5;
+  svg.setAttribute('viewBox', `${mnX - pad} ${mnY - pad} ${mxX - mnX + 2 * pad} ${mxY - mnY + 2 * pad}`);
+  svg.innerHTML = out.join('');
+}
+
+/* ---------- themes ---------- */
+const TH = {
+  A: {
+    styles: {
+      base:    { top: '#f4f1e8', left: '#e6e0cd', right: '#d9d1b8', stroke: '#1b2a8f', sw: .7, op: .9 },
+      learned: { top: '#4a5fe0', left: '#2b3fc0', right: '#1b2a8f', stroke: '#0e1866', sw: 1 },
+      current: { top: '#ff8a3d', left: '#e8651f', right: '#c24e10', stroke: '#7a2e05', sw: 1.2 },
+      locked:  { top: 'url(#hatchA)', left: 'url(#hatchA)', right: 'url(#hatchA)', stroke: '#1b2a8f', sw: 1, dash: '3 2' },
+      ghost:   { top: 'none', left: 'none', right: 'none', stroke: '#1b2a8f', sw: .8, dash: '2 3', op: .55 },
+    },
+    robot: { top: '#ffffff', left: '#f4f1e8', right: '#e3dcc6', stroke: '#1b2a8f', visor: '#1b2a8f', eye: '#ff8a3d', ridge: '#1b2a8f', ant: '#ff6a1a' },
+    tag: { cw: 6.6, draw: (tx, ty, ly, w, t) => `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${ly}" stroke="#1b2a8f" stroke-dasharray="2 2"/><circle cx="${tx}" cy="${ty}" r="2.5" fill="#ff6a1a"/>
+      <rect x="${tx}" y="${ly - 18}" width="${w}" height="20" fill="#fffdf7" stroke="#1b2a8f" stroke-width="1.2"/><text x="${tx + 8}" y="${ly - 4}" font-family="IBM Plex Mono" font-size="11" fill="#1b2a8f">${t}</text>` },
+    decor(v, free) { [[0, 5, 1], [0, 5, 2], [5, 0, 1], [5, 1, 1], [5, 0, 2], [4, 5, 1]].forEach(([x, y, z]) => free(x, y) && v.push({ x, y, z, t: 'ghost' })); },
+  },
+  B: {
+    styles: {
+      base:    { top: '#e2b77f', left: '#c08a52', right: '#a06d3e', stroke: '#5a3b22', sw: .6 },
+      learned: { top: '#7bc043', left: '#9b6a3c', right: '#7d5330', stroke: '#2f4a1a', sw: .9 },
+      current: { top: '#f2c14e', left: '#2f7f7a', right: '#215c58', stroke: '#163b39', sw: 1.1 },
+      locked:  { top: '#958c7d', left: '#6f675b', right: '#544e45', stroke: '#2e2a25', sw: .9 },
+      rust:    { top: '#c4673a', left: '#9c4a26', right: '#7b3a1d', stroke: '#3d1d0e', sw: .9 },
+      leaf:    { top: '#8fd05a', left: '#5fa83a', right: '#4a8a2c', stroke: '#2f4a1a', sw: .8 },
+    },
+    robot: { top: '#3fa39c', left: '#2f7f7a', right: '#215c58', stroke: '#163b39', visor: '#1c2422', eye: '#f2c14e', ridge: '#163b39', ant: '#f2c14e' },
+    tag: { cw: 7.4, draw: (tx, ty, ly, w, t) => `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${ly}" stroke="#3b2a20" stroke-width="1.2"/>
+      <rect x="${tx}" y="${ly - 19}" width="${w}" height="21" rx="4" fill="#3b2a20"/><text x="${tx + 8}" y="${ly - 4}" font-family="Chakra Petch" font-weight="700" font-size="12" fill="#f2c14e">${t}</text>` },
+    decor(v, free, learnedCells) {
+      [[5, 0, 1, 'rust'], [5, 0, 2, 'locked'], [4, 5, 1, 'rust'], [5, 5, 1, 'locked'], [5, 5, 2, 'rust'], [0, 5, 1, 'locked']].forEach(([x, y, z, t]) => free(x, y) && v.push({ x, y, z, t }));
+      [[1, 1], [0, 1]].forEach(([x, y]) => free(x, y) && v.push({ x, y, z: 1, t: 'leaf' }));
+    },
+  },
+  C: {
+    styles: {
+      base:    { top: '#72c94b', left: '#8b5a2b', right: '#6e4520', stroke: '#2d4a1a', sw: .5 },
+      dirt:    { top: '#8b5a2b', left: '#7a4d24', right: '#5f3b1a', stroke: '#3a2410', sw: .5 },
+      learned: { top: '#a4e874', left: '#5fae3a', right: '#4a8f2c', stroke: '#24461a', sw: .9 },
+      current: { top: '#ffe066', left: '#f0a830', right: '#c98419', stroke: '#6b4307', sw: 1.1 },
+      locked:  { top: 'rgba(255,255,255,.55)', left: 'rgba(255,255,255,.35)', right: 'rgba(255,255,255,.22)', stroke: '#ffffff', sw: 1.2, dash: '3 2' },
+      trunk:   { top: '#8a5a2e', left: '#7a4a22', right: '#5e3818', stroke: '#3a2410', sw: .6 },
+      leaves:  { top: '#5cc461', left: '#3f9a45', right: '#2f7a35', stroke: '#1f4a22', sw: .6 },
+      cloud:   { top: '#ffffff', left: '#eaf4ff', right: '#d4e8fb', stroke: '#b9d6f2', sw: .5 },
+    },
+    robot: { top: '#ffffff', left: '#e9eef8', right: '#cfd8ea', stroke: '#1d2b53', visor: '#1d2b53', eye: '#7cf2ff', ridge: '#1d2b53', ant: '#ffd84a' },
+    tag: { cw: 7.8, draw: (tx, ty, ly, w, t) => `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${ly}" stroke="#1d2b53" stroke-width="2"/>
+      <rect x="${tx + 3}" y="${ly - 16}" width="${w}" height="22" fill="#1d2b53"/><rect x="${tx}" y="${ly - 19}" width="${w}" height="22" fill="#fff" stroke="#1d2b53" stroke-width="2"/>
+      <text x="${tx + 8}" y="${ly - 3}" font-family="Pixelify Sans" font-weight="700" font-size="13" fill="#1d2b53">${t}</text>` },
+    decor(v, free) {
+      [[0, 5], [5, 0]].forEach(([x, y]) => { if (free(x, y)) { v.push({ x, y, z: 1, t: 'trunk' }, { x, y, z: 2, t: 'leaves' }, { x, y, z: 3, t: 'leaves' }); } });
+      for (let x = 1; x < 5; x++) for (let y = 1; y < 5; y++) v.push({ x, y, z: -1, t: 'dirt' });
+      for (let x = 2; x < 4; x++) for (let y = 2; y < 4; y++) v.push({ x, y, z: -2, t: 'dirt' });
+      [[7, -2, 3], [8, -2, 3], [7, -1, 3], [-2, 7, 2], [-1, 7, 2], [-2, 8, 2]].forEach(([x, y, z]) => v.push({ x, y, z, t: 'cloud' }));
+    },
+  },
+};
+
+/* ---------- scene: one course as a small voxel world ---------- */
+const PATH = [[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[2,2],[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[4,3]];
+const CUR = 6;
+function scene(key, small) {
+  const th = TH[key], v = [], N = 6, used = new Set(PATH.map(([x, y]) => x + ',' + y));
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) v.push({ x, y, z: 0, t: 'base' });
+  PATH.forEach(([x, y], i) => v.push({ x, y, z: 1, t: i < CUR ? 'learned' : i === CUR ? 'current' : 'locked' }));
+  v.push({ x: PATH[CUR][0], y: PATH[CUR][1], z: 2, t: 'robot' });
+  th.decor(v, (x, y) => !used.has(x + ',' + y));
+  return v;
+}
+
+/* ---------- copy ---------- */
+const LESSONS = [
+  ['done', 'What a hash map really is'], ['done', 'Hashing: the coat-check analogy'],
+  ['current', 'Collisions and load factor'], ['locked', 'Two Sum, the pattern'], ['locked', 'Review: hash maps'],
+];
+const icon = { done: 'learned', current: 'current', locked: 'locked' };
+
+function deskHTML(k) {
+  return `
+  <aside class="nav">
+    <div class="logo">SWE<em>Krunch</em></div>
+    <a class="on" href="#">Path</a><a href="#">Courses</a><a href="#">Review · 7</a><a href="#">Mock</a><a href="#">FAQ</a>
+    <div class="spacer"></div><a class="soft" href="#">Sign in to sync (optional)</a>
+  </aside>
+  <main class="world">
+    <div class="cap">SWE Interview Prep · course 1 of 5<b>Data Structures from Zero</b></div>
+    <svg class="w"></svg>
+  </main>
+  <aside class="panel">
+    <div class="streak"><div class="n">12</div><div style="font-size:12px">day streak</div></div>
+    <div class="card hot">
+      <div class="k">Up next · Unit 3 · Hash Maps</div>
+      <h3>Collisions and load factor</h3>
+      <div class="q">"Two coats, one hook number. Now what?"<br>6 min · 9 steps</div>
+      <a class="btn hot" href="#">Start lesson</a>
+    </div>
+    <div class="card">
+      <div class="k">Course progress</div>
+      <div style="font-size:13px;margin-top:4px">6 of 14 lessons</div><div class="bar"><b></b></div>
+    </div>
+    <div class="card">
+      <div class="k">Review</div>
+      <div style="font-size:13px;margin:4px 0 10px">7 cards due from 3 courses</div>
+      <a class="btn" href="#">Review now</a>
+    </div>
+  </aside>`;
+}
+
+function phoneHTML(k) {
+  return `
+  <div class="ptop"><div class="logo" style="margin:0;font-size:20px">SWE<em>Krunch</em></div><div style="font-size:12px;text-align:right"><b style="font-size:20px">12</b><br>day streak</div></div>
+  <div class="pworld"><svg class="pw"></svg></div>
+  <div class="pcard card hot"><div class="k">Up next · Hash Maps</div><h3 style="font-size:16px">Collisions and load factor</h3>
+    <div class="q" style="margin-bottom:8px">"Two coats, one hook number. Now what?"</div><a class="btn hot" href="#">Start · 6 min</a></div>
+  <div class="plist">${LESSONS.map(([s, t], i) => `<div class="lesson" style="margin-left:${[0, 34, 64, 34, 0][i]}px;${s === 'locked' ? 'opacity:.7' : ''}"><svg data-i="${s}"></svg><span>${t}</span></div>`).join('')}</div>
+  <div class="tabs"><div class="on">Path</div><div>Courses</div><div>Review</div><div>Mock</div><div>FAQ</div></div>`;
+}
+
+document.querySelectorAll('.desk').forEach(el => {
+  const k = el.dataset.theme; el.innerHTML = deskHTML(k);
+  render(el.querySelector('svg.w'), scene(k), TH[k], 34, [{ x: PATH[CUR][0], y: PATH[CUR][1], z: 3, text: 'Unit 3 · Hash Maps' }]);
+});
+document.querySelectorAll('.screen').forEach(el => {
+  const k = el.dataset.theme; el.innerHTML = phoneHTML(k);
+  render(el.querySelector('svg.pw'), scene(k), TH[k], 16);
+  el.querySelectorAll('.lesson svg').forEach(s => {
+    const st = s.dataset.i, items = [{ x: 0, y: 0, z: 0, t: icon[st] }];
+    if (st === 'current') items.push({ x: 0, y: 0, z: 1, t: 'robot' });
+    render(s, items, TH[k], 16);
+  });
+});
+</script>
+</body>
+</html>

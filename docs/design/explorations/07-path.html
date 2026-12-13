@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWEKrunch: path home (exploration 07)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .tA { --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --line: #1b2a8f; --soft: #1b2a8f12; --accent: #ff6a1a; --accent-ink: #fff; --accent-text: #c24e10; --bad: #b4400c;
+        color: var(--ink); background-color: #f4f1e8;
+        background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+        background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB { --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --line: #5a4434; --soft: #f2b23e14; --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --bad: #f08a5a;
+        color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .skylayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .skylayer svg { position: absolute; left: 0; width: 100%; }
+  .skylayer .sky { top: 0; height: 100%; }
+  .skylayer .skyline { bottom: 0; height: 30%; }
+
+  .shell { position: relative; z-index: 1; height: 100%; display: grid; grid-template-columns: 210px 1fr 300px; }
+  .logo { font: 800 24px 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* left nav (desktop) */
+  nav { padding: 26px 18px; display: flex; flex-direction: column; gap: 4px; border-right: 1.5px solid var(--line); }
+  .tB nav { border-right-width: 1px; background: #0d0a0e99; }
+  nav .logo { margin-bottom: 26px; }
+  nav a { display: flex; justify-content: space-between; padding: 9px 12px; text-decoration: none; color: inherit; font: 12.5px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; border-radius: 3px; }
+  nav a.on { background: var(--ink); color: var(--card); }
+  .tB nav a.on { background: #f2b23e1f; color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  nav a .n { font-weight: 600; }
+  nav .spacer { flex: 1; }
+  nav .soft { font: 11px 'IBM Plex Mono'; border: 1.5px dashed var(--line); text-transform: none; letter-spacing: 0; justify-content: center; }
+  .modebtn { font: 600 11px 'IBM Plex Mono', monospace; text-transform: uppercase; border: 1.5px solid var(--line); background: none; padding: 7px 10px; border-radius: 3px; cursor: pointer; }
+
+  /* path column */
+  .pathcol { position: relative; overflow-y: auto; scrollbar-width: thin; }
+  .phead { display: none; }
+  .isles { display: flex; flex-direction: column-reverse; align-items: center; padding: 40px 0 120px; }
+  .isle { position: relative; width: 300px; }
+  .isle svg { width: 100%; display: block; }
+  .isle .lbl { text-align: center; font: 600 11.5px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; margin-top: -2px; }
+  .isle .lbl small { display: block; font: 12.5px 'IBM Plex Sans'; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .isle.here .lbl small { color: var(--accent-text); font-weight: 600; }
+  .isle .test { display: block; margin: 6px auto 0; font: 600 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .05em; background: none; border: 1.5px dashed var(--line); padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+  .hit { position: absolute; width: 46px; height: 58px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+  .hit:hover { background: var(--soft); }
+  .link { width: 2px; height: 30px; margin: 4px 0; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px); }
+  .tB .link { background: repeating-linear-gradient(#f2b23e 0 3px, transparent 3px 9px); }
+  .banner { margin: 18px 0 10px; text-align: center; padding: 10px 18px; border: 1.5px solid var(--line); background: var(--card); border-radius: 4px; max-width: 300px; }
+  .tB .banner { border-color: #f2b23e88; }
+  .banner b { display: block; font: 800 17px 'Bricolage Grotesque'; }
+  .banner span { font: 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  /* lesson popover */
+  .pop { position: absolute; z-index: 5; width: 250px; background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; padding: 14px 16px; box-shadow: 0 10px 28px #0003; }
+  .tA .pop { box-shadow: 5px 5px 0 var(--line); }
+  .pop .k { font: 600 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .pop h3 { font: 800 17px/1.2 'Bricolage Grotesque'; margin: 4px 0 4px; }
+  .pop p { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+  .btn { display: inline-block; font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; padding: 10px 14px; border: 0; border-radius: 3px; cursor: pointer; background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .btn.ghost { background: none; border: 1.5px solid var(--line); color: inherit; }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  /* right panel (desktop) */
+  aside { padding: 26px 20px; display: flex; flex-direction: column; gap: 14px; border-left: 1.5px solid var(--line); overflow-y: auto; }
+  .tB aside { border-left-width: 1px; background: #0d0a0e99; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; padding: 15px 16px; }
+  .tB .card { border-width: 1px; border-radius: 6px; }
+  .card.hot { border-color: var(--accent); }
+  .tA .card.hot { box-shadow: 5px 5px 0 var(--accent); }
+  .card .k { font: 600 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .card.hot .k { color: var(--accent-text); }
+  .card h3 { font: 800 18px/1.2 'Bricolage Grotesque'; margin: 5px 0 4px; }
+  .card p { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+  .streak { display: flex; align-items: baseline; gap: 8px; }
+  .streak b { font: 800 44px/1 'Bricolage Grotesque'; }
+  .streak span { font: 12px 'IBM Plex Mono'; }
+  .bar { height: 10px; border: 1.5px solid var(--line); border-radius: 5px; margin: 8px 0 2px; overflow: hidden; }
+  .bar b { display: block; height: 100%; background: var(--ink); }
+  .tB .bar b { background: #86c95a; }
+  .steps { display: flex; gap: 3px; margin: 8px 0 12px; }
+  .steps i { flex: 1; height: 6px; border-radius: 2px; background: var(--soft); border: 1px solid var(--line); }
+  .steps i.d { background: var(--ink); border-color: var(--ink); }
+  .tB .steps i.d { background: #86c95a; border-color: #86c95a; }
+
+  /* phone layout */
+  .resume, .tabs { display: none; }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; }
+    nav, aside { display: none; }
+    .phead { display: flex; justify-content: space-between; align-items: center; padding: max(16px, env(safe-area-inset-top)) 18px 8px; position: relative; z-index: 3; }
+    .phead .logo { font-size: 21px; }
+    .phead .r { display: flex; align-items: center; gap: 10px; font: 12px 'IBM Plex Mono'; }
+    .phead .r b { font: 800 22px 'Bricolage Grotesque'; }
+    .pathcol { grid-row: 2; }
+    .isles { padding: 16px 0 40px; }
+    .isle { width: 236px; }
+    .resume { text-decoration: none; color: inherit; display: flex; grid-row: 3; align-items: center; gap: 12px; margin: 0 12px 10px; padding: 10px 12px 10px 14px; background: var(--card); border: 1.5px solid var(--accent); border-radius: 6px; position: relative; z-index: 3; }
+    .tA .resume { box-shadow: 4px 4px 0 var(--accent); }
+    .resume div { flex: 1; min-width: 0; }
+    .resume .k { font: 600 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+    .resume b { display: block; font: 800 15px/1.2 'Bricolage Grotesque'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabs { display: grid; grid-row: 4; grid-template-columns: repeat(5, 1fr); padding: 10px 6px max(12px, env(safe-area-inset-bottom)); text-align: center; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; border-top: 1.5px solid var(--line); position: relative; z-index: 3; background: inherit; }
+    .tB .tabs { background: #160f0cee; border-top-width: 1px; }
+    .tabs .on { color: var(--accent-text); font-weight: 600; }
+    .tabs .n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 2px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 10.5px; }
+    .pop { width: min(270px, calc(100vw - 40px)); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="skylayer" id="skylayer" aria-hidden="true"></div>
+<div class="shell">
+  <nav aria-label="Main">
+    <div class="logo">SWE<em>Krunch</em></div>
+    <a class="on" href="#">Path</a><a href="#">Courses</a><a href="#">Review <span class="n">7</span></a><a href="#">Mock</a><a href="#">Cheat sheet <span class="n">12</span></a><a href="#">FAQ</a>
+    <div class="spacer"></div>
+    <button class="modebtn" data-mode style="margin-bottom:8px">Dark mode</button>
+    <a class="soft" href="#">Sign in to sync (optional)</a>
+  </nav>
+
+  <header class="phead">
+    <div class="logo">SWE<em>Krunch</em></div>
+    <div class="r"><span><b>12</b> days</span><button class="modebtn" data-mode>Dark</button></div>
+  </header>
+
+  <main class="pathcol" id="pathcol" aria-label="Learning path: SWE Interview Prep">
+    <div class="isles" id="isles"></div>
+  </main>
+
+  <aside aria-label="Today">
+    <div class="streak"><b>12</b><span>day streak</span></div>
+    <div class="card hot">
+      <div class="k">Up next · Hash Maps</div>
+      <h3>Collisions and load factor</h3>
+      <div class="steps" aria-label="Step 6 of 9"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></div>
+      <a class="btn" href="06-lesson.html">Resume · step 6</a>
+    </div>
+    <div class="card">
+      <div class="k">Review</div>
+      <h3>7 cards due</h3>
+      <p>From Arrays, Big-O, and Hash Maps. About 6 minutes.</p>
+      <a class="btn ghost" href="#">Start review</a>
+    </div>
+    <div class="card">
+      <div class="k">SWE Interview Prep · course 1 of 5</div>
+      <h3>Data Structures</h3>
+      <p style="margin:0">8 of 14 lessons built</p>
+      <div class="bar"><b style="width:57%"></b></div>
+    </div>
+    <div class="card">
+      <div class="k">Cheat sheet</div>
+      <p style="margin:6px 0 0">12 rules saved. Latest: "More than about 3/4 full? Grow the table."</p>
+    </div>
+  </aside>
+
+  <a class="resume" href="06-lesson.html" aria-label="Resume Collisions and load factor, step 6 of 9">
+    <div><span class="k">Resume · step 6 of 9</span><b>Collisions and load factor</b></div><span class="btn">Go</span>
+  </a>
+  <div class="tabs"><div class="on">Path</div><div>Courses</div><div>Review<span class="n">7</span></div><div>Mock</div><div>FAQ</div></div>
+</div>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= the path: courses -> units -> lessons ================= */
+/* per lesson: a number = floors built, 0 = in progress, null = not started */
+const COURSES = [
+  { name: 'Data Structures', n: 1, units: [
+    { name: 'Arrays', lessons: [['What an array really is', 3], ['Two pointers on arrays', 2], ['Prefix sums', 2]] },
+    { name: 'Big-O', lessons: [['Counting steps', 1, 'due'], ['Common growth rates', 2], ['Space vs. time', 1]] },
+    { name: 'Hash Maps', lessons: [['What a hash map really is', 2], ['Hashing: the coat-check analogy', 1], ['Collisions and load factor', 0]] },
+    { name: 'Trees', lessons: [['Trees and their terms', null], ['Traversals', null], ['Binary search trees', null]] },
+    { name: 'Graphs', lessons: [['Graphs and how to store them', null], ['BFS and DFS', null]], landmark: true } ] },
+  { name: 'Core Patterns', n: 2, units: [
+    { name: 'Two Pointers', lessons: [['Opposite ends', null], ['Fast and slow', null], ['Merging sorted lists', null]] },
+    { name: 'Sliding Window', lessons: [['Fixed windows', null], ['Growing and shrinking', null], ['Window plus hash map', null]] } ] },
+];
+const UNITS = COURSES.flatMap(c => c.units.map((u, i) => ({ ...u, course: c, first: i === 0 })));
+const HERE = UNITS.findIndex(u => u.lessons.some(l => l[1] === 0));
+const NEXT_REVIEW = { 1: 'tomorrow', 2: 'in 3 days', 3: 'in 2 weeks' };
+
+/* ================= one island ================= */
+const U = 30;
+function islandScene(un, k) {
+  const v = [], spots = [];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x, y, z: -1, t: 'cliff' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === 2 && y === 0) ? 'park' : 'base' });
+  const ground = (x, y) => v.find(it => it.x === x && it.y === y && it.z === 0);
+  un.lessons.forEach(([, h, due], i) => {
+    const x = i, y = 1;
+    if (h === null) { if (k === 'A') ground(x, y).t = 'lot'; else { v.push({ x, y, z: 1, t: 'locked' }); if (i === 1) v.push({ x, y, z: 2, t: 'rust' }); } spots.push([x, y, k === 'A' ? 1 : i === 1 ? 3 : 2]); return; }
+    if (h === 0) { v.push({ x, y, z: 1, t: 'build' }); spots.push([x, y, 2]); return; }
+    for (let z = 1; z <= h; z++) v.push({ x, y, z, t: z < h ? 'floor' : due ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+    spots.push([x, y, h + 1]);
+  });
+  if (un.landmark) { if (k === 'A') ground(2, 1).t = 'lot'; else v.push({ x: 2, y: 1, z: 1, t: 'rust' }); v.push({ x: 2.15, y: 1.15, z: 1, t: 'flag' }); }
+  return { v, spots };
+}
+
+/* ================= draw the whole path ================= */
+let theme = new URLSearchParams(location.search).get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'B' : 'A');
+const isles = document.getElementById('isles'), col = document.getElementById('pathcol');
+let swek = null;
+
+function draw() {
+  document.body.className = 't' + theme;
+  document.querySelectorAll('[data-mode]').forEach(b => b.textContent = b.closest('nav') ? (theme === 'A' ? 'Dark mode' : 'Light mode') : (theme === 'A' ? 'Dark' : 'Light'));
+  document.getElementById('skylayer').innerHTML = theme === 'B' ? sky(3, true) + skyline(4) : '';
+  let html = '';
+  UNITS.forEach((un, n) => {
+    if (un.first) {
+      const built = un.course.units.flatMap(u => u.lessons).filter(l => l[1] > 0).length, total = un.course.units.flatMap(u => u.lessons).length;
+      html += `<div class="banner"><span>Course ${un.course.n} of 5</span><b>${un.course.name}</b><span>${built ? `${built} of ${total} built` : n > HERE ? 'Unlocks after Graphs, or test out' : ''}</span></div>`;
+    }
+    const built = un.lessons.filter(l => l[1] > 0).length, here = n === HERE, locked = n > HERE;
+    const shift = [0, 1, 0, -1][n % 4] * (innerWidth > 900 ? 80 : 54);
+    html += `<section class="isle${here ? ' here' : ''}" style="transform:translateX(${shift}px)" data-n="${n}" aria-label="Unit ${un.name}">
+      <svg aria-hidden="true"></svg>
+      <div class="lbl">${un.name}<small>${here ? 'You are here' : `${built} of ${un.lessons.length} built`}</small></div>
+      ${locked && n === HERE + 1 ? `<button class="test">Test out of ${un.name}</button>` : ''}</section>`;
+    if (n < UNITS.length - 1 && !UNITS[n + 1].first) html += '<div class="link" aria-hidden="true"></div>';
+  });
+  isles.innerHTML = html;
+
+  isles.querySelectorAll('.isle').forEach(el => {
+    const n = +el.dataset.n, un = UNITS[n], { v, spots } = islandScene(un, theme), svg = el.querySelector('svg');
+    render(svg, v, TH[theme], U, { pad: .35, over: (u, track) => { spots.forEach(s => track([P(s[0], s[1], s[2] + 1.4, u)])); return ''; } });
+    const [x0, y0, w] = svg.getAttribute('viewBox').split(' ').map(Number), k = el.clientWidth / w;
+    /* one invisible button per lesson, sitting over its building */
+    un.lessons.forEach(([title, h, due], i) => {
+      const s = spots[i], p = P(s[0] + .5, s[1] + .5, s[2] - .4, U), b = document.createElement('button');
+      b.className = 'hit'; b.style.left = ((p[0] - x0) * k - 23) + 'px'; b.style.top = ((p[1] - y0) * k - 34) + 'px';
+      b.setAttribute('aria-label', `${title}: ${h === 0 ? 'in progress' : h === null ? 'not started' : `level ${h} of 3${due ? ', due for review' : ''}`}`);
+      b.onclick = e => { e.stopPropagation(); openPop(el, b, un, n, i); };
+      el.appendChild(b);
+    });
+    if (n === HERE) {
+      svg.insertAdjacentHTML('beforeend', `<g class="swek">${robot({ x: 0, y: 0, z: 0 }, U, TH[theme].robot, () => {})}</g>`);
+      const cur = un.lessons.findIndex(l => l[1] === 0);
+      swek = { svg, home: spots[cur], at: spots[cur], near: spots.filter((_, i) => un.lessons[i][1] > 0) };
+      placeActor(svg, svg.querySelector('.swek'), ...swek.home, U);
+    }
+  });
+  const here = isles.querySelector('.isle.here');
+  col.scrollTop = here.offsetTop - col.clientHeight / 2 + here.offsetHeight / 2;
+}
+
+/* ================= lesson popover ================= */
+let pop = null;
+function closePop() { if (pop) { pop.parentElement.style.zIndex = ''; pop.remove(); pop = null; } }
+function openPop(isle, btn, un, n, i) {
+  closePop();
+  const [title, h, due] = un.lessons[i], firstOpen = un.lessons.findIndex(l => l[1] === null || l[1] === 0);
+  let k, body, actions;
+  if (h === 0) { k = 'In progress'; body = 'Step 6 of 9. Your place is saved.'; actions = `<a class="btn" href="06-lesson.html">Resume</a>`; }
+  else if (h > 0) { k = due ? 'Due for review' : `Level ${h} of 3`; body = due ? 'This one is fading. A quick review lifts it back up.' : `Next review ${NEXT_REVIEW[h]}.`; actions = due ? `<a class="btn" href="#">Review now</a>` : `<a class="btn ghost" href="#">Practice</a>`; }
+  else if (n === HERE) { k = 'Up soon'; body = `Opens after "${un.lessons[firstOpen][0]}".`; actions = `<button class="btn" disabled>Start</button>`; }
+  else { k = 'Locked'; body = n === HERE + 1 ? `Finish Hash Maps first, or test out of ${un.name} if you already know it.` : `Opens when the units before it are built.`; actions = n === HERE + 1 ? `<button class="btn ghost">Test out</button>` : ''; }
+  pop = document.createElement('div');
+  pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
+  pop.innerHTML = `<div class="k">${un.name} · Lesson ${i + 1} · ${k}</div><h3>${title}</h3><p>${body}</p>${actions}`;
+  isle.appendChild(pop); isle.style.zIndex = 10;   // lift this island above its neighbours while the popover is open
+  const bx = btn.offsetLeft + btn.offsetWidth / 2, maxL = Math.min(isle.clientWidth, window.innerWidth) ;
+  const isleLeft = isle.getBoundingClientRect().left, popW = pop.offsetWidth;
+  let left = bx - popW / 2; const absL = isleLeft + left;
+  if (absL < 12) left += 12 - absL; if (absL + popW > window.innerWidth - 12) left -= absL + popW - (window.innerWidth - 12);
+  pop.style.left = left + 'px'; pop.style.top = (btn.offsetTop - pop.offsetHeight - 6) + 'px';
+  if (btn.offsetTop - pop.offsetHeight - 6 < -isle.offsetTop + col.scrollTop) pop.style.top = (btn.offsetTop + btn.offsetHeight + 6) + 'px';
+  popScroll = col.scrollTop;
+  (pop.querySelector('.btn:not(:disabled)') || pop).focus?.({ preventScroll: true });
+}
+document.addEventListener('click', e => { if (pop && !pop.contains(e.target)) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+let popScroll = 0;   // close only on a real scroll, not momentum or focus nudges
+col.addEventListener('scroll', () => { if (pop && Math.abs(col.scrollTop - popScroll) > 40) closePop(); }, { passive: true });
+
+/* ================= Swek idles: hops to a finished rooftop on his island and back ================= */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hop(to, dur = 480) {
+  return new Promise(res => {
+    const g = swek.svg.querySelector('.swek'), from = swek.at, FOOT = P(.5, .5, 0, U)[1];
+    if (reduce) { placeActor(swek.svg, g, ...to, U); swek.at = to; return res(); }
+    const H = .9 + Math.max(0, to[2] - from[2]) * .5, t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), sq = t > .88 ? 1 - .16 * ((t - .88) / .12) : 1;
+      placeActor(swek.svg, g, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t + 4 * H * t * (1 - t), U,
+        ` translate(0,${f1(FOOT)}) scale(${f1(1 + (1 - sq) * .6)},${sq.toFixed(3)}) translate(0,${f1(-FOOT)})`);
+      if (t < 1) requestAnimationFrame(step); else { swek.at = to; placeActor(swek.svg, g, ...to, U); res(); }
+    };
+    requestAnimationFrame(step);
+  });
+}
+let hopping = false;
+setInterval(async () => {
+  if (hopping || reduce || !swek || document.hidden || !swek.near.length) return;
+  hopping = true;
+  try { await hop(swek.near[Math.floor(Math.random() * swek.near.length)]); await new Promise(r => setTimeout(r, 650)); await hop(swek.home); }
+  finally { hopping = false; }
+}, 3400);
+
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { theme = theme === 'A' ? 'B' : 'A'; closePop(); draw(); });
+addEventListener('resize', () => { closePop(); draw(); });
+draw();
+</script>
+</body>
+</html>

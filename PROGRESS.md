@@ -1,0 +1,85 @@
+# SWEKrunch progress
+
+The top-level tracker: milestones, which orchestrators can be active at each stage, and what each one is waiting on. Each overarching feature keeps its own build order in `docs/<feature>/PROGRESS.md`, and each specific feature tracks its tasks in its own doc. The design is in `docs/overview.md`.
+
+**Who updates what:** an orchestrator ticks its specific docs and its feature `PROGRESS.md` as it works. The main session updates this file when it merges a branch, including the "Now" line.
+
+## Now
+
+**Stage 1. Active: Foundation only.** Phase 0 is done, and all six worktrees exist. Start the Foundation session in `../swekrunch-foundation`. Everything else stays idle.
+
+## Who can be active
+
+Each orchestrator runs as its own Claude Code session in its own worktree (Sonnet 5.5, high effort). The main session on `main` is always on: it reviews, tries to break, and merges. **Active** means a session may run. **Idle** means its worktree waits untouched.
+
+| Stage | Moves on when | Foundation | Content | Lessons | Path home | Accounts and sync | Mock interviews | Active |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Phase 0 | the first commit and worktrees exist | idle | idle | idle | idle | idle | idle | 0 (main session only) |
+| 1 | app-shell Task 1 (scaffold) is on `main` | **active** | idle | idle | idle | idle | idle | 1 |
+| 2 | the Wave 2 hand-offs below are on `main` | **active** | **active** | idle | idle | idle | idle | 2 |
+| 3, the MVP | the Hash Maps unit plays offline on the path home | **active** (finishing) | **active** | **active** | **active** | idle | idle | 4 |
+| 4, Milestone 2 | Data Structures is complete | idle (done) | **active** | **active** | idle (done) | idle | idle | 2 |
+| 5, Milestone 3 | accounts and sync are merged | idle | **active** (writing ahead) | idle | idle | **active** | idle | 2 |
+| 6, Milestone 4 | the patterns and system design courses are merged | idle | **active** | on call | idle | idle | **active** | 2 or 3 |
+| 7, Milestone 5 (v1) | v1 is complete | idle | **active** | on call | idle | idle | **active** | 2 or 3 |
+| 8, Milestone 6 | AI Engineering is merged | idle | **active** | idle | idle | idle | idle | 1 |
+
+- **On call:** only small integration work, such as embedding a mock or the story builder in a lesson's workshop step. Start the session for that work, then stop it.
+- **Most at once is 4**, during the MVP stage. More would mostly cause merge conflicts in shared files.
+- **Accounts and sync could start earlier** (it needs only the app shell and the local store), but it waits until after the MVP to keep the MVP stage focused.
+
+### Wave 2 hand-offs (stage 2 to stage 3)
+
+- [ ] local-store Tasks 1 to 7 on `main`
+- [ ] design-system Tasks 3 to 10 on `main`
+- [ ] voxel-engine Tasks 1 to 8 on `main`
+- [ ] content-format Task 10 on `main` (the content API and the real catalog)
+
+## Worktrees
+
+All six were created in Phase 0 from the first commit. An idle worktree has no commits of its own, so before starting its session, bring it up to date: `git -C ../swekrunch-<feature> merge --ff-only main`. A worktree with work in progress rebases on `main` before each hand-off.
+
+| Worktree | Branch |
+| --- | --- |
+| `../swekrunch-foundation` | `feature/foundation` |
+| `../swekrunch-content` | `feature/content` |
+| `../swekrunch-lessons` | `feature/lessons` |
+| `../swekrunch-path-home` | `feature/path-home` |
+| `../swekrunch-accounts-and-sync` | `feature/accounts-and-sync` |
+| `../swekrunch-mock-interviews` | `feature/mock-interviews` |
+
+Branches that touch shared files (`package.json`, `app/layout.tsx`, `src/ui/index.ts`, `src/store/views/index.ts`) rebase on `main` before handing off. The main session merges one branch at a time.
+
+## Planning
+
+- [x] Brainstorm, design direction, and approved mockups
+- [x] Technical approach chosen (Next.js)
+- [x] Project `CLAUDE.md` with the rules, motion rules, and models
+- [x] Overview and feature docs written, builder check done
+- [x] The user approved the overview
+- [x] Detailed plans for the first wave: app shell, local store, design system, voxel engine, content format
+- [ ] The user reviews the first-wave plans
+- [ ] Detailed plan for code examples (needed before content-format Task 9)
+- [ ] Detailed plans for Lessons, Path home, Accounts and sync, and Mock interviews (each orchestrator writes its own when it starts, with Opus 5.5 at high effort)
+
+## Milestones
+
+- [x] **Phase 0:** local git, the first commit, and the six worktrees (main session)
+- [ ] **Milestone 1, the MVP:** the Hash Maps unit playable offline on the path home. Then the user creates the GitHub repo and the Vercel project, the domain goes live, and CI starts.
+- [ ] **Milestone 2:** Data Structures complete, with review, diagnostics, the daily quiz, Test yourself, the streak, progress stats, and the FAQ
+- [ ] **Milestone 3:** accounts and sync
+- [ ] **Milestone 4:** Core Patterns, System Design Fundamentals, Distributed Systems, and System Design Interviews, with system design mocks, the design board, and incident drills
+- [ ] **Milestone 5 (v1):** Behavioral and Interview Readiness, coding mocks, the story builder, recordings, and the research checklist
+- [ ] **Milestone 6:** AI Engineering
+- [ ] **Later:** DevOps, Cybersecurity, and the other items under "Later" in the overview
+
+## Status
+
+| Overarching feature | Status | Waiting on | Next |
+| --- | --- | --- | --- |
+| Foundation | ready to start | nothing | app-shell Task 1 |
+| Content | planned | app-shell Task 1 on `main` | content-format Task 1 |
+| Lessons | spec only | the Wave 2 hand-offs | write its detailed plans |
+| Path home | spec only | the Wave 2 hand-offs | write its detailed plans |
+| Accounts and sync | spec only | the MVP | write its detailed plans |
+| Mock interviews | spec only | Lessons' hint control, puzzles, and quiz runner | write its detailed plans |

@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWEKrunch: light and dark (exploration 02)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #161618; color: #e8e8ea; font-family: system-ui, sans-serif; line-height: 1.5; padding: 40px 32px 80px; }
+  .intro, section.dir, .notes { max-width: 1260px; margin-left: auto; margin-right: auto; }
+  .intro { margin-bottom: 36px; }
+  .intro h1 { font-size: 28px; margin-bottom: 8px; }
+  .intro p { color: #a8a8ad; max-width: 860px; }
+  section.dir { margin-bottom: 60px; }
+  .dir-head h2 { font-size: 21px; margin-bottom: 4px; }
+  .dir-head p { color: #b5b5ba; max-width: 900px; font-size: 15px; margin-bottom: 16px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; }
+
+  /* ===== shared frame structure ===== */
+  .desk { flex: 1; min-width: 0; height: 560px; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 184px 1fr 276px; position: relative; font-family: 'IBM Plex Sans', sans-serif; }
+  .nav { padding: 24px 18px; display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 2; }
+  .logo { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -.02em; margin-bottom: 26px; }
+  .logo em { font-style: normal; }
+  .nav a { display: block; padding: 8px 10px; text-decoration: none; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  .nav .spacer { flex: 1; }
+  .nav a.mode { cursor: pointer; }
+  .world { position: relative; overflow: hidden; }
+  .world svg.w { position: absolute; inset: 56px 8px 8px; width: calc(100% - 16px); height: calc(100% - 64px); z-index: 1; }
+  .world .cap { position: absolute; top: 20px; left: 20px; right: 20px; z-index: 2; font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .world .cap b { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; text-transform: none; letter-spacing: -.01em; display: block; }
+  .panel { padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 2; }
+  .streak { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .streak .n { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px; line-height: 1; }
+  .card { padding: 16px; position: relative; }
+  .card .k { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+  .card h3 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; margin: 6px 0 4px; font-size: 19px; line-height: 1.15; }
+  .card .q { font-size: 13px; opacity: .9; margin-bottom: 12px; }
+  .btn { display: inline-block; padding: 10px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; cursor: pointer; }
+  .bar { height: 10px; margin-top: 8px; position: relative; }
+  .bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 43%; }
+
+  .phone { width: 304px; height: 620px; flex: 0 0 304px; background: #0b0b0c; border-radius: 42px; padding: 10px; box-shadow: 0 0 0 1px #333; }
+  .screen { width: 100%; height: 100%; border-radius: 33px; overflow: hidden; display: flex; flex-direction: column; position: relative; font-family: 'IBM Plex Sans', sans-serif; }
+  .screen > * { position: relative; z-index: 1; }
+  .ptop { display: flex; justify-content: space-between; align-items: center; padding: 32px 18px 4px; }
+  .ptop .logo { margin: 0; font-size: 20px; }
+  .ptop .m { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-align: right; }
+  .ptop .m b { font-family: 'Bricolage Grotesque'; font-size: 22px; }
+  .modebtn { cursor: pointer; font-size: 10px; padding: 3px 7px; margin-top: 4px; display: inline-block; font-family: 'IBM Plex Mono'; text-transform: uppercase; }
+  .pworld { height: 168px; position: relative; }
+  .pworld svg.pw { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .pcard { margin: 4px 14px 10px; padding: 12px 14px; }
+  .plist { flex: 1; overflow: hidden; padding: 2px 14px; }
+  .lesson { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
+  .lesson svg { width: 40px; height: 40px; flex: 0 0 40px; }
+  .lesson span { font-size: 13px; line-height: 1.2; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 11px 6px 22px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; text-transform: uppercase; }
+
+  .legend { border-radius: 12px; padding: 18px 18px 14px; flex: 1; position: relative; overflow: hidden; }
+  .legend svg { width: 100%; height: 190px; display: block; position: relative; z-index: 1; }
+  .legend .labels { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; position: relative; z-index: 1; }
+  .legend .labels small { display: block; text-transform: none; letter-spacing: 0; font-family: 'IBM Plex Sans'; font-size: 12px; opacity: .75; margin-top: 2px; }
+  .legend h3 { font-family: 'Bricolage Grotesque'; font-size: 16px; margin-bottom: 4px; position: relative; z-index: 1; }
+
+  /* ===== LIGHT: Blueprint to Build ===== */
+  .tA { --ink: #1b2a8f; --paper: #f4f1e8; --orange: #ff6a1a; color: var(--ink); }
+  .tA.desk, .tA.screen, .tA.legend { background-color: var(--paper);
+    background-image:
+      linear-gradient(#1b2a8f12 1px, transparent 1px), linear-gradient(90deg, #1b2a8f12 1px, transparent 1px),
+      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tA.desk::after { content: ''; position: absolute; inset: 9px; border: 1px solid #1b2a8f33; pointer-events: none; z-index: 3;
+    background:
+      repeating-linear-gradient(90deg, #1b2a8f4d 0 1px, transparent 1px 60px) top left / 100% 6px no-repeat,
+      repeating-linear-gradient(90deg, #1b2a8f4d 0 1px, transparent 1px 60px) bottom left / 100% 6px no-repeat,
+      repeating-linear-gradient(0deg, #1b2a8f4d 0 1px, transparent 1px 60px) top left / 6px 100% no-repeat,
+      repeating-linear-gradient(0deg, #1b2a8f4d 0 1px, transparent 1px 60px) top right / 6px 100% no-repeat; }
+  .tA .logo em { color: var(--orange); }
+  .tA .nav { border-right: 1.5px solid var(--ink); }
+  .tA .nav a { color: var(--ink); }
+  .tA .nav a.on { background: var(--ink); color: var(--paper); }
+  .tA .nav a.soft { font-size: 10.5px; border: 1.5px dashed var(--ink); text-align: center; text-transform: none; letter-spacing: 0; }
+  .tA .nav a.mode { border: 1.5px solid var(--ink); text-align: center; font-size: 10.5px; margin-bottom: 6px; }
+  .tA .panel { border-left: 1.5px solid var(--ink); }
+  .tA .card { border: 1.5px solid var(--ink); background: #fffdf8; }
+  .tA .card::before { content: ''; position: absolute; inset: -6px; pointer-events: none;
+    background:
+      linear-gradient(var(--ink), var(--ink)) top left / 9px 1px no-repeat, linear-gradient(var(--ink), var(--ink)) top left / 1px 9px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) top right / 9px 1px no-repeat, linear-gradient(var(--ink), var(--ink)) top right / 1px 9px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) bottom left / 9px 1px no-repeat, linear-gradient(var(--ink), var(--ink)) bottom left / 1px 9px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) bottom right / 9px 1px no-repeat, linear-gradient(var(--ink), var(--ink)) bottom right / 1px 9px no-repeat; opacity: .6; }
+  .tA .card.hot { border-color: var(--orange); box-shadow: 5px 5px 0 var(--orange); }
+  .tA .card.hot .k { color: #c24e10; opacity: 1; }
+  .tA .btn { background: var(--ink); color: var(--paper); }
+  .tA .btn.hot { background: var(--orange); color: #fff; }
+  .tA .bar { border: 1.5px solid var(--ink); }
+  .tA .bar b { background: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 6px); border-right: 1.5px solid var(--ink); }
+  .tA .modebtn { border: 1.5px solid var(--ink); }
+  .tA .tabs { border-top: 1.5px solid var(--ink); background: #f4f1e8ee; }
+  .tA .tabs .on { color: #c24e10; font-weight: 600; }
+
+  /* ===== DARK: Scrap Garden at night ===== */
+  .tB { --cream: #efdcbf; --amber: #f2b23e; --teal: #3aa39b; --sprout: #86c95a; --plate: #241915; color: var(--cream); }
+  .tB.desk, .tB.screen, .tB.legend { background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .tB .sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .tB .skyline { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; width: 100%; z-index: 0; }
+  .tB .logo em { color: var(--amber); }
+  .tB .nav { border-right: 1px solid #3d2c23; background: linear-gradient(90deg, #0d0a0ecc, #0d0a0e66); }
+  .tB .nav a { color: #cdb898; }
+  .tB .nav a.on { background: linear-gradient(90deg, #f2b23e22, transparent); color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
+  .tB .nav a.soft { font-size: 10.5px; border: 1px solid #5a4434; text-align: center; text-transform: none; letter-spacing: 0; border-radius: 3px; }
+  .tB .nav a.mode { border: 1px solid #5a4434; text-align: center; font-size: 10.5px; margin-bottom: 6px; border-radius: 3px; }
+  .tB .panel { border-left: 1px solid #3d2c23; background: linear-gradient(270deg, #0d0a0ecc, #0d0a0e55); }
+  .tB .card, .tB .pcard { border-radius: 5px; border: 1px solid #4d3a2e; color: var(--cream);
+    background:
+      radial-gradient(circle at 8px 8px, #7a604c 1.8px, #2a1d17 2.4px, transparent 3px), radial-gradient(circle at calc(100% - 8px) 8px, #7a604c 1.8px, #2a1d17 2.4px, transparent 3px),
+      radial-gradient(circle at 8px calc(100% - 8px), #7a604c 1.8px, #2a1d17 2.4px, transparent 3px), radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #7a604c 1.8px, #2a1d17 2.4px, transparent 3px),
+      repeating-linear-gradient(90deg, #ffffff06 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #33251e, #211712);
+    box-shadow: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080; }
+  .tB .card.hot, .tB .pcard { border: 1.5px solid var(--amber); box-shadow: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080; }
+  .tB .card.hot .k { color: var(--amber); opacity: 1; }
+  .tB .btn { background: #3a2a22; color: var(--cream); border: 1px solid #6a5040; border-radius: 3px; }
+  .tB .btn.hot { background: var(--amber); color: #1b130f; border: 0; box-shadow: 0 2px 0 #8a5a14, 0 6px 14px #00000066;
+    background-image: repeating-linear-gradient(-45deg, #1b130f 0 4px, transparent 4px 8px); background-size: 100% 3px; background-repeat: no-repeat; background-position: bottom; background-color: var(--amber); }
+  .tB .streak .n { color: var(--amber); }
+  .tB .bar { background: #0e0a08; border: 1px solid #4d3a2e; border-radius: 5px; }
+  .tB .bar b { background: linear-gradient(90deg, #4f8f34, var(--sprout)); border-radius: 4px; }
+  .tB .modebtn { border: 1px solid #5a4434; color: var(--amber); border-radius: 3px; }
+  .tB .tabs { background: linear-gradient(180deg, #241915, #160f0c); border-top: 1px solid #4d3a2e; color: #a8927a; }
+  .tB .tabs .on { color: var(--amber); }
+  .tB .pworld .skyline { height: 60%; }
+
+  .notes { color: #b5b5ba; font-size: 14px; border-top: 1px solid #333; padding-top: 20px; }
+  .notes li { margin-left: 18px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hA_L" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="#f6f2e7"/><line x1="0" y1="0" x2="0" y2="5" stroke="#1b2a8f" stroke-width=".8" opacity=".22"/>
+    </pattern>
+    <pattern id="hA_R" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(-45)">
+      <rect width="4" height="4" fill="#ece5d3"/><line x1="0" y1="0" x2="0" y2="4" stroke="#1b2a8f" stroke-width=".8" opacity=".28"/>
+    </pattern>
+    <pattern id="hA_R2" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(-45)">
+      <rect width="3" height="3" fill="#ece5d3"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1b2a8f" stroke-width=".8" opacity=".55"/>
+    </pattern>
+    <filter id="glowAmber" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffcf73" stop-opacity=".55"/><stop offset=".45" stop-color="#f2a23e" stop-opacity=".16"/><stop offset="1" stop-color="#f2a23e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="groundGlow"><stop offset="0" stop-color="#e0893e" stop-opacity=".28"/><stop offset="1" stop-color="#e0893e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".30"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+    <radialGradient id="moonLight"><stop offset=".35" stop-color="#f6dcae" stop-opacity=".22"/><stop offset="1" stop-color="#f6dcae" stop-opacity="0"/></radialGradient>
+    <radialGradient id="horizon"><stop offset="0" stop-color="#6a361d" stop-opacity=".95"/><stop offset=".55" stop-color="#3a2019" stop-opacity=".6"/><stop offset="1" stop-color="#3a2019" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
+
+<div class="intro">
+  <h1>SWEKrunch: light and dark, round 2</h1>
+  <p><strong>Light is the plan on the drafting table. Dark is the yard at night, where it gets built.</strong>
+     Every lesson state has a counterpart in both: blueprint becomes scrap, built becomes garden, and orange becomes Krunch's teal machine.
+     Each frame has a working mode toggle (nav, or the button under the streak on the phone).</p>
+</div>
+
+<section class="dir">
+  <div class="dir-head"><h2>Light mode: Blueprint to Build</h2>
+    <p>Major and minor drafting grid with a ticked sheet border, isometric guide lines behind the world, a dimension line, and an axis marker.
+       Unlearned blocks are light-blue holograms (see-through, scanlines, back edges visible); built blocks get an inner bevel and a highlighted front edge.</p></div>
+  <div class="row">
+    <div class="desk tA" data-theme="A"></div>
+    <div class="phone"><div class="screen tA" data-theme="A"></div></div>
+  </div>
+</section>
+
+<section class="dir">
+  <div class="dir-head"><h2>Dark mode: Scrap Garden at night</h2>
+    <p>Night sky with stars and a low moon, a two-layer skyline of scrap towers with beacon lights, a work lamp lighting the yard, and fireflies over the part you've already learned.
+       Unlearned blocks are compacted scrap (layered bands, rivets, rust streaks). Learned blocks are soil with a grass lip, tufts, and sprouts.</p></div>
+  <div class="row">
+    <div class="desk tB" data-theme="B"></div>
+    <div class="phone"><div class="screen tB" data-theme="B"></div></div>
+  </div>
+</section>
+
+<section class="dir">
+  <div class="dir-head"><h2>Block states up close</h2>
+    <p>The same four states in each mode, at a larger size so you can judge the detail.</p></div>
+  <div class="row">
+    <div class="legend tA" data-theme="A"><h3>Light</h3><svg></svg><div class="labels"></div></div>
+    <div class="legend tB" data-theme="B"><h3>Dark</h3><svg></svg><div class="labels"></div></div>
+  </div>
+</section>
+
+<div class="notes">
+  <p><strong>Carried over from what we agreed:</strong> streak counter only, "Up next" leads with the lesson's analogy, review counts cards due across all courses, and sign-in is a quiet optional link.</p>
+  <p style="margin-top:8px"><strong>My calls in this round (easy to change):</strong></p>
+  <ul>
+    <li>One type system in both modes (Bricolage Grotesque for headings, IBM Plex Mono for labels, IBM Plex Sans for reading text), so switching modes feels like the same app.</li>
+    <li>The block states map one to one across modes, so your progress reads the same in both.</li>
+    <li>The app follows the device's light or dark setting by default, with a manual toggle.</li>
+  </ul>
+</div>
+
+<script>
+/* ================= isometric voxel renderer ================= */
+const DX = 0.866, DY = 0.5;
+const P = (x, y, z, u) => [(x - y) * DX * u, (x + y) * DY * u - z * u];
+const f1 = n => n.toFixed(1);
+const pts = a => a.map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+function maps(x, y, z, u) {
+  return {
+    top:   (s, t) => P(x + s, y + t, z + 1, u),
+    left:  (s, t) => P(x + s, y + 1, z + t, u),        // s: left edge -> front edge, t: bottom -> top
+    right: (s, t) => P(x + 1, y + 1 - s, z + t, u),    // s: front edge -> right edge, t: bottom -> top
+  };
+}
+const Q = (m, s0, t0, s1, t1) => pts([m(s0, t0), m(s1, t0), m(s1, t1), m(s0, t1)]);
+const LN = (A, B, a = '') => `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" ${a}/>`;
+const L = (m, s0, t0, s1, t1, a = '') => LN(m(s0, t0), m(s1, t1), a);
+const DOT = (A, r, a = '') => `<circle cx="${f1(A[0])}" cy="${f1(A[1])}" r="${f1(r)}" ${a}/>`;
+const WAVE = (m, t, r, a) => { let s = ''; const p = []; for (let k = 0; k <= 5; k++) p.push(m(k / 5, t + (r() - .5) * .08)); return `<polyline points="${pts(p)}" fill="none" ${a}/>`; };
+function rng(x, y, z) { let s = (Math.abs((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) % 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+
+function robot(it, u, c, track) {
+  const { x, y, z } = it, p = (a, b, cc) => P(a, b, cc, u);
+  const x0 = x + .15, x1 = x + .85, y0 = y + .15, y1 = y + .85, z0 = z, z1 = z + .78;
+  const top = [p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1)];
+  const left = [p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1)];
+  const right = [p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)];
+  const Lf = (s, t) => p(x0 + (x1 - x0) * s, y1, z0 + (z1 - z0) * t);
+  const Rf = (s, t) => p(x1, y0 + (y1 - y0) * s, z0 + (z1 - z0) * t);
+  const ab = p(x + .5, y + .5, z1), at = p(x + .5, y + .5, z1 + .42);
+  track(top); track(left); track(right); track([at]);
+  let s = `<g stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round">
+    <polygon points="${pts(left)}" fill="${c.left}"/><polygon points="${pts(right)}" fill="${c.right}"/><polygon points="${pts(top)}" fill="${c.top}"/>
+    <polygon points="${Q(Lf, .1, .42, .9, .88)}" fill="${c.visor}"/></g>
+    <g ${c.glow ? 'filter="url(#glowAmber)"' : ''}><polygon points="${Q(Lf, .24, .56, .4, .76)}" fill="${c.eye}"/><polygon points="${Q(Lf, .6, .56, .76, .76)}" fill="${c.eye}"/></g>
+    <polygon points="${Q(Lf, .38, .2, .62, .27)}" fill="${c.stroke}" opacity=".6"/>`;
+  for (const t of [.22, .42, .62]) s += L(Rf, .12, t, .88, t, `stroke="${c.ridge}" stroke-width="1.4"`);
+  s += LN(ab, at, `stroke="${c.stroke}" stroke-width="1.4"`) + DOT(at, u * .08, `fill="${c.ant}" stroke="${c.stroke}" stroke-width="1" ${c.glow ? 'filter="url(#glowAmber)"' : ''}`);
+  return s;
+}
+
+function render(svg, items, th, u, o = {}) {
+  const out = []; let b = [1e9, 1e9, -1e9, -1e9];
+  const track = a => a.forEach(([x, y]) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); });
+  items.sort((a, c) => (a.x + a.y + a.z) - (c.x + c.y + c.z) || a.z - c.z);
+  for (const it of items) {
+    if (it.t === 'robot') { out.push(robot(it, u, th.robot, track)); continue; }
+    if (it.t === 'lamp') { out.push(th.lamp(it, u, track)); continue; }
+    const s = th.styles[it.t], M = maps(it.x, it.y, it.z, u), r = rng(it.x, it.y, it.z + 7);
+    const T = [M.top(0, 0), M.top(1, 0), M.top(1, 1), M.top(0, 1)];
+    const Lf = [M.left(0, 0), M.left(1, 0), M.left(1, 1), M.left(0, 1)];
+    const Rf = [M.right(0, 0), M.right(1, 0), M.right(1, 1), M.right(0, 1)];
+    track(T); track(Lf); track(Rf);
+    const a = `stroke="${s.stroke || 'none'}" stroke-width="${s.sw ?? 1}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"`;
+    const faces = `<polygon points="${pts(Lf)}" fill="${s.left}"/><polygon points="${pts(Rf)}" fill="${s.right}"/><polygon points="${pts(T)}" fill="${s.top}"/>`;
+    out.push(`<g ${s.op ? `opacity="${s.op}"` : ''}>${s.texUnder ? `<g>${faces}</g>${s.texUnder(M, r, u, it)}<g ${a} fill="none">${faces.replace(/fill="[^"]*"/g, 'fill="none"')}</g>` : `<g ${a}>${faces}</g>`}${s.tex ? s.tex(M, r, u, it) : ''}</g>`);
+  }
+  const under = o.under ? o.under(u) : '';
+  const over = o.over ? o.over(u, track) : '';
+  let tags = '';
+  for (const tg of o.tags || []) {
+    const [tx, ty] = P(tg.x + .5, tg.y + .5, tg.z, u), ly = ty - u * 1.5, w = tg.text.length * th.tag.cw + 18;
+    track([[tx - 10, ly - 24], [tx + w, ly + 4]]);
+    tags += th.tag.draw(tx, ty, ly, w, tg.text);
+  }
+  const pad = u * (o.pad ?? .5);
+  svg.setAttribute('viewBox', `${f1(b[0] - pad)} ${f1(b[1] - pad)} ${f1(b[2] - b[0] + 2 * pad)} ${f1(b[3] - b[1] + 2 * pad)}`);
+  svg.innerHTML = under + out.join('') + over + tags;
+}
+
+/* ================= LIGHT theme: Blueprint to Build ================= */
+const INK = '#1b2a8f';
+const hidden = (it, u, op = .35) => {
+  const { x, y, z } = it, p = (a, b, c) => P(a, b, c, u), a = `stroke="${INK}" stroke-width=".8" stroke-dasharray="1.5 2.5" opacity="${op}"`;
+  return LN(p(x, y, z), p(x, y, z + 1), a) + LN(p(x, y, z), p(x + 1, y, z), a) + LN(p(x, y, z), p(x, y + 1, z), a);
+};
+const centerMark = (m, op = .5) => L(m, .4, .5, .6, .5, `stroke="${INK}" stroke-width=".8" opacity="${op}"`) + L(m, .5, .4, .5, .6, `stroke="${INK}" stroke-width=".8" opacity="${op}"`);
+const builtTex = (light, seam) => (M) =>
+  `<polygon points="${Q(M.top, .14, .14, .86, .86)}" fill="none" stroke="${light}" stroke-width=".8" opacity=".75"/>` +
+  L(M.top, 0, 1, 1, 1, `stroke="${light}" stroke-width="1.4"`) + L(M.top, 1, 0, 1, 1, `stroke="${light}" stroke-width="1.4"`) +
+  L(M.left, 1, 0, 1, 1, `stroke="${light}" stroke-width="1" opacity=".6"`) +
+  L(M.left, .5, .08, .5, .92, `stroke="${seam}" stroke-width=".8" opacity=".55"`) + L(M.right, .5, .08, .5, .92, `stroke="${seam}" stroke-width=".8" opacity=".55"`);
+
+const HOLO = '#2f7de8';
+/* hologram: see-through faces, back edges visible, scanlines, bright leading edge */
+const holoTex = (M, r, u, it) => {
+  const { x, y, z } = it, p = (a, b, c) => P(a, b, c, u), back = `stroke="${HOLO}" stroke-width=".9" opacity=".5"`;
+  let s = LN(p(x, y, z), p(x, y, z + 1), back) + LN(p(x, y, z), p(x + 1, y, z), back) + LN(p(x, y, z), p(x, y + 1, z), back);
+  for (const f of [M.left, M.right]) for (let t = .12; t < .95; t += .11) s += L(f, .04, t, .96, t, `stroke="#5fa4ff" stroke-width=".6" opacity=".45"`);
+  s += L(M.left, 1, 0, 1, 1, `stroke="#a9d4ff" stroke-width="1.6"`) + L(M.top, 0, 1, 1, 1, `stroke="#a9d4ff" stroke-width="1.2"`) + L(M.top, 1, 0, 1, 1, `stroke="#a9d4ff" stroke-width="1.2"`);
+  for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) { const c = M.top(a, b); s += DOT(c, 1.6, `fill="${HOLO}"`); }
+  return s + `<polygon points="${Q(M.top, .3, .3, .7, .7)}" fill="none" stroke="${HOLO}" stroke-width=".7" stroke-dasharray="2 2" opacity=".7"/>`;
+};
+const LIGHT = {
+  styles: {
+    base:    { top: '#f8f5ee', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: '#1b2a8f66', sw: .6, tex: M => centerMark(M.top, .2) },
+    locked:  { top: 'rgba(140,196,255,.30)', left: 'rgba(96,164,255,.30)', right: 'rgba(62,132,240,.36)', stroke: HOLO, sw: 1.1, tex: holoTex },
+
+    learned: { top: '#3d52d6', left: '#2a3cb4', right: '#1b2a8f', stroke: '#0e1866', sw: 1, tex: builtTex('#a8b6ff', '#0e1866') },
+    current: { top: '#ff8a3d', left: '#ec6a22', right: '#c24e10', stroke: '#7a2e05', sw: 1.2, tex: builtTex('#ffd6b8', '#7a2e05') },
+    ghost:   { top: 'none', left: 'none', right: 'none', stroke: INK, sw: .8, dash: '2 3', op: .55, tex: (M, r, u, it) => hidden(it, u, .6) },
+  },
+  robot: { top: '#ffffff', left: '#f4f1e8', right: '#e3dcc6', stroke: INK, visor: INK, eye: '#ff8a3d', ridge: INK, ant: '#ff6a1a' },
+  tag: { cw: 6.7, draw: (tx, ty, ly, w, t) => `${LN([tx, ty], [tx, ly], `stroke="${INK}" stroke-dasharray="2 2"`)}<circle cx="${tx}" cy="${ty}" r="2.6" fill="#ff6a1a"/>
+    <rect x="${tx}" y="${ly - 19}" width="${w}" height="21" fill="#fffdf8" stroke="${INK}" stroke-width="1.2"/><rect x="${tx}" y="${ly - 19}" width="4" height="21" fill="#ff6a1a"/>
+    <text x="${tx + 11}" y="${ly - 4.5}" font-family="IBM Plex Mono" font-size="11" fill="${INK}">${t}</text>` },
+  decor(v, free) { [[0, 5, 1], [0, 5, 2], [5, 0, 1], [5, 1, 1], [5, 0, 2], [4, 5, 1], [5, 5, 1]].forEach(([x, y, z]) => free(x, y) && v.push({ x, y, z, t: 'ghost' })); },
+  under(u) {
+    let s = '';
+    for (let i = -3; i <= 9; i++) {
+      s += LN(P(i, -4, 0, u), P(i, 10, 0, u), `stroke="${INK}" stroke-width=".6" opacity=".05"`);
+      s += LN(P(-4, i, 0, u), P(10, i, 0, u), `stroke="${INK}" stroke-width=".6" opacity=".05"`);
+    }
+    return s;
+  },
+  over(u, track, full) {
+    if (!full) return '';
+    const a = `stroke="${INK}" stroke-width=".9"`, p = (x, y) => P(x, y, 0, u);
+    const A = p(0, 6.9), B = p(6, 6.9), ang = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI, mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    let s = LN(p(0, 6.15), p(0, 7.2), a) + LN(p(6, 6.15), p(6, 7.2), a) + LN(A, B, a);
+    s += DOT(A, 2, `fill="${INK}"`) + DOT(B, 2, `fill="${INK}"`);
+    s += `<text transform="translate(${f1(mid[0])},${f1(mid[1] + 14)}) rotate(${f1(ang)})" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="${INK}">UNIT 1-5 · 14 LESSONS · 6 BUILT</text>`;
+    const R1 = P(6.9, 0, 0, u), R2 = P(6.9, 6, 0, u), ang2 = Math.atan2(R2[1] - R1[1], R2[0] - R1[0]) * 180 / Math.PI + 180, mid2 = [(R1[0] + R2[0]) / 2, (R1[1] + R2[1]) / 2];
+    s += LN(P(6.15, 0, 0, u), P(7.2, 0, 0, u), a) + LN(P(6.15, 6, 0, u), P(7.2, 6, 0, u), a) + LN(R1, R2, a) + DOT(R1, 2, `fill="${INK}"`) + DOT(R2, 2, `fill="${INK}"`);
+    s += `<text transform="translate(${f1(mid2[0] + 6)},${f1(mid2[1] + 14)}) rotate(${f1(ang2)})" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="${INK}">COURSE 1 OF 5</text>`;
+    const o = P(-1.8, 8.4, 0, u), ax = [[P(-1.0, 8.4, 0, u), 'x'], [P(-1.8, 9.2, 0, u), 'y'], [P(-1.8, 8.4, .8, u), 'z']];
+    track([o, ...ax.map(q => q[0]), A, B, R1, R2, [mid[0], mid[1] + 20], [mid2[0] + 20, mid2[1] + 20]]);
+    s += ax.map(([q, l]) => LN(o, q, `stroke="${l === 'z' ? '#ff6a1a' : INK}" stroke-width="1.3"`) + `<text x="${f1(q[0] + (l === 'y' ? -10 : 4))}" y="${f1(q[1] + (l === 'z' ? -3 : 10))}" font-family="IBM Plex Mono" font-size="10" fill="${INK}">${l}</text>`).join('') + DOT(o, 2.2, `fill="${INK}"`);
+    return s;
+  },
+};
+
+/* ================= DARK theme: Scrap Garden at night ================= */
+const SCRAP = ['#5e5244', '#6e3a2c', '#3f5a57', '#7a6a55', '#4e3528', '#38464c', '#80502f', '#5a5a4e'];
+const RUST = ['#7a3b24', '#8e4a28', '#5e2e1d', '#6e5040', '#9a5a30'];
+const scrapTex = pal => (M, r, u) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, .08], [M.right, .3]]) {
+    let t = 0;
+    while (t < .999) { const t1 = Math.min(1, t + .14 + r() * .2); s += `<polygon points="${Q(f, 0, t, 1, t1)}" fill="${pal[Math.floor(r() * pal.length)]}" stroke="#120c09" stroke-width=".7"/>`; t = t1; }
+    const s0 = .15 + r() * .55; s += `<polygon points="${Q(f, s0, .12, s0 + .09, .86)}" fill="#1e0f08" opacity=".35"/>`;
+    const d0 = r() * .6, dt = r() * .5; s += `<polygon points="${Q(f, d0, dt, d0 + .25, dt + .18)}" fill="#000" opacity=".18"/>`;
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+    for (const [a, b] of [[.08, .9], [.92, .9], [.08, .1], [.92, .1]]) s += DOT(f(a, b), u * .028, `fill="#a8967e" opacity=".7"`);
+  }
+  s += `<polygon points="${Q(M.top, .15 + r() * .3, .2 + r() * .3, .55 + r() * .3, .6 + r() * .3)}" fill="${pal[1]}" opacity=".55"/>`;
+  s += L(M.top, 0, .2 + r() * .6, 1, .2 + r() * .6, `stroke="#1c1510" stroke-width=".8" opacity=".8"`) + L(M.top, .2 + r() * .6, 0, .2 + r() * .6, 1, `stroke="#1c1510" stroke-width=".8" opacity=".6"`);
+  return s;
+};
+const soilTex = (lip) => (M, r, u, it) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, .05], [M.right, .28]]) {
+    s += WAVE(f, .42, r, `stroke="#1c140e" stroke-width=".8" opacity=".7"`);
+    for (let k = 0; k < 3; k++) s += DOT(f(.1 + r() * .8, .1 + r() * .6), u * .025, `fill="#6a5240"`);
+    if (lip) {
+      s += `<polygon points="${Q(f, 0, .8, 1, 1)}" fill="${lip}"/>`;
+      for (let k = 0; k < 5; k++) { const a = k / 5; s += `<polygon points="${pts([f(a, .8), f(a + .1, .66 + r() * .06), f(a + .2, .8)])}" fill="${lip}"/>`; }
+    }
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+  }
+  return s;
+};
+const grassTop = (M, r, u, it) => {
+  let s = '';
+  for (let k = 0; k < 6; k++) { const A = M.top(.1 + r() * .8, .1 + r() * .8); s += `<path d="M${f1(A[0] - 2.5)},${f1(A[1])} L${f1(A[0] - 1)},${f1(A[1] - u * .11)} L${f1(A[0])},${f1(A[1])} L${f1(A[0] + 1.6)},${f1(A[1] - u * .09)} L${f1(A[0] + 2.6)},${f1(A[1])}" fill="none" stroke="#9ad66a" stroke-width=".9" opacity=".85"/>`; }
+  if (it.sprout ?? r() > .4) {
+    const A = M.top(.5, .5), h = u * .48, T = [A[0], A[1] - h];
+    s += LN(A, T, `stroke="#7fc256" stroke-width="1.6"`);
+    s += `<ellipse cx="${f1(T[0] - u * .1)}" cy="${f1(T[1] + u * .02)}" rx="${f1(u * .12)}" ry="${f1(u * .055)}" fill="#8fd05a" transform="rotate(-28 ${f1(T[0] - u * .1)} ${f1(T[1])})"/>`;
+    s += `<ellipse cx="${f1(T[0] + u * .1)}" cy="${f1(T[1] - u * .02)}" rx="${f1(u * .12)}" ry="${f1(u * .055)}" fill="#a4e06c" transform="rotate(28 ${f1(T[0] + u * .1)} ${f1(T[1])})"/>`;
+    if (r() > .55) s += DOT([T[0], T[1] - u * .06], u * .06, `fill="${r() > .5 ? '#f2b23e' : '#e8708a'}"`);
+  }
+  return s;
+};
+const machineTex = (M, r, u) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, 0], [M.right, .25]]) {
+    s += `<polygon points="${Q(f, 0, 0, 1, .2)}" fill="#1b1712"/>`;
+    for (let k = 0; k < 6; k++) s += `<polygon points="${pts([f(k / 6, 0), f(k / 6 + 1 / 12, 0), f(k / 6 + 1 / 12 + .06, .2), f(k / 6 + .06, .2)])}" fill="#f2b23e"/>`;
+    s += L(f, .5, .2, .5, 1, `stroke="#0c2826" stroke-width="1"`);
+    for (const t of [.5, .62, .74]) s += L(f, .62, t, .88, t, `stroke="#0c2826" stroke-width="1"`);
+    s += `<polygon points="${Q(f, .1, .3, .38, .9)}" fill="none" stroke="#7fd8cf" stroke-width=".7" opacity=".55"/>`;
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+  }
+  s += DOT(M.top(.16, .16), u * .07, `fill="#ffd27a" filter="url(#glowAmber)"`);
+  s += L(M.top, 0, 1, 1, 1, `stroke="#8fe6dc" stroke-width="1.2" opacity=".8"`) + L(M.top, 1, 0, 1, 1, `stroke="#8fe6dc" stroke-width="1.2" opacity=".8"`);
+  return s;
+};
+const LAMP = [5, 0, 1];
+const lampHead = u => { const t = P(LAMP[0] + .5, LAMP[1] + .5, LAMP[2] + 2.5, u); return [t[0] - u * .42, t[1] + u * .1]; };
+
+const DARK = {
+  styles: {
+    base:    { top: '#4a3628', left: '#3a2a1f', right: '#3a2a1f', stroke: '#130c08', sw: .6,
+               texUnder: soilTex(null),
+               tex: (M, r, u) => { let s = ''; for (let k = 0; k < 3; k++) s += DOT(M.top(.15 + r() * .7, .15 + r() * .7), u * .03, `fill="#6b5240"`); return s + L(M.top, r() * .4, r(), .5 + r() * .5, r(), `stroke="#2a1d14" stroke-width=".9"`); } },
+    locked:  { top: '#6a6052', left: '#4f4a42', right: '#4f4a42', stroke: '#120c09', sw: .9, texUnder: scrapTex(SCRAP) },
+    rust:    { top: '#7a4428', left: '#6e3a22', right: '#6e3a22', stroke: '#120c09', sw: .9, texUnder: scrapTex(RUST) },
+    learned: { top: '#4f8f34', left: '#3d2c20', right: '#3d2c20', stroke: '#100d08', sw: .9, texUnder: soilTex('#467f2e'), tex: grassTop },
+    bush:    { top: '#5c9c3a', left: '#3f7a2a', right: '#3f7a2a', stroke: '#10180a', sw: .8, texUnder: soilTex('#3f7a2a'), tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) },
+    current: { top: '#46b3aa', left: '#2f8a83', right: '#2f8a83', stroke: '#0c2826', sw: 1.1, texUnder: machineTex },
+  },
+  robot: { top: '#4fc0b6', left: '#2f8a83', right: '#226b65', stroke: '#0a2321', visor: '#0f1615', eye: '#ffc95a', ridge: '#0a2321', ant: '#ffc95a', glow: true },
+  tag: { cw: 7, draw: (tx, ty, ly, w, t) => `${LN([tx, ty], [tx, ly], `stroke="#f2b23e" stroke-width="1" opacity=".7"`)}${DOT([tx, ty], 2.6, `fill="#f2b23e" filter="url(#glowAmber)"`)}
+    <rect x="${tx}" y="${ly - 20}" width="${w}" height="22" rx="3" fill="#241915" stroke="#f2b23e99"/><circle cx="${tx + 6}" cy="${ly - 9}" r="1.6" fill="#7a604c"/>
+    <text x="${tx + 13}" y="${ly - 4.5}" font-family="IBM Plex Mono" font-weight="600" font-size="11" fill="#f2b23e">${t}</text>` },
+  decor(v, free) {
+    [[0, 3, 1, 'locked'], [0, 4, 1, 'rust'], [0, 4, 2, 'locked'], [0, 5, 1, 'locked'], [0, 5, 2, 'rust'], [0, 5, 3, 'locked'],
+     [5, 3, 1, 'rust'], [5, 4, 1, 'locked'], [5, 4, 2, 'locked'], [3, 5, 1, 'rust'], [2, 3, 1, 'locked'], [4, 0, 1, 'rust']]
+      .forEach(([x, y, z, t]) => free(x, y) && v.push({ x, y, z, t }));
+    [[2, 1], [1, 1], [4, 1]].forEach(([x, y]) => free(x, y) && v.push({ x, y, z: 1, t: 'bush' }));
+    v.push({ x: LAMP[0], y: LAMP[1], z: LAMP[2], t: 'lamp' });
+  },
+  lamp(it, u, track) {
+    const b = P(it.x + .5, it.y + .5, it.z, u), t = P(it.x + .5, it.y + .5, it.z + 2.5, u), h = lampHead(u);
+    track([b, t, h]);
+    return LN(b, t, `stroke="#140d0a" stroke-width="${f1(u * .1)}"`) + LN(t, [h[0], h[1] - u * .1], `stroke="#140d0a" stroke-width="${f1(u * .07)}"`) +
+      `<path d="M${f1(h[0] - u * .18)},${f1(h[1] - u * .02)} L${f1(h[0] + u * .18)},${f1(h[1] - u * .02)} L${f1(h[0] + u * .1)},${f1(h[1] - u * .16)} L${f1(h[0] - u * .1)},${f1(h[1] - u * .16)} Z" fill="#2a1d16" stroke="#0c0806"/>` +
+      DOT([h[0], h[1] + u * .02], u * .08, `fill="#ffe3a0" filter="url(#glowAmber)"`);
+  },
+  under(u) {
+    const c = P(3, 3, 1, u), h = lampHead(u), g = P(3.3, 1.3, 1, u);
+    return `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(u * 5.4)}" ry="${f1(u * 3)}" fill="url(#groundGlow)"/>` +
+      `<circle cx="${f1(h[0])}" cy="${f1(h[1])}" r="${f1(u * 3.2)}" fill="url(#lampGlow)"/>`;
+  },
+  over(u, track) {
+    const h = lampHead(u), g1 = P(2.2, 0, 2, u), g2 = P(4.6, .2, 2, u);
+    let s = `<polygon points="${pts([[h[0] - u * .14, h[1]], [h[0] + u * .14, h[1]], [g2[0], g2[1] + u * .8], [g1[0], g1[1] + u * .8]])}" fill="url(#cone)" style="mix-blend-mode:screen"/>`;
+    for (const [x, y, z] of [[1.4, .6, 2.1], [2.6, .3, 2.6], [.4, 1.1, 2.4], [3.9, 1.6, 2.2], [1.9, 1.7, 2.9], [3.2, .2, 3.1]])
+      s += DOT(P(x, y, z, u), 1.7, `fill="#d9ff8f" filter="url(#glowAmber)" opacity=".9"`);
+    return s;
+  },
+};
+const TH = { A: LIGHT, B: DARK };
+
+/* ================= night sky (dark only): stars, moon, horizon light ================= */
+function sky(seed, moon) {
+  const r = rng(seed, 11, 5); let st = '';
+  for (let i = 0; i < 46; i++) { const x = r() * 600, y = r() * 170, big = r() > .85; st += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${big ? 1.3 : .7}" fill="${big ? '#ffe9c9' : '#ffffff'}" opacity="${f1(.35 + r() * .6)}"/>`; }
+  const m = moon ? `<circle cx="520" cy="70" r="46" fill="url(#moonLight)"/><circle cx="520" cy="70" r="19" fill="#f3e2bf"/>
+    <circle cx="526" cy="64" r="4" fill="#d8bc8a"/><circle cx="513" cy="77" r="5.5" fill="#d8bc8a"/><circle cx="512" cy="62" r="2.4" fill="#d8bc8a"/>` : '';
+  return `<svg class="sky" viewBox="0 0 600 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <ellipse cx="300" cy="420" rx="420" ry="170" fill="url(#horizon)"/>${st}${m}</svg>`;
+}
+
+/* ================= skyline (dark only) ================= */
+function skyline(seed) {
+  const r = rng(seed, 3, 9); let far = '', near = '', lights = '';
+  let x = -10;
+  while (x < 620) { const w = 22 + r() * 40, h = 50 + r() * 95; let y = 200, cx = x;
+    while (y > 200 - h) { const bw = w * (.7 + r() * .3), bh = 8 + r() * 16; far += `<rect x="${f1(cx + (w - bw) / 2 + (r() - .5) * 6)}" y="${f1(y - bh)}" width="${f1(bw)}" height="${f1(bh + 1)}"/>`; y -= bh; }
+    if (r() > .55) lights += `<circle cx="${f1(cx + w / 2)}" cy="${f1(y - 3)}" r="1.6" fill="#ff7a3a" filter="url(#glowAmber)"/>`;
+    x += w + r() * 18; }
+  x = -10;
+  while (x < 620) { const w = 30 + r() * 50, h = 18 + r() * 50; near += `<polygon points="${f1(x)},200 ${f1(x + w * .15)},${f1(200 - h)} ${f1(x + w * .55)},${f1(200 - h - r() * 14)} ${f1(x + w * .85)},${f1(200 - h * .7)} ${f1(x + w)},200"/>`; x += w * .8; }
+  const crane = `<g stroke="#1d1317" stroke-width="3" fill="none"><line x1="470" y1="200" x2="470" y2="58"/><line x1="430" y1="62" x2="560" y2="62"/><line x1="470" y1="58" x2="430" y2="62"/><line x1="470" y1="58" x2="560" y2="62"/><line x1="540" y1="62" x2="540" y2="100" stroke-width="1.5"/></g><rect x="532" y="100" width="16" height="12" fill="#1d1317"/><circle cx="560" cy="60" r="2" fill="#ff5a3a" filter="url(#glowAmber)"/>`;
+  return `<svg class="skyline" viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${crane}<g fill="#22161b">${far}</g>${lights}<g fill="#140d10">${near}</g></svg>`;
+}
+
+/* ================= scene ================= */
+const PATH = [[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[2,2],[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[4,3]];
+const CUR = 6;
+function scene(k) {
+  const th = TH[k], v = [], used = new Set(PATH.map(([x, y]) => x + ',' + y));
+  for (let x = 0; x < 6; x++) for (let y = 0; y < 6; y++) v.push({ x, y, z: 0, t: 'base' });
+  PATH.forEach(([x, y], i) => v.push({ x, y, z: 1, t: i < CUR ? 'learned' : i === CUR ? 'current' : 'locked' }));
+  v.push({ x: PATH[CUR][0], y: PATH[CUR][1], z: 2, t: 'robot' });
+  th.decor(v, (x, y) => !used.has(x + ',' + y));
+  return v;
+}
+
+/* ================= screens ================= */
+const LESSONS = [['done', 'What a hash map really is'], ['done', 'Hashing: the coat-check analogy'], ['current', 'Collisions and load factor'], ['locked', 'Two Sum, the pattern'], ['locked', 'Review: hash maps']];
+const ICON = { done: 'learned', current: 'current', locked: 'locked' };
+const other = k => (k === 'A' ? 'B' : 'A');
+const modeLabel = k => (k === 'A' ? 'Dark mode' : 'Light mode');
+
+function mountDesk(el, k) {
+  el.className = 'desk t' + k; el.dataset.theme = k;
+  el.innerHTML = `
+  <aside class="nav">
+    <div class="logo">SWE<em>Krunch</em></div>
+    <a class="on" href="#">Path</a><a href="#">Courses</a><a href="#">Review · 7</a><a href="#">Mock</a><a href="#">FAQ</a>
+    <div class="spacer"></div><a class="mode">${modeLabel(k)}</a><a class="soft" href="#">Sign in to sync (optional)</a>
+  </aside>
+  <main class="world">
+    ${k === 'B' ? sky(1, true) + skyline(1) : ''}
+    <div class="cap">SWE Interview Prep · course 1 of 5<b>Data Structures from Zero</b></div>
+    <svg class="w"></svg>
+  </main>
+  <aside class="panel">
+    <div class="streak"><div class="n">12</div>day streak</div>
+    <div class="card hot"><div class="k">Up next · Unit 3 · Hash Maps</div><h3>Collisions and load factor</h3>
+      <div class="q">"Two coats, one hook number. Now what?"<br>6 min · 9 steps</div><a class="btn hot" href="#">Start lesson</a></div>
+    <div class="card"><div class="k">Course progress</div><div style="font-size:13px;margin-top:4px">6 of 14 lessons</div><div class="bar"><b></b></div></div>
+    <div class="card"><div class="k">Review</div><div style="font-size:13px;margin:4px 0 10px">7 cards due from 3 courses</div><a class="btn" href="#">Review now</a></div>
+  </aside>`;
+  const th = TH[k];
+  render(el.querySelector('svg.w'), scene(k), th, 34, { under: th.under, over: (u, tr) => th.over(u, tr, true), tags: [{ x: PATH[CUR][0], y: PATH[CUR][1], z: 3, text: 'Unit 3 · Hash Maps' }] });
+  el.querySelector('.mode').onclick = () => mountDesk(el, other(k));
+}
+
+function mountPhone(el, k) {
+  el.className = 'screen t' + k; el.dataset.theme = k;
+  el.innerHTML = (k === 'B' ? sky(4, false) : '') + `
+  <div class="ptop"><div class="logo">SWE<em>Krunch</em></div><div class="m"><b>12</b> day streak<br><span class="modebtn">${modeLabel(k)}</span></div></div>
+  <div class="pworld">${k === 'B' ? skyline(2) : ''}<svg class="pw"></svg></div>
+  <div class="pcard card hot"><div class="k">Up next · Hash Maps</div><h3 style="font-size:17px">Collisions and load factor</h3>
+    <div class="q" style="margin-bottom:9px">"Two coats, one hook number. Now what?"</div><a class="btn hot" href="#">Start · 6 min</a></div>
+  <div class="plist">${LESSONS.map(([s, t], i) => `<div class="lesson" style="margin-left:${[0, 34, 64, 34, 0][i]}px;${s === 'locked' ? 'opacity:.75' : ''}"><svg data-i="${s}"></svg><span>${t}</span></div>`).join('')}</div>
+  <div class="tabs"><div class="on">Path</div><div>Courses</div><div>Review</div><div>Mock</div><div>FAQ</div></div>`;
+  const th = TH[k];
+  render(el.querySelector('svg.pw'), scene(k), th, 16, { under: th.under, over: (u, tr) => th.over(u, tr, false), pad: .3 });
+  el.querySelectorAll('.lesson svg').forEach(s => {
+    const st = s.dataset.i, items = [{ x: 0, y: 0, z: 0, t: ICON[st], sprout: true }];
+    if (st === 'current') items.push({ x: 0, y: 0, z: 1, t: 'robot' });
+    render(s, items, th, 16, { pad: .2 });
+  });
+  el.querySelector('.modebtn').onclick = () => mountPhone(el, other(k));
+}
+
+function mountLegend(el) {
+  const k = el.dataset.theme, th = TH[k];
+  const items = [{ x: 0, y: 0, z: 0, t: 'base' }, { x: 2, y: -2, z: 0, t: 'locked' }, { x: 4, y: -4, z: 0, t: 'current' }, { x: 4, y: -4, z: 1, t: 'robot' }, { x: 6, y: -6, z: 0, t: 'learned', sprout: true }];
+  render(el.querySelector('svg'), items, th, 70, { pad: .35 });
+  const L = k === 'A'
+    ? [['Ground', 'the drafting sheet'], ['Not learned yet', 'hologram: projected, not built'], ['Learning now', 'Krunch at work'], ['Learned', 'built for real']]
+    : [['Ground', 'packed yard soil'], ['Not learned yet', 'compacted scrap'], ['Learning now', 'Krunch at the machine'], ['Learned', 'garden: grass and sprouts']];
+  el.querySelector('.labels').innerHTML = L.map(([a, b]) => `<div>${a}<small>${b}</small></div>`).join('');
+  if (k === 'B') el.insertAdjacentHTML('afterbegin', sky(5, false) + skyline(3));
+}
+
+document.querySelectorAll('.desk').forEach(el => mountDesk(el, el.dataset.theme));
+document.querySelectorAll('.screen').forEach(el => mountPhone(el, el.dataset.theme));
+document.querySelectorAll('.legend').forEach(mountLegend);
+</script>
+</body>
+</html>

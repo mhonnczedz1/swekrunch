@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWEKrunch: three layouts (exploration 05)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #161618; color: #e8e8ea; font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; padding: 40px 32px 80px; }
+  .wrap { max-width: 1260px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 30px; }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  .top p { color: #a8a8ad; max-width: 820px; }
+  button { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; background: #2a2a2e; color: #fff; border: 1px solid #4a4a50; padding: 9px 14px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  button:focus-visible { outline: 2px solid #9fb0ff; outline-offset: 2px; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .opt h2 { font-size: 20px; margin-bottom: 2px; }
+  .opt .sub { color: #b5b5ba; font-size: 14px; margin-bottom: 14px; min-height: 63px; }
+  .opt ul { list-style: none; font-size: 13.5px; color: #c9c9ce; margin-top: 16px; }
+  .opt li { padding-left: 14px; margin-bottom: 7px; position: relative; }
+  .opt li::before { content: ''; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 1px; }
+  .opt li.pro::before { background: #7bc043; }
+  .opt li.con::before { background: #e0763a; }
+
+  /* phone */
+  .phone { width: 320px; height: 660px; margin: 0 auto; background: #0b0b0c; border-radius: 44px; padding: 10px; box-shadow: 0 0 0 1px #333; }
+  .screen { width: 100%; height: 100%; border-radius: 35px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .ptop { display: flex; justify-content: space-between; align-items: center; padding: 30px 18px 8px; position: relative; z-index: 3; }
+  .logo { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  .logo em { font-style: normal; }
+  .ptop .m { font: 10px 'IBM Plex Mono', monospace; text-align: right; }
+  .ptop .m b { font: 800 20px 'Bricolage Grotesque'; }
+  .scroller { flex: 1; overflow: auto; position: relative; z-index: 1; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .scroller svg.w { display: block; }
+  .hint { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 64px; font: 600 10px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .08em; padding: 5px 9px; border-radius: 4px; pointer-events: none; white-space: nowrap; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 11px 6px 22px; text-align: center; font: 9.5px 'IBM Plex Mono', monospace; text-transform: uppercase; position: relative; z-index: 3; }
+
+  /* B: island column */
+  .isles { padding: 18px 0 30px; display: flex; flex-direction: column-reverse; align-items: center; }
+  .isle { position: relative; width: 210px; }
+  .isle svg { width: 100%; display: block; }
+  .isle .lbl { text-align: center; font: 600 10.5px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; margin-top: -4px; }
+  .isle .lbl small { display: block; font: 11px 'IBM Plex Sans'; text-transform: none; letter-spacing: 0; opacity: .8; }
+  .link { width: 2px; height: 26px; margin: 2px 0; }
+  .course { font: 800 15px 'Bricolage Grotesque'; padding: 4px 12px; margin: 10px 0 6px; border-radius: 4px; }
+
+  /* themes */
+  .tA { color: #1b2a8f; }
+  .tA .screen, .tA.screen { background-color: #f4f1e8;
+    background-image: linear-gradient(#1b2a8f12 1px, transparent 1px), linear-gradient(90deg, #1b2a8f12 1px, transparent 1px),
+      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tA .logo em { color: #ff6a1a; }
+  .tA .tabs { border-top: 1.5px solid #1b2a8f; background: #f4f1e8f2; }
+  .tA .tabs .on { color: #c24e10; font-weight: 600; }
+  .tA .hint { background: #1b2a8f; color: #f4f1e8; }
+  .tA .link { background: repeating-linear-gradient(#1b2a8f 0 4px, transparent 4px 8px); }
+  .tA .course { border: 1.5px solid #1b2a8f; background: #fffdf8; }
+  .tB { color: #efdcbf; }
+  .tB.screen { background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .tB .logo em { color: #f2b23e; }
+  .tB .tabs { background: linear-gradient(180deg, #241915, #160f0c); border-top: 1px solid #4d3a2e; color: #a8927a; }
+  .tB .tabs .on { color: #f2b23e; }
+  .tB .hint { background: #f2b23e; color: #1b130f; }
+  .tB .link { background: repeating-linear-gradient(#f2b23e 0 3px, transparent 3px 8px); }
+  .tB .course { border: 1px solid #f2b23e; background: #241915; color: #f2b23e; }
+  .tB .sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Three ways to lay out the city</h1>
+      <p>Same progress in all three: Data Structures is in progress (Arrays and Big-O built, Hash Maps underway), and Core Patterns is next.
+         Scroll or drag inside each phone. In C, Swek hops between rooftops.</p>
+    </div>
+    <button id="mode">Show dark mode</button>
+  </div>
+  <div class="cols">
+    <div class="opt">
+      <h2>A. One big connected city</h2>
+      <p class="sub">Every course is a district on one platform. You pan around the map, and it opens centered on Swek.</p>
+      <div class="phone"><div class="screen" data-layout="A"></div></div>
+      <ul>
+        <li class="pro">The strongest "my city" feeling: the whole path at once.</li>
+        <li class="con">On a phone you drag in two directions to find things.</li>
+        <li class="con">"What's next" is a spot on a map, not an obvious next step.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <h2>B. Unit islands, upward</h2>
+      <p class="sub">Each unit is its own small floating platform, stacked upward like Duolingo. You scroll up as you progress.</p>
+      <div class="phone"><div class="screen" data-layout="B"></div></div>
+      <ul>
+        <li class="pro">Simplest, and the most familiar on a phone.</li>
+        <li class="pro">The next unit is always right above you.</li>
+        <li class="con">Islands are separate, so it never reads as one city.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <h2>C. Terraced city that climbs</h2>
+      <p class="sub">Each unit is a terrace, connected to the next one up by a stair. One continuous hillside city you scroll up through.</p>
+      <div class="phone"><div class="screen" data-layout="C"></div></div>
+      <ul>
+        <li class="pro">One connected city and an upward scroll.</li>
+        <li class="pro">Your history stays visible below you as the city's foundation.</li>
+        <li class="con">The most work to build, though it reuses all the same blocks.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= shared progress (same in all three layouts) ================= */
+/* per lesson: a number = built floors, 0 = in progress, null = not started */
+const COURSES = [
+  { name: 'Data Structures', units: [
+    { name: 'Arrays', lv: [3, 2, 2] }, { name: 'Big-O', lv: [1, 2, 1], fade: [0] }, { name: 'Hash Maps', lv: [0, null, null] },
+    { name: 'Trees', lv: [null, null, null] }, { name: 'Graphs', lv: [null, null], landmark: true } ] },
+  { name: 'Core Patterns', units: [ { name: 'Two Pointers', lv: [null, null, null] }, { name: 'Sliding Window', lv: [null, null, null] } ] },
+];
+const UNITS = COURSES.flatMap((c, ci) => c.units.map((u, ui) => ({ ...u, course: ci, first: ui === 0 })));
+
+Object.assign(LIGHT.styles, { cliff: { top: '#f8f5ee', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: 'none', sw: 0 },
+  stair: { top: '#fffdf8', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: '#1b2a8f', sw: .9, tex: M => [.33, .66].map(t => L(M.top, 0, t, 1, t, `stroke="#1b2a8f" stroke-width=".8"`)).join('') } });
+Object.assign(DARK.styles, { cliff: { top: '#4a3628', left: '#3a2a1f', right: '#2c2017', stroke: 'none', sw: 0 },
+  stair: { top: '#7a5538', left: '#5a3e28', right: '#45301f', stroke: '#1a0f08', sw: .8, tex: M => [.33, .66].map(t => L(M.top, 0, t, 1, t, `stroke="#2a1a10" stroke-width="1"`)).join('') } });
+
+/* one unit's lots on a 3x3 plate whose top block sits at height oz */
+function unitPlate(v, unit, ox, oy, oz, k, robotOut) {
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x: ox + x, y: oy + y, z: oz, t: (x === 0 && y === 2) || (x === 2 && y === 0) ? 'park' : 'base' });
+  const top = (x, y) => v.find(it => it.x === x && it.y === y && it.z === oz);
+  unit.lv.forEach((h, i) => {
+    const x = ox + i, y = oy + 1;
+    if (h === null) { if (k === 'A') top(x, y).t = 'lot'; else { v.push({ x, y, z: oz + 1, t: 'locked' }); if (i === 1) v.push({ x, y, z: oz + 2, t: 'rust' }); } return; }
+    if (h === 0) { v.push({ x, y, z: oz + 1, t: 'build' }); robotOut && robotOut.push([x, y, oz + 2]); return; }
+    for (let z = 1; z <= h; z++) v.push({ x, y, z: oz + z, t: z < h ? 'floor' : (unit.fade || []).includes(i) ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+  });
+  if (unit.landmark) { if (k === 'A') { top(ox + 2, oy + 1).t = 'lot'; } else v.push({ x: ox + 2, y: oy + 1, z: oz + 1, t: 'rust' }, { x: ox + 2, y: oy + 1, z: oz + 2, t: 'locked' });
+    v.push({ x: ox + 2.15, y: oy + 1.15, z: oz + 1, t: 'flag' }); }
+}
+/* drop blocks that are fully covered (+x, +y and +z neighbours all solid) */
+function cull(v) {
+  const solid = new Set(v.filter(it => Number.isInteger(it.x) && !['robot', 'flag', 'slamp'].includes(it.t)).map(it => `${it.x},${it.y},${it.z}`));
+  return v.filter(it => !(it.t === 'cliff' && solid.has(`${it.x + 1},${it.y},${it.z}`) && solid.has(`${it.x},${it.y + 1},${it.z}`) && solid.has(`${it.x},${it.y},${it.z + 1}`)));
+}
+const sizeSvg = (svg, scale = 1) => { const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number); svg.style.width = w * scale + 'px'; svg.style.height = h * scale + 'px'; return [w * scale, h * scale]; };
+const toScreen = (svg, p) => { const [x0, y0, w] = svg.getAttribute('viewBox').split(' ').map(Number); const s = parseFloat(svg.style.width) / w; return [(p[0] - x0) * s, (p[1] - y0) * s]; };
+
+/* ================= A: one big connected city ================= */
+function layoutA(scroller, k) {
+  const v = [], robots = [], th = TH[k], u = 26;
+  const D = [[0, 0], [5, 0], [10, 0], [0, 5], [5, 5]];   // district origins (4x4 each), roads between
+  for (let x = -1; x < 15; x++) for (let y = -1; y < 10; y++) {
+    const road = x === -1 || y === -1 || x === 4 || x === 9 || x === 14 || y === 4 || y === 9;
+    if (road) v.push({ x, y, z: 0, t: 'road', dir: (x === -1 || x === 4 || x === 9 || x === 14) && !(y === -1 || y === 4 || y === 9) ? 'y' : (y === -1 || y === 4 || y === 9) && !(x === -1 || x === 4 || x === 9 || x === 14) ? 'x' : '' });
+  }
+  /* district 1: Data Structures, all 14 lessons on a 4x4 lot grid */
+  const ds = COURSES[0].units.flatMap(un => un.lv.map((h, i) => ({ h, fade: (un.fade || []).includes(i) })));
+  for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
+    const n = x * 4 + y, X = D[0][0] + x, Y = D[0][1] + y; v.push({ x: X, y: Y, z: 0, t: 'base' });
+    const L1 = ds[n];
+    if (n === 15) { v[v.length - 1].t = 'park'; continue; }
+    if (!L1 || L1.h === null) { if (k === 'A') v[v.length - 1].t = 'lot'; else v.push({ x: X, y: Y, z: 1, t: n % 2 ? 'rust' : 'locked' }); continue; }
+    if (L1.h === 0) { v.push({ x: X, y: Y, z: 1, t: 'build' }); robots.push([X, Y, 2]); continue; }
+    for (let z = 1; z <= L1.h; z++) v.push({ x: X, y: Y, z, t: z < L1.h ? 'floor' : L1.fade ? 'fading' : L1.h === 3 ? 'roofM' : 'roof' });
+  }
+  /* districts 2 to 5: planned */
+  D.slice(1).forEach(([ox, oy], d) => {
+    const r = rng(d, 9, 1);
+    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
+      v.push({ x: ox + x, y: oy + y, z: 0, t: (x + y) % 5 === 4 ? 'park' : k === 'A' ? 'lot' : 'base' });
+      if (k === 'B' && (x + y) % 5 !== 4) { const h = 1 + Math.floor(r() * 2); for (let z = 1; z <= h; z++) v.push({ x: ox + x, y: oy + y, z, t: (z + x) % 2 ? 'rust' : 'locked' }); }
+    }
+  });
+  /* the sixth block is a plaza park */
+  for (let x = 10; x < 14; x++) for (let y = 5; y < 9; y++) v.push({ x, y, z: 0, t: 'park' });
+  if (k === 'B') [[4, 4], [9, 4], [4, -1], [9, 9], [-1, 4]].forEach(([x, y]) => v.push({ x, y, z: 1, t: 'slamp' }));
+  robots.forEach(([x, y, z]) => v.push({ x, y, z, t: 'robot' }));
+  const names = ['Data Structures', 'Core Patterns', 'System Design', 'Behavioral', 'Interview Ready'];
+  scroller.innerHTML = '<svg class="w"></svg>';
+  const svg = scroller.querySelector('svg');
+  render(svg, v, th, u, { pad: .5, tags: D.map(([ox, oy], i) => ({ x: ox + 1.5, y: oy + 1.5, z: i === 0 ? 4.2 : 2.6, text: `${i + 1} ${names[i]}` })) });
+  sizeSvg(svg);
+  const p = toScreen(svg, P(robots[0][0] + .5, robots[0][1] + .5, robots[0][2], u));
+  scroller.scrollLeft = p[0] - scroller.clientWidth / 2; scroller.scrollTop = p[1] - scroller.clientHeight / 2;
+  return 'drag to pan';
+}
+
+/* ================= B: unit islands stacked upward ================= */
+function layoutB(scroller, k) {
+  const th = TH[k], u = 28;
+  let html = '<div class="isles">', idx = 0;
+  UNITS.forEach((un, n) => {
+    if (un.first) html += `<div class="course">${COURSES[un.course].name}</div>`;
+    const built = un.lv.filter(h => h > 0).length, cur = un.lv.includes(0);
+    const shift = [0, 46, 0, -46][n % 4];
+    html += `<div class="isle" style="transform:translateX(${shift}px)" data-n="${n}"><svg></svg><div class="lbl">${un.name}<small>${built}/${un.lv.length} built${cur ? ' · you are here' : ''}</small></div></div>`;
+    if (n < UNITS.length - 1) html += `<div class="link"></div>`;
+  });
+  scroller.innerHTML = html + '</div>';
+  scroller.querySelectorAll('.isle').forEach(el => {
+    const un = UNITS[+el.dataset.n], v = [], robots = [];
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x, y, z: -1, t: 'cliff' });
+    unitPlate(v, un, 0, 0, 0, k, robots);
+    robots.forEach(([x, y, z]) => v.push({ x, y, z, t: 'robot' }));
+    render(el.querySelector('svg'), v, th, u, { pad: .35 });
+  });
+  const here = scroller.querySelector('.isle[data-n="2"]');
+  scroller.scrollTop = here.offsetTop - scroller.clientHeight / 2 + here.offsetHeight / 2;
+  return 'scroll up';
+}
+
+/* ================= C: terraced city that climbs ================= */
+const swekC = { svg: null, home: null, at: null, near: [], u: 30 };
+function layoutC(scroller, k) {
+  const th = TH[k], u = swekC.u, v = [], robots = [], spots = [];
+  let ox = 0, oy = 0;
+  const tags = [];
+  UNITS.forEach((un, n) => {
+    const oz = n;
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < oz; z++) v.push({ x: ox + x, y: oy + y, z, t: 'cliff' });
+    unitPlate(v, un, ox, oy, oz, k, robots);
+    un.lv.forEach((h, i) => { if (h > 0) spots.push([ox + i, oy + 1, oz + 1 + h]); });
+    tags.push({ x: ox + 1, y: oy + 2, z: oz + 1, text: `${un.first ? COURSES[un.course].name + ' · ' : ''}${un.name}` });
+    if (n < UNITS.length - 1) {
+      const [sx, sy] = n % 2 === 0 ? [ox + 1, oy - 1] : [ox - 1, oy + 1];
+      for (let z = 0; z <= oz; z++) v.push({ x: sx, y: sy, z, t: z === oz ? 'stair' : 'cliff' });
+      if (n % 2 === 0) oy -= 4; else ox -= 4;
+    }
+  });
+  scroller.innerHTML = '<svg class="w"></svg>';
+  const svg = scroller.querySelector('svg');
+  render(svg, cull(v), th, u, { pad: .6, tags: tags.filter((_, i) => i % 1 === 0).map(t => ({ ...t })), over: (uu, track) => { spots.forEach(s => track([P(s[0], s[1], s[2] + 1.5, uu)])); return ''; } });
+  sizeSvg(svg, .78);
+  /* Swek: slotted into the scene at his real depth */
+  svg.insertAdjacentHTML('beforeend', `<g class="swek">${robot({ x: 0, y: 0, z: 0 }, u, th.robot, () => {})}</g>`);
+  Object.assign(swekC, { svg, home: robots[0], at: robots[0], near: spots.slice(-3) });
+  placeActor(svg, svg.querySelector('.swek'), ...robots[0], u);
+  const p = toScreen(svg, P(robots[0][0] + .5, robots[0][1] + .5, robots[0][2], u));
+  scroller.scrollTop = p[1] - scroller.clientHeight * .55; scroller.scrollLeft = p[0] - scroller.clientWidth / 2;
+  return 'scroll up · Swek hops';
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hopC(to, dur = 480) {
+  return new Promise(res => {
+    const { svg, u } = swekC, g = svg && svg.querySelector('.swek'), from = swekC.at; if (!g || reduce) { g && placeActor(svg, g, ...to, u); swekC.at = to; return res(); }
+    const H = .9 + Math.max(0, to[2] - from[2]) * .5, t0 = performance.now(), FOOT = P(.5, .5, 0, u)[1];
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), sq = t > .88 ? 1 - .16 * ((t - .88) / .12) : 1;
+      placeActor(svg, g, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t + 4 * H * t * (1 - t), u,
+        ` translate(0,${f1(FOOT)}) scale(${f1(1 + (1 - sq) * .6)},${sq.toFixed(3)}) translate(0,${f1(-FOOT)})`);
+      if (t < 1) requestAnimationFrame(step); else { swekC.at = to; placeActor(svg, g, ...to, u); res(); }
+    };
+    requestAnimationFrame(step);
+  });
+}
+let hopping = false;
+setInterval(async () => {
+  if (hopping || reduce || !swekC.svg || !swekC.near.length) return;
+  hopping = true;
+  try { await hopC(swekC.near[Math.floor(Math.random() * swekC.near.length)]); await new Promise(r => setTimeout(r, 600)); await hopC(swekC.home); }
+  finally { hopping = false; }
+}, 3000);
+
+/* ================= phone chrome ================= */
+let mode = 'A';
+function draw() {
+  document.querySelectorAll('.screen').forEach(el => {
+    el.className = 'screen t' + mode; el.parentElement.className = 'phone t' + mode;
+    el.innerHTML = `${mode === 'B' ? sky(el.dataset.layout.charCodeAt(0), false) : ''}
+      <div class="ptop"><div class="logo">SWE<em>Krunch</em></div><div class="m"><b>12</b> day streak</div></div>
+      <div class="scroller"></div><div class="hint"></div>
+      <div class="tabs"><div class="on">Path</div><div>Courses</div><div>Review</div><div>Mock</div><div>FAQ</div></div>`;
+    const sc = el.querySelector('.scroller');
+    el.querySelector('.hint').textContent = ({ A: layoutA, B: layoutB, C: layoutC })[el.dataset.layout](sc, mode);
+  });
+  document.getElementById('mode').textContent = mode === 'A' ? 'Show dark mode' : 'Show light mode';
+}
+document.getElementById('mode').onclick = () => { mode = mode === 'A' ? 'B' : 'A'; draw(); };
+draw();
+</script>
+</body>
+</html>

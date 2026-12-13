@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SWEKrunch: lesson preview (exploration 06)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #161618; color: #e8e8ea; font-family: system-ui, sans-serif; padding: 32px; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  p { color: #a8a8ad; margin-bottom: 20px; max-width: 900px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; }
+  .desk { flex: 1; min-width: 0; height: 720px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #333; }
+  .phone { flex: 0 0 390px; height: 740px; background: #0b0b0c; border-radius: 48px; padding: 10px; box-shadow: 0 0 0 1px #333; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .phone iframe { border-radius: 38px; }
+</style>
+</head>
+<body>
+  <h1>Lesson: Collisions and load factor</h1>
+  <p>One responsive page in two frames. Each frame is independent, with its own light/dark toggle (top right). Progress saves as you go, so reloading resumes where you were.</p>
+  <div class="row">
+    <div class="desk"><iframe src="06-lesson.html?theme=A&slot=desk" title="Lesson on desktop"></iframe></div>
+    <div class="phone"><iframe src="06-lesson.html?theme=B&slot=phone" title="Lesson on phone"></iframe></div>
+  </div>
+</body>
+</html>

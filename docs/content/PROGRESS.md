@@ -1,0 +1,30 @@
+# Content progress
+
+Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
+
+## Build order
+
+1. **content-format Tasks 1 to 8:** schemas, markdown, the puzzle rule checker, YAML with line numbers, the loader and cross-checks, released IDs, the figure registry, and emit. These need only the scaffold.
+2. **code-examples:** write its detailed plan (Opus 5.5, high effort), then build the example runner and CI job.
+3. **content-format Task 9:** port "Collisions and load factor". Waits for design-system Task 10, voxel-engine Task 6, and the code-examples reference files on `main`. Includes the fact-check.
+4. **content-format Tasks 10 and 11:** wire content into the app and `verify`, then the authoring guide. Task 10 is a hand-off that Lessons and Path home wait on.
+5. **course-outline:** the user approves the outline, then units are written in milestone order:
+   - Milestone 1: Hash Maps (the other two lessons)
+   - Milestone 2: the rest of Data Structures
+   - Milestone 4: Core Patterns and the three System Design courses
+   - Milestone 5: Behavioral and Interview Readiness
+   - Milestone 6: AI Engineering
+
+## Hand-offs other features wait on
+
+- [ ] content-format Task 3 on `main`: the puzzle checker for Lessons
+- [ ] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home
+- [ ] The Hash Maps unit complete: needed for the MVP
+
+## Status
+
+| Specific feature | Doc | Status |
+| --- | --- | --- |
+| Content format | `content-format/content-format.md` | planned, 0 of 11 tasks |
+| Code examples | `code-examples/code-examples.md` | spec only |
+| Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |

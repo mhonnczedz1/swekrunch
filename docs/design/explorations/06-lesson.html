@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lesson: Collisions and load factor (exploration 06)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.55; -webkit-tap-highlight-color: transparent; }
+
+  /* ===== themes ===== */
+  .tA { --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --line: #1b2a8f; --soft: #1b2a8f14; --accent: #ff6a1a; --accent-ink: #fff; --accent-text: #c24e10;
+        --ok: #2f7d4a; --ok-bg: #e6f2e9; --bad: #b4400c; --bad-bg: #fbe9df; --code-bg: #f6f3ea; --btn: #1b2a8f; --btn-ink: #f4f1e8;
+        color: var(--ink); background-color: #f4f1e8;
+        background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px);
+        background-size: 60px 60px; }
+  .tB { --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --line: #5a4434; --soft: #f2b23e14; --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e;
+        --ok: #9ad66a; --ok-bg: #22301a; --bad: #f08a5a; --bad-bg: #3a1f14; --code-bg: #1d1511; --btn: #3a2a22; --btn-ink: #efdcbf;
+        color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 40%, #241719 100%); }
+
+  .app { height: 100%; display: flex; flex-direction: column; max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 18px 10px; }
+  .x { width: 34px; height: 34px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; border-radius: 6px; }
+  .bar { flex: 1; display: grid; gap: 4px; }
+  .bar i { height: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 2px; }
+  .tA .bar i { border-color: #1b2a8f55; }
+  .bar i.done { background: var(--ink); border-color: var(--ink); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .tB .bar i.done { background: #86c95a; border-color: #86c95a; }
+  .streak { font: 600 13px 'IBM Plex Mono', monospace; white-space: nowrap; }
+  .mode { font: 600 11px 'IBM Plex Mono', monospace; text-transform: uppercase; border: 1px solid var(--line); background: none; color: inherit; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+
+  main { flex: 1; overflow-y: auto; padding: 8px 18px 24px; }
+  .kicker { font: 600 11px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; }
+  h1 { font: 800 clamp(24px, 4.6vw, 32px)/1.12 'Bricolage Grotesque', sans-serif; letter-spacing: -.015em; margin-bottom: 12px; }
+  h2 { font: 800 19px/1.2 'Bricolage Grotesque', sans-serif; margin: 18px 0 8px; }
+  p { margin-bottom: 12px; font-size: 16px; max-width: 64ch; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1.5px solid var(--line); padding: 16px 18px; margin: 12px 0; border-radius: 4px; }
+  .tB .card { border-width: 1px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; }
+  .analogy { border-left-width: 5px; border-left-color: var(--accent); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
+  .pair .card h3 { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .pair .card p { font-size: 14.5px; margin: 0; }
+  .fig2 { margin: 14px auto 12px 0; }
+  .fig2 svg { width: 100%; height: auto; display: block; max-height: 300px; overflow: visible; }
+  .fig2 figcaption { font: 11px/1.4 'IBM Plex Mono', monospace; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .fig2.mini { margin: 10px 0 0; }
+  .fig2.mini figcaption { text-transform: none; letter-spacing: 0; }
+  svg.fig { width: 100%; height: auto; display: block; max-height: 300px; }
+
+  /* see-it stepper */
+  .stepper { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .stepper button, .chip { font: 600 12px 'IBM Plex Mono', monospace; border: 1.5px solid var(--line); background: var(--card); color: inherit; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+  .stepper button:disabled { opacity: .4; cursor: default; }
+  .stepper .note { font-size: 14px; flex: 1; }
+
+  /* choices */
+  .choices { display: grid; gap: 10px; margin-top: 8px; }
+  .choice { text-align: left; font: 15px 'IBM Plex Sans'; padding: 13px 15px; border: 1.5px solid var(--line); background: var(--card); color: inherit; border-radius: 4px; cursor: pointer; }
+  .choice[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: -1px; }
+  .choice.right { background: var(--ok-bg); border-color: var(--ok); }
+  .choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
+
+  /* block puzzle */
+  .slots { min-height: 210px; border: 1.5px dashed var(--line); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--soft); }
+  .slots:empty::before { content: 'Drag blocks here, or tap one to add it. Drag to reorder, or drag a block back out.'; font-size: 14px; color: var(--muted); padding: 8px; }
+  .bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .blk { font: 13.5px/1.35 'IBM Plex Mono', monospace; text-align: left; padding: 9px 12px; border: 1.5px solid var(--line); background: var(--card); color: inherit; border-radius: 4px; cursor: grab; touch-action: none; user-select: none; position: relative; }
+  .slots .blk { width: 100%; display: flex; gap: 8px; }
+  .slots .blk .grip { opacity: .45; }
+  .slots.over { border-color: var(--accent); }
+  .ghostblk { position: fixed; z-index: 50; pointer-events: none; margin: 0; box-shadow: 0 14px 28px #0004; transform: rotate(-1.2deg); cursor: grabbing; }
+  .tA .ghostblk { box-shadow: 5px 5px 0 var(--accent); }
+  .blk.lifted.gone { display: none; }
+  .blk.lifted.dim { opacity: .25; }
+  .ph-slot { border: 2px dashed var(--accent); border-radius: 4px; background: var(--soft); flex: 0 0 auto; }
+  .hints .hintcard { border-style: dashed; padding: 12px 14px; margin: 0 0 10px; }
+  .hints .hintcard .k { font: 600 11px 'IBM Plex Mono'; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .hints .hintcard p { margin: 2px 0 0; font-size: 15px; }
+  .hintbtn { margin-top: 14px; }
+  .blk.dragging { opacity: .9; box-shadow: 0 10px 24px #0003; z-index: 5; cursor: grabbing; }
+  .blk.ph { visibility: hidden; }
+  .blk.bad { border-color: var(--bad); background: var(--bad-bg); }
+  .blk.good { border-color: var(--ok); background: var(--ok-bg); }
+  .kw { font-weight: 600; color: var(--accent-text); }
+
+  /* code tabs */
+  .tabs { display: flex; gap: 2px; border-bottom: 1.5px solid var(--line); margin-top: 10px; }
+  .tabs button { font: 600 12px 'IBM Plex Mono', monospace; background: none; border: 0; color: var(--muted); padding: 9px 12px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1.5px; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  pre { tab-size: 4; font: 13.5px/1.6 'IBM Plex Mono', monospace; background: var(--code-bg); border: 1.5px solid var(--line); border-top: 0; padding: 14px 16px; overflow-x: auto; border-radius: 0 0 4px 4px; }
+  .cm { color: var(--muted); }
+
+  /* probe + heuristic + faq */
+  .reveal { margin-top: 10px; }
+  .rate { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .heur { text-align: center; padding: 26px 20px; }
+  .heur .rule { font: 800 clamp(21px, 4vw, 26px)/1.2 'Bricolage Grotesque'; margin: 6px 0 10px; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::after { content: '+'; font: 600 16px 'IBM Plex Mono'; }
+  details[open] summary::after { content: '–'; }
+  details p { margin: 8px 0 0; font-size: 15px; }
+
+  /* footer */
+  footer { padding: 12px 18px max(16px, env(safe-area-inset-bottom)); border-top: 1.5px solid var(--line); display: flex; align-items: center; gap: 12px; background: inherit; }
+  .tB footer { border-top-width: 1px; background: #160f0ccc; }
+  .fb { flex: 1; font-size: 14.5px; min-height: 22px; }
+  .fb.ok { color: var(--ok); font-weight: 600; }
+  .fb.bad { color: var(--bad); font-weight: 600; }
+  .go { font: 600 14px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; padding: 13px 22px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); cursor: pointer; min-width: 150px; }
+  .tA .go { box-shadow: 4px 4px 0 #1b2a8f; }
+  .tB .go { box-shadow: 0 2px 0 #8a5a14, 0 6px 14px #0006; }
+  .go:disabled { opacity: .45; cursor: default; }
+  .ghost { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; background: none; border: 1.5px solid var(--line); color: inherit; padding: 11px 14px; border-radius: 4px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .done-wrap { text-align: center; padding-top: 10px; }
+  .done-wrap svg { max-width: 360px; margin: 0 auto; }
+  .done-wrap p { margin-left: auto; margin-right: auto; }
+  /* feedback modal: bottom sheet on phones, centred dialog on wider screens */
+  dialog#fbm { border: 0; padding: 0; background: transparent; color: inherit; max-width: none; max-height: none; }
+  dialog#fbm::backdrop { background: #0b0d1f66; }
+  .tB dialog#fbm::backdrop { background: #000a; }
+  dialog#fbm[open] { position: fixed; inset: auto 0 0 0; width: 100%; margin: 0; animation: sheet-up .22s cubic-bezier(.2, .8, .2, 1); }
+  #fbm > .fbm-in, #fbm > .go { position: relative; }
+  dialog#fbm { --bd: var(--line); }
+  dialog#fbm.ok { --bd: var(--ok); } dialog#fbm.bad { --bd: var(--bad); }
+  #fbm .fbm-in { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 2px solid var(--bd); border-bottom: 0; padding: 20px 20px 8px; border-radius: 14px 14px 0 0; }
+  #fbm > .go { display: block; width: 100%; border-radius: 0; margin: 0; box-shadow: none; padding: 16px 22px max(16px, env(safe-area-inset-bottom)); background: var(--card); color: var(--accent-text); border: 2px solid var(--bd); border-top: 0; }
+  #fbm > .go span { display: block; background: var(--accent); color: var(--accent-ink); padding: 13px; border-radius: 4px; }
+  .tA #fbm > .go span { box-shadow: 4px 4px 0 #1b2a8f; }
+  #fbm-swek { width: 72px; height: 72px; flex: 0 0 72px; }
+  #fbm h2 { margin: 2px 0 6px; font-size: 21px; }
+  dialog#fbm.ok h2 { color: var(--ok); } dialog#fbm.bad h2 { color: var(--bad); }
+  #fbm p { font-size: 15.5px; margin: 0 0 8px; }
+  #fbm #fbm-n:empty { display: none; }
+  @media (min-width: 640px) {
+    dialog#fbm[open] { inset: 0; margin: auto; width: min(520px, calc(100% - 48px)); height: fit-content; animation-name: pop-in; }
+    #fbm .fbm-in { border-radius: 10px 10px 0 0; padding: 24px 24px 10px; }
+    #fbm > .go { border-radius: 0 0 10px 10px; padding: 14px 24px 22px; }
+  }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes pop-in { from { transform: translateY(12px) scale(.98); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <button class="x" aria-label="Exit lesson (progress is saved)">×</button>
+    <div class="bar" id="bar" aria-label="Lesson progress"></div>
+    <span class="streak" title="Day streak">12 days</span>
+    <button class="mode" id="mode">Dark</button>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <button class="go" id="go">Continue</button>
+  </footer>
+</div>
+<dialog id="fbm" aria-labelledby="fbm-t" aria-describedby="fbm-m">
+  <div class="fbm-in">
+    <svg id="fbm-swek" aria-hidden="true"></svg>
+    <div><h2 id="fbm-t"></h2><p id="fbm-m"></p><p id="fbm-n" class="muted"></p></div>
+  </div>
+  <button class="go" id="fbm-go"></button>
+</dialog>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= lesson content: Hash Maps, lesson 3 ================= */
+const KW = s => s.replace(/\b(set|for each|in|if|return|append|to|then|resize|function|else)\b/g, '<span class="kw">$1</span>');
+const BLOCKS = [
+  { id: 'a', text: 'set i = hash(key) mod size(buckets)', ind: 0 },
+  { id: 'b', text: 'set bucket = buckets[i]', ind: 0 },
+  { id: 'c', text: 'for each entry in bucket', ind: 0 },
+  { id: 'd', text: 'if entry.key == key: set entry.value = value, return', ind: 1 },
+  { id: 'e', text: 'append (key, value) to bucket', ind: 0 },
+  { id: 'g', text: 'set count = count + 1', ind: 0 },
+  { id: 'f', text: 'if count / size(buckets) > 0.75: resize()', ind: 0 },
+  { id: 'x', text: 'set i = hash(key)', ind: 0, distractor: 'hash(key) can be any large number, so it can point past the end of the table. You need the mod.' },
+];
+/* ordering rules: every [before, after] must hold; [c, d] must also be adjacent (d is inside the loop) */
+const RULES = [
+  ['a', 'b', 'You need the bucket index before you can pick the bucket.'],
+  ['b', 'c', 'Pick the bucket before looping over it.'],
+  ['c', 'd', 'The key check belongs inside the loop.', true],
+  ['d', 'e', 'Check for an existing key before appending, or you get duplicates.'],
+  ['d', 'g', 'Only count a new entry after you know the key is not already there.'],
+  ['g', 'f', 'Update the count before checking whether to resize.'],
+];
+const CODE = {
+  Pseudo: `<span class="cm">// look up a key in a table that uses chaining</span>
+function get(table, key)
+  set bucket = table.buckets[hash(key) mod size(table.buckets)]
+  for each (k, v) in bucket
+    if k == key: return v
+  return nothing`,
+  Python: `<span class="cm"># look up a key in a table that uses chaining</span>
+def get(table, key):
+    bucket = table.buckets[hash(key) % len(table.buckets)]
+    for k, v in bucket:
+        if k == key:
+            return v
+    return None`,
+  JavaScript: `<span class="cm">// look up a key in a table that uses chaining</span>
+<span class="cm">// (hash is your own function returning a non-negative integer)</span>
+function get(table, key) {
+  const bucket = table.buckets[hash(key) % table.buckets.length];
+  for (const [k, v] of bucket) {
+    if (k === key) return v;
+  }
+  return undefined;
+}`,
+  Go: `<span class="cm">// look up a key in a table that uses chaining</span>
+<span class="cm">// (hash is your own func(string) uint32)</span>
+func (t *Table) Get(key string) (int, bool) {
+	bucket := t.buckets[hash(key)%uint32(len(t.buckets))]
+	for _, e := range bucket {
+		if e.key == key {
+			return e.value, true
+		}
+	}
+	return 0, false
+}`,
+};
+const SEE = [
+  { note: 'An empty table with 5 buckets. Load factor: 0 / 5 = 0.', items: [] },
+  { note: '"cat" hashes to 7. 7 mod 5 = 2, so it goes in bucket 2. Load factor: 1 / 5 = 0.2.', items: [['cat', 2]] },
+  { note: '"dog" hashes to 12. 12 mod 5 = 2. Collision: bucket 2 now holds a chain of two.', items: [['cat', 2], ['dog', 2]], hot: 2 },
+  { note: '"owl" hashes to 3. Bucket 3 is empty, so no collision. Load factor: 3 / 5 = 0.6.', items: [['cat', 2], ['dog', 2], ['owl', 3]] },
+  { note: '"elk" hashes to 22. 22 mod 5 = 2 again. Finding "elk" now means walking a chain of three.', items: [['cat', 2], ['dog', 2], ['owl', 3], ['elk', 2]], hot: 2 },
+  { note: 'Load factor 4 / 5 = 0.8 is past 0.75, so the table doubles to 10 buckets and everything is re-placed. The longest chain drops from 3 to 2.', items: [['cat', 7], ['dog', 2], ['owl', 3], ['elk', 2]], size: 10 },
+];
+
+/* ================= state (saved as you go) ================= */
+const KEY = 'swk-lesson-hm3-' + (new URLSearchParams(location.search).get('slot') || 'main');
+const st = Object.assign({ step: 0, see: 0, pick: null, checked: false, placed: [], solved: false, lang: localStorage.getItem('swk-lang') || 'Python', probe: false, saved: false },
+  JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+let theme = new URLSearchParams(location.search).get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'B' : 'A');
+
+/* ================= steps ================= */
+const $ = s => document.querySelector(s), main = $('#main'), go = $('#go'), fb = $('#fb');
+const STEPS = [
+  { kind: 'Hook', html: () => `
+    <div class="kicker">Hash Maps · Lesson 3 of 3</div>
+    <h1>Collisions and load factor</h1>
+    ${figCoats()}
+    <div class="card analogy"><p><strong>Picture a coat check with 5 hooks.</strong> You hand over your coat, and the attendant turns your name into a hook number. Fast: no searching.</p>
+    <p>Then two people get the same hook number. Now what? The attendant clips the second coat's hanger onto the bottom of the first, so they hang in a chain. Finding a coat on that hook now means checking each coat in the chain.</p>
+    <p style="margin:0">That's a <strong>collision</strong>. Today: why they happen, how hash maps survive them, and when the map has to grow.</p></div>
+` },
+  { kind: 'Explain', html: () => `
+    <div class="kicker">Explain · 1 of 2</div>
+    <h1>Why collisions can't be avoided</h1>
+    <p>A hash function turns a key into a number. To use that number as a bucket index, we take it <strong>mod</strong> the number of buckets, so it always lands inside the table.</p>
+    ${figKeys()}
+    <p>There are far more possible keys than buckets, so different keys <em>must</em> sometimes land in the same bucket. This is the pigeonhole principle: 6 coats and 5 hooks means at least one hook holds two.</p>
+    <div class="card"><p style="margin:0"><strong>The point:</strong> a good hash map doesn't prevent collisions. It makes them rare and cheap to handle.</p></div>` },
+  { kind: 'Explain', html: () => `
+    <div class="kicker">Explain · 2 of 2</div>
+    <h1>Two ways to handle a collision</h1>
+    <div class="pair">
+      <div class="card"><h3>Chaining</h3><p>Each bucket holds a small list. Colliding keys go into the same list. Like several coats on one hook.</p>${figChain()}</div>
+      <div class="card"><h3>Open addressing</h3><p>If a bucket is taken, try the next one (or another bucket by some rule) until you find a free one. Like using the next empty hook.</p>${figOpen()}</div>
+    </div>
+    <h2>Load factor: how full the table is</h2>
+    <p><strong>Load factor = items ÷ buckets.</strong> As it rises, chains get longer (or probing takes longer), and lookups slow down.</p>
+    ${figGauge()}
+    <p>So real hash maps <strong>resize</strong> past a threshold: they allocate more buckets and re-place every item. Java's HashMap resizes at 0.75 by default. Python's dict keeps its table no more than about two-thirds full.</p>` },
+  { kind: 'See it', html: () => `
+    <div class="kicker">See it</div>
+    <h1>Watch a table fill up</h1>
+    <p>Each block is one item. Items in the same bucket stack up: that stack is the chain.</p>
+    <svg class="fig" id="fig" role="img" aria-label="Hash table buckets with stacked items"></svg>
+    <div class="stepper"><button id="prev">Back</button><div class="note" id="note"></div><button id="next">Next</button></div>`,
+    mount() { drawSee(); $('#prev').onclick = () => { st.see = Math.max(0, st.see - 1); save(); drawSee(); }; $('#next').onclick = () => { st.see = Math.min(SEE.length - 1, st.see + 1); save(); drawSee(); }; },
+    ready: () => st.see === SEE.length - 1, hint: 'Step through to the end to continue.' },
+  { kind: 'Check', html: () => `
+    <div class="kicker">Check</div>
+    <h1>A table has 8 buckets and 7 items. It resizes when the load factor goes above 0.75.</h1>
+    ${figCheck()}
+    <p>What's the load factor, and does it resize?</p>
+    <div class="choices">${[['a', '0.875, and yes, it resizes'], ['b', '1.14, and yes, it resizes'], ['c', '0.875, and no, it does not'], ['d', '7, and no, it does not']]
+      .map(([k, t]) => `<button class="choice" data-k="${k}" aria-pressed="${st.pick === k}">${t}</button>`).join('')}</div>`,
+    mount() { document.querySelectorAll('.choice').forEach(b => b.onclick = () => { if (st.checked) return; st.pick = b.dataset.k; save(); renderStep(); }); paintCheck(); },
+    gate: 'check', ready: () => st.checked, canCheck: () => !!st.pick,
+    check() { st.checked = true; save(); paintCheck(); if (st.pick !== 'a' && !STEPS.includes(RETRY)) STEPS.push(RETRY); return st.pick === 'a' ? [true, 'Right. 7 ÷ 8 = 0.875, which is above 0.75, so it grows.'] : [false, 'Not quite. Load factor is items ÷ buckets: 7 ÷ 8 = 0.875. That is above 0.75, so it resizes. This one comes back at the end.']; } },
+  { kind: 'Build', html: () => `
+    <div class="kicker">Build</div>
+    <h1>Put the pieces of put(key, value) in order</h1>
+    <p class="muted">For a table with chaining. One block doesn't belong.</p>
+    <div class="hints" id="hints"></div>
+    <div class="slots" id="slots"></div>
+    <div class="bank" id="bank"></div>
+    <button class="ghost hintbtn" id="hint">Need a hint?</button>`,
+    mount() { $('#hint').onclick = useHint; drawPuzzle(); }, gate: 'check', ready: () => st.solved, canCheck: () => st.placed.length >= 7, check: checkPuzzle },
+  { kind: 'Example', html: () => `
+    <div class="kicker">Worked example</div>
+    <h1>Looking a key up, in your language</h1>
+    <p>Same idea in every tab: find the bucket, then walk its chain.</p>
+    <div class="tabs" role="tablist">${Object.keys(CODE).map(l => `<button role="tab" aria-selected="${st.lang === l}" data-l="${l}">${l}</button>`).join('')}</div>
+    <pre id="code">${st.lang === 'Pseudo' ? KW(CODE.Pseudo) : CODE[st.lang]}</pre>
+    ${figTrace()}
+    <p class="muted" style="margin-top:10px">Average cost: O(1). Worst case: O(n), when everything lands in one chain. That's the next step.</p>`,
+    mount() { document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { st.lang = b.dataset.l; localStorage.setItem('swk-lang', st.lang); save(); renderStep(); }); } },
+  { kind: 'Probe', html: () => `
+    <div class="kicker">The interviewer asks</div>
+    <h1>"What happens if every key hashes to the same bucket?"</h1>
+    ${figAllOne()}
+    <p>Think about your answer first, then reveal.</p>
+    ${st.probe ? `<div class="card reveal"><p><strong>Every lookup walks one long chain, so it's O(n) instead of O(1) on average.</strong></p>
+      <p>Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't pick colliding keys on purpose; or, like Java's HashMap, turn a very long chain into a small balanced tree so the worst case becomes O(log n).</p>${figTree()}
+      <p style="margin:0" class="muted">Strong answers name the complexity change and at least one defense.</p></div>
+      <div class="rate"><span class="muted" style="align-self:center">How did you do?</span><button class="chip" data-r="1">Missed it</button><button class="chip" data-r="2">Partly</button><button class="chip" data-r="3">Nailed it</button></div>`
+      : `<button class="ghost" id="reveal">Reveal a strong answer</button>`}`,
+    mount() { const r = $('#reveal'); if (r) r.onclick = () => { st.probe = true; save(); renderStep(); };
+      document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { fb.className = 'fb ok'; fb.textContent = b.dataset.r === '1' ? 'Noted. This probe comes back in your next review.' : 'Saved to your review deck.'; }); },
+    ready: () => st.probe, hint: 'Reveal the answer to continue.' },
+  { kind: 'Heuristic', html: () => `
+    <div class="kicker">Rule of thumb</div>
+    <div class="card heur">
+      <div class="muted" style="font:600 11px 'IBM Plex Mono';text-transform:uppercase;letter-spacing:.08em">Hash maps</div>
+      <div class="rule">More than about 3/4 full? Grow the table.</div>
+      <p style="margin:0 auto">Doubling the size on each resize keeps the average insert O(1), even though a single resize is O(n).</p>
+    </div>
+    ${figResize()}
+    <button class="ghost" id="saveh">${st.saved ? 'Saved to cheat sheet ✓' : 'Save to my cheat sheet'}</button>
+    <h2>Common questions</h2>
+    <details><summary>Why take the hash mod the number of buckets?</summary><p>The hash can be any large number. Mod squeezes it into the range 0 to buckets − 1, so it's always a valid index.</p></details>
+    <details><summary>Is a hash map lookup always O(1)?</summary><p>On average, yes. In the worst case (everything in one bucket) it's O(n). Interviewers like hearing you say "average O(1)".</p></details>
+    <details><summary>Why not make the table huge from the start?</summary><p>Most buckets would sit empty and waste memory. Growing as needed keeps memory proportional to the number of items.</p></details>
+    <details><summary>Is a resize slow?</summary><p>That one insert is O(n), because every item is re-placed. Spread over all the inserts that came before it, the average stays O(1). This is called amortized cost.</p></details>`,
+    mount() { $('#saveh').onclick = () => { st.saved = true; save(); renderStep(); }; } },
+];
+
+
+/* a missed check comes back once at the end, with new numbers */
+const RETRY = { kind: 'Again', html: () => `
+    <div class="kicker">One more time</div>
+    <h1>A table has 16 buckets and 13 items. It resizes above 0.75.</h1>
+    <p>What's the load factor, and does it resize?</p>
+    <div class="choices">${[['a', '0.8125, and yes, it resizes'], ['b', '0.8125, and no, it does not'], ['c', '1.23, and yes, it resizes']]
+      .map(([k, t]) => `<button class="choice" data-k="${k}" aria-pressed="${st.pick2 === k}">${t}</button>`).join('')}</div>`,
+  mount() { document.querySelectorAll('.choice').forEach(b => b.onclick = () => { if (st.checked2) return; st.pick2 = b.dataset.k; save(); renderStep(); });
+    if (st.checked2) document.querySelectorAll('.choice').forEach(b => { b.classList.toggle('right', b.dataset.k === 'a'); b.classList.toggle('wrong', b.dataset.k === st.pick2 && st.pick2 !== 'a'); b.disabled = true; }); },
+  gate: 'check', ready: () => st.checked2, canCheck: () => !!st.pick2,
+  check() { st.checked2 = true; save(); renderStep(); return st.pick2 === 'a' ? [true, 'Got it this time. 13 ÷ 16 = 0.8125, above 0.75.'] : [false, '13 ÷ 16 = 0.8125, which is above 0.75, so it resizes. This goes into your review deck.']; } };
+if (st.pick && st.pick !== 'a' && st.checked && !STEPS.includes(RETRY)) STEPS.push(RETRY);
+
+
+/* ================= figures: flat, blueprint-style diagrams in theme colours =================
+   Drawn on a 360-unit-wide canvas so text stays at least 11px on a phone; capped in size on desktop. */
+const V = { ink: 'var(--ink)', muted: 'var(--muted)', acc: 'var(--accent)', card: 'var(--card)', soft: 'var(--soft)', ok: 'var(--ok)', bad: 'var(--bad)' };
+const MARK = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${V.ink}"/></marker>
+  <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${V.acc}"/></marker></defs>`;
+const fig = (w, h, body, cap, cls = '') => `<figure class="fig2 ${cls}" style="max-width:${Math.round(w * 1.25)}px"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${cap.replace(/<[^>]+>/g, '')}">${MARK}${body}</svg><figcaption>${cap}</figcaption></figure>`;
+const tx = (x, y, str, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" font-family="${o.f || 'IBM Plex Mono'}" font-size="${o.fs || 12}" font-weight="${o.w || 400}" style="fill:${o.c || V.ink}">${str}</text>`;
+const rc = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 3}" style="fill:${o.fill || V.card};stroke:${o.st || V.ink};stroke-width:${o.sw || 1.5}${o.dash ? ';stroke-dasharray:' + o.dash : ''}"/>`;
+const ar = (x1, y1, x2, y2, o = {}) => `<path d="${o.q ? `M${x1},${y1} Q${o.q[0]},${o.q[1]} ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`}" style="fill:none;stroke:${o.c || V.ink};stroke-width:${o.sw || 1.4}" marker-end="url(#${o.c === V.acc ? 'ahA' : 'ah'})"/>`;
+
+/* a row of buckets; the first key sits in the bucket, extra keys chain downward */
+function buckets(x0, y0, n, s, o = {}) {
+  let out = ''; const gap = o.gap ?? 6;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * (s + gap), hot = (o.hot || []).includes(i), ch = (o.items || {})[i] || [];
+    out += rc(x, y0, s, s, { fill: hot ? V.soft : V.card, st: hot ? V.acc : V.ink, sw: hot ? 2.2 : 1.5 });
+    out += tx(x + s / 2, y0 - 6, i, { fs: 11, c: V.muted });
+    if (ch[0]) out += tx(x + s / 2, y0 + s / 2 + 4, ch[0], { fs: 11, w: 600 });
+    ch.slice(1).forEach((k, j) => {
+      const by = y0 + s + 12 + j * 32, c = hot ? V.acc : V.ink;
+      out += `<line x1="${x + s / 2}" y1="${by - 12}" x2="${x + s / 2}" y2="${by}" style="stroke:${c};stroke-width:2"/>`;
+      out += rc(x + 1, by, s - 2, 20, { st: c }) + tx(x + s / 2, by + 14, k, { fs: 11, w: 600 });
+    });
+  }
+  return out;
+}
+function gauge(x, y, w, val, thr, label) {
+  let out = rc(x, y, w, 12, { rx: 6 });
+  if (val != null) out += `<rect x="${x}" y="${y}" width="${w * val}" height="12" rx="6" style="fill:${val > thr ? V.acc : V.ink}"/>`;
+  const t = x + w * thr;
+  out += `<line x1="${t}" y1="${y - 6}" x2="${t}" y2="${y + 18}" style="stroke:${V.ink};stroke-width:2;stroke-dasharray:3 2"/>` + tx(t, y - 10, `resize above ${thr}`, { fs: 11, w: 600 });
+  out += tx(x, y + 30, '0', { fs: 11, c: V.muted, a: 'start' }) + tx(x + w, y + 30, '1', { fs: 11, c: V.muted, a: 'end' });
+  if (label) out += tx(x + w / 2, y + 30, label, { fs: 11 });
+  return out;
+}
+/* a coat on a hanger whose top hangs at (hx, hy) */
+const coat = (hx, hy, name, hot, back) => { const c = hot ? V.acc : V.ink; return `
+  <path d="M${hx},${hy} L${hx - 14},${hy + 10} L${hx + 14},${hy + 10} Z" style="fill:none;stroke:${c};stroke-width:1.6;stroke-linejoin:round"/>
+  <path d="M${hx - 14},${hy + 10} L${hx - 5},${hy + 10} L${hx},${hy + 20} L${hx + 5},${hy + 10} L${hx + 14},${hy + 10} L${hx + 20},${hy + 17} L${hx + 22},${hy + 58} L${hx - 22},${hy + 58} L${hx - 20},${hy + 17} Z"
+    style="fill:${back ? V.soft : V.card};stroke:${c};stroke-width:1.7;stroke-linejoin:round"/>
+  <line x1="${hx}" y1="${hy + 20}" x2="${hx}" y2="${hy + 58}" style="stroke:${V.ink};stroke-width:1;opacity:.35"/>
+  ${rc(hx - 18, hy + 28, 36, 18, { rx: 2 })}${tx(hx, hy + 41, name, { fs: 11.5, w: 600 })}`; };
+function figCoats() {
+  let b = `<line x1="10" y1="30" x2="350" y2="30" style="stroke:${V.ink};stroke-width:3;stroke-linecap:round"/>`;
+  for (let i = 0; i < 5; i++) {
+    const x = 38 + i * 70, hot = i === 2;
+    b += tx(x, 20, `hook ${i}`, { fs: 11, c: hot ? V.acc : V.muted, w: 600 });
+    b += `<path d="M${x},30 v15 a7,7 0 1 1 -7,7" style="fill:none;stroke:${hot ? V.acc : V.ink};stroke-width:2.6;stroke-linecap:round"/>`;
+    if (i === 0) b += coat(x, 58, 'Mia', false, false);
+    if (i === 3) b += coat(x, 58, 'Leo', false, false);
+    if (i === 2) {   // Ben's hanger hooks onto the bottom of Ana's: a chain of two
+      b += coat(x, 58, 'Ana', true, false);
+      b += `<path d="M${x},116 v6 a4,4 0 1 1 -4,4" style="fill:none;stroke:${V.acc};stroke-width:2;stroke-linecap:round"/>` + coat(x, 128, 'Ben', true, true);
+      b += tx(x + 34, 160, '← same hook,', { fs: 11, c: V.acc, a: 'start', w: 600 }) + tx(x + 34, 175, 'chained on', { fs: 11, c: V.acc, a: 'start', w: 600 });
+    }
+  }
+  return fig(360, 196, b, 'Fig. 1 · "Ana" and "Ben" both turn into hook 2');
+}
+function figKeys() {
+  const K = [['cat', 7], ['dog', 12], ['owl', 3], ['elk', 22], ['ant', 9], ['bee', 15], ['yak', 4]], cnt = {};
+  K.forEach(([, h]) => cnt[h % 5] = (cnt[h % 5] || 0) + 1);
+  let b = tx(56, 14, 'key → hash', { fs: 11, c: V.muted }) + tx(190, 14, 'mod 5', { fs: 11, c: V.muted }) + tx(296, 14, 'bucket', { fs: 11, c: V.muted });
+  K.forEach(([k, h], i) => { const y = 26 + i * 30; b += rc(6, y, 100, 22) + tx(56, y + 15, `${k} → ${h}`, { fs: 11.5 }); });
+  for (let j = 0; j < 5; j++) { const y = 26 + j * 42, hot = cnt[j] > 1; b += rc(278, y, 36, 34, { fill: hot ? V.soft : V.card, st: hot ? V.acc : V.ink, sw: hot ? 2.2 : 1.5 }) + tx(296, y + 22, j, { w: 600 }); if (!cnt[j]) b += tx(320, y + 22, 'empty', { fs: 11, c: V.muted, a: 'start' }); }
+  K.forEach(([k, h], i) => { const y = 37 + i * 30, j = h % 5, hot = cnt[j] > 1; b += ar(108, y, 274, 43 + j * 42, { c: hot ? V.acc : V.ink, sw: hot ? 1.8 : 1.2 }); });
+  return fig(360, 240, b, 'Fig. 2 · 7 keys, 5 buckets: 2 and 4 must be shared, 1 stays empty');
+}
+const figChain = () => fig(246, 150, buckets(8, 22, 5, 40, { hot: [2], items: { 0: ['bee'], 2: ['cat', 'dog', 'elk'], 3: ['owl'] } }), 'The chain grows down from bucket 2', 'mini');
+const figOpen = () => fig(246, 118, buckets(8, 22, 5, 40, { hot: [3, 4], items: { 0: ['bee'], 2: ['cat'], 3: ['dog'], 4: ['elk'] } }) +
+  ar(122, 66, 164, 66, { c: V.acc, q: [143, 96] }) + ar(168, 66, 208, 66, { c: V.acc, q: [189, 96] }) + tx(124, 110, '2 is taken: try 3, then 4', { fs: 11, c: V.muted }),
+  '"dog" and "elk" move to the next free bucket', 'mini');
+const figGauge = () => fig(360, 66, gauge(8, 24, 344, .8, .75, '4 ÷ 5 = 0.8'), 'Fig. 3 · Load factor, with the resize line');
+const figCheck = () => fig(360, 138, buckets(4, 20, 8, 38, { items: { 0: ['●'], 1: ['●'], 2: ['●'], 3: ['●'], 5: ['●'], 6: ['●'], 7: ['●'] } }) + gauge(4, 92, 346, null, .75, ''), 'Count them: 8 buckets, 7 items');
+function figTrace() {
+  let b = rc(6, 36, 54, 30, { fill: V.soft, st: V.acc, sw: 2.2 }) + tx(33, 56, 'bkt 2', { fs: 11, w: 600 }) + tx(33, 24, 'hash → 2', { fs: 11, c: V.muted });
+  ['cat', 'dog', 'elk'].forEach((k, i) => { const x = 96 + i * 90, last = i === 2;
+    b += ar(i ? x - 28 : 62, 51, x - 3, 51, { c: V.acc }) + rc(x, 36, 62, 30, { st: last ? V.ok : V.ink, sw: last ? 2.4 : 1.5 }) + tx(x + 31, 56, k, { w: 600 });
+    b += tx(x + 31, 24, `${k}? ${last ? 'yes' : 'no'}`, { fs: 11, c: last ? V.ok : V.muted, w: last ? 600 : 400 }); });
+  return fig(360, 80, b, 'Fig. 4 · get("elk") walks the chain until a key matches');
+}
+const figAllOne = () => fig(360, 232, buckets(60, 22, 5, 36, { hot: [2], items: { 2: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'] } }) +
+  tx(226, 120, '6 items,', { fs: 11.5, c: V.acc, w: 600, a: 'start' }) + tx(226, 136, 'one chain', { fs: 11.5, c: V.acc, w: 600, a: 'start' }) + tx(226, 156, '4 buckets empty', { fs: 11, c: V.muted, a: 'start' }),
+  'Fig. 5 · The worst case: every key in bucket 2');
+function figTree() {
+  let b = tx(55, 16, 'chain: n checks', { fs: 11, w: 600 }) + tx(250, 16, 'tree: ~log n checks', { fs: 11, w: 600 });
+  for (let i = 0; i < 7; i++) { const y = 28 + i * 27; b += rc(25, y, 60, 18) + tx(55, y + 13, `k${i + 1}`, { fs: 11 }); if (i) b += `<line x1="55" y1="${y - 9}" x2="55" y2="${y}" style="stroke:${V.ink};stroke-width:2"/>`; }
+  const N = [[250, 46], [200, 106], [300, 106], [175, 166], [225, 166], [275, 166], [325, 166]];
+  [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]].forEach(([a, c]) => b += `<line x1="${N[a][0]}" y1="${N[a][1]}" x2="${N[c][0]}" y2="${N[c][1]}" style="stroke:${V.ink};stroke-width:1.4"/>`);
+  N.forEach(([x, y], i) => b += `<circle cx="${x}" cy="${y}" r="16" style="fill:${V.card};stroke:${i === 0 ? V.acc : V.ink};stroke-width:${i === 0 ? 2.2 : 1.5}"/>` + tx(x, y + 4, `k${[4, 2, 6, 1, 3, 5, 7][i]}`, { fs: 11 }));
+  return fig(360, 220, b, 'Fig. 6 · Same 7 keys: a long chain vs. a balanced tree');
+}
+const figResize = () => fig(360, 300,
+  tx(6, 14, 'before: 5 buckets, 4 items', { fs: 11, a: 'start', w: 600 }) + buckets(6, 40, 5, 30, { hot: [2], items: { 2: ['cat', 'dog', 'elk'], 3: ['owl'] } }) +
+  gauge(200, 52, 152, .8, .75, '') + tx(276, 96, 'load 0.8', { fs: 11 }) +
+  ar(30, 160, 30, 182, { c: V.acc, sw: 2 }) + tx(44, 176, 'double, re-place every item', { fs: 11, c: V.acc, a: 'start', w: 600 }) +
+  tx(6, 206, 'after: 10 buckets, load 0.4', { fs: 11, a: 'start', w: 600 }) + buckets(6, 230, 10, 29, { gap: 5, hot: [2], items: { 2: ['dog', 'elk'], 3: ['owl'], 7: ['cat'] } }),
+  'Fig. 7 · Doubling shortens the chain from 3 to 2');
+
+/* ================= see-it figure (voxel buckets) ================= */
+function drawSee() {
+  const s = SEE[st.see], n = s.size || 5, v = [], labels = [], stack = {}, u = 34;
+  for (let i = 0; i < n; i++) v.push({ x: i, y: 0, z: 0, t: s.hot === i ? 'lot' : 'base' });
+  s.items.forEach(([k, b]) => { const z = (stack[b] = (stack[b] || 0) + 1); v.push({ x: b, y: 0, z, t: s.hot === b ? 'current' : 'learned' }); labels.push([k, b, z]); });
+  const svg = $('#fig');
+  render(svg, v, TH[theme], u, { pad: .5 });
+  const ink = theme === 'A' ? '#ffffff' : '#fff4dc', halo = theme === 'A' ? '#0e1866' : '#120c09';
+  /* the key, written on the front face of its own block */
+  labels.forEach(([k, b, z]) => { const p = P(b + .5, 1, z + .45, u);
+    svg.insertAdjacentHTML('beforeend', `<text x="${f1(p[0])}" y="${f1(p[1] + 4)}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12.5" font-weight="600" fill="${ink}" stroke="${halo}" stroke-width="3" paint-order="stroke" transform="skewY(30) translate(0 ${f1(-p[0] * Math.tan(Math.PI / 6))})">${k}</text>`); });
+  for (let i = 0; i < n; i++) { const p = P(i + .5, 1.15, 0, u); svg.insertAdjacentHTML('beforeend', `<text x="${f1(p[0])}" y="${f1(p[1] + 14)}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" font-weight="${s.hot === i ? 600 : 400}" fill="currentColor">${i}</text>`); }
+  $('#note').textContent = s.note; $('#prev').disabled = st.see === 0; $('#next').disabled = st.see === SEE.length - 1;
+  paintFooter();
+}
+
+/* ================= check step ================= */
+function paintCheck() {
+  if (!st.checked) return;
+  document.querySelectorAll('.choice').forEach(b => { b.classList.toggle('right', b.dataset.k === 'a'); b.classList.toggle('wrong', b.dataset.k === st.pick && st.pick !== 'a'); b.disabled = true; });
+}
+
+/* ================= block puzzle: drag in, drag to reorder, drag back out (tap also works) ================= */
+const SOLUTION = ['a', 'b', 'c', 'd', 'e', 'g', 'f'];
+const HINTS = [
+  'Think in this order: find the bucket, look for the key, add it if it is new, then decide whether to grow.',
+  'One block computes an index that can land outside the table. That is the one that does not belong.',
+];
+const byId = id => BLOCKS.find(b => b.id === id);
+const blkHTML = (b, inSlot) => `<button class="blk" data-id="${b.id}" style="${inSlot ? `padding-left:${12 + b.ind * 22}px` : ''}" aria-label="${inSlot ? 'Placed: ' : 'Add: '}${b.text}">${inSlot ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<span>${KW(b.text)}</span></button>`;
+function drawPuzzle() {
+  const slots = $('#slots'), bank = $('#bank');
+  slots.innerHTML = st.placed.map(id => blkHTML(byId(id), true)).join('');
+  bank.innerHTML = ['e', 'x', 'c', 'g', 'a', 'f', 'd', 'b'].filter(id => !st.placed.includes(id)).map(id => blkHTML(byId(id), false)).join('');
+  document.querySelectorAll('#slots .blk, #bank .blk').forEach(el => {
+    el.addEventListener('pointerdown', e => startDrag(e, el));
+    el.onclick = e => { if (e.detail === 0 && !st.solved) tapBlock(el); };   // keyboard: Enter or Space
+  });
+  if (st.solved) SOLUTION.forEach(id => { const el = $(`#slots .blk[data-id="${id}"]`); el && el.classList.add('good'); });
+  drawHints(); paintFooter();
+}
+function tapBlock(el) {
+  const id = el.dataset.id;
+  st.placed = el.closest('#slots') ? st.placed.filter(i => i !== id) : [...st.placed, id];
+  clearMarks(); save(); drawPuzzle();
+}
+function clearMarks() { fb.textContent = ''; fb.className = 'fb'; }
+
+let drag = null;
+function startDrag(e, el) {
+  if (st.solved || e.button > 0) return;
+  e.preventDefault();
+  drag = { el, id: el.dataset.id, from: el.closest('#slots') ? 'slots' : 'bank', x0: e.clientX, y0: e.clientY, moved: false, pid: e.pointerId };
+}
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    const r = drag.el.getBoundingClientRect();
+    drag.moved = true; drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top;
+    drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('ghostblk'); drag.ghost.style.width = r.width + 'px';
+    document.body.appendChild(drag.ghost);
+    drag.el.classList.add('lifted', drag.from === 'slots' ? 'gone' : 'dim');
+    drag.ph = document.createElement('div'); drag.ph.className = 'ph-slot'; drag.ph.style.height = (drag.from === 'slots' ? r.height : 44) + 'px';
+  }
+  drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
+  const slots = $('#slots'), sr = slots.getBoundingClientRect();
+  if (e.clientX > sr.left - 24 && e.clientX < sr.right + 24 && e.clientY > sr.top - 24 && e.clientY < sr.bottom + 24) {
+    const after = [...slots.querySelectorAll('.blk:not(.lifted)')].find(b => { const r = b.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    after ? after.before(drag.ph) : slots.append(drag.ph);
+    slots.classList.add('over');
+  } else { drag.ph.remove(); slots.classList.remove('over'); }
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  if (!d.moved) return tapBlock(d.el);
+  d.ghost.remove();
+  if (d.ph.isConnected) {
+    const kids = [...$('#slots').children].filter(c => c === d.ph || (c.classList.contains('blk') && !c.classList.contains('lifted')));
+    const rest = st.placed.filter(i => i !== d.id); rest.splice(kids.indexOf(d.ph), 0, d.id); st.placed = rest;
+  } else if (d.from === 'slots') st.placed = st.placed.filter(i => i !== d.id);   // dropped outside: back to the bank
+  clearMarks(); save(); drawPuzzle();
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
+/* hints: two nudges, then the answer (a revealed puzzle comes back in the next review) */
+function drawHints() {
+  const box = $('#hints'), btn = $('#hint'); if (!box) return;
+  const shown = HINTS.slice(0, st.hints || 0).map((h, i) => `<div class="card hintcard"><div class="k">Hint ${i + 1}</div><p>${h}</p></div>`);
+  if (st.revealed) shown.push(`<div class="card hintcard"><div class="k">Answer shown</div><p>Here is one correct order. Read it through once. This puzzle comes back in your next review.</p></div>`);
+  box.innerHTML = shown.join('');
+  btn.hidden = st.solved;
+  btn.textContent = !st.hints ? 'Need a hint?' : st.hints === 1 ? 'Another hint' : 'Show the answer';
+}
+function useHint() {
+  if ((st.hints || 0) < HINTS.length) { st.hints = (st.hints || 0) + 1; save(); return drawHints(); }
+  st.placed = [...SOLUTION]; st.solved = true; st.revealed = true; save(); drawPuzzle();
+  fb.className = 'fb'; fb.textContent = '';
+}
+function checkPuzzle() {
+  const pos = id => st.placed.indexOf(id), mark = (id, cls) => { const el = $(`#slots .blk[data-id="${id}"]`); el && el.classList.add(cls); };
+  if (st.placed.includes('x')) { mark('x', 'bad'); return [false, byId('x').distractor]; }
+  const missing = BLOCKS.filter(b => !b.distractor && !st.placed.includes(b.id));
+  if (missing.length) return [false, `Something's missing: "${missing[0].text}".`];
+  for (const [a, b, why, adj] of RULES) {
+    if (pos(a) > pos(b) || (adj && pos(b) !== pos(a) + 1)) { mark(b, 'bad'); return [false, why]; }
+  }
+  st.solved = true; save(); st.placed.forEach(id => mark(id, 'good'));
+  return [true, 'That works. Appending and counting can go in either order, and both are accepted.'];
+}
+
+/* ================= finish ================= */
+function finish() {
+  main.scrollTop = 0;
+  main.innerHTML = `<div class="done-wrap">
+    <div class="kicker">Lesson built</div><h1>Collisions and load factor</h1>
+    <svg class="fig" id="isle" role="img" aria-label="The Hash Maps island with the new building"></svg>
+    <p>Floor 1 is up. Your first review comes back tomorrow.</p>
+    <p class="muted">${st.saved ? '1 rule saved to your cheat sheet · ' : ''}Hash Maps: 3 of 3 built</p></div>`;
+  const v = [];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x, y, z: -1, t: 'cliff' in TH[theme].styles ? 'cliff' : 'base' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === 2 && y === 0) ? 'park' : 'base' });
+  [[0, 2], [1, 2], [2, 1]].forEach(([x, h], i) => { for (let z = 1; z <= h; z++) v.push({ x, y: 1, z, t: z < h ? 'floor' : 'roof' }); });
+  v.push({ x: 2, y: 1, z: 2, t: 'robot' });
+  render($('#isle'), v, TH[theme], 40, { pad: .4 });
+  main.scrollTop = 0;
+  $('#bar').querySelectorAll('i').forEach(i => i.className = 'done');
+  fb.textContent = ''; go.textContent = 'Back to path'; go.disabled = false; go.onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+}
+
+/* ================= shell ================= */
+function paintFooter() {
+  const s = STEPS[st.step];
+  if (s.gate === 'check' && !s.ready()) { go.textContent = 'Check'; go.disabled = !s.canCheck(); }
+  else { go.textContent = st.step === STEPS.length - 1 ? 'Finish lesson' : 'Continue'; go.disabled = s.ready ? !s.ready() : false; }
+  if (go.disabled && s.hint && !fb.textContent) { fb.className = 'fb muted'; fb.textContent = s.hint; }
+  if (!go.disabled && s.hint && fb.textContent === s.hint) fb.textContent = '';
+}
+function renderStep() {
+  document.body.className = 't' + theme;
+  $('#mode').textContent = theme === 'A' ? 'Dark' : 'Light';
+  $('#bar').style.gridTemplateColumns = `repeat(${STEPS.length}, 1fr)`;
+  $('#bar').innerHTML = STEPS.map((_, i) => `<i class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}" title="${STEPS[i].kind}"></i>`).join('');
+  main.innerHTML = STEPS[st.step].html();
+  STEPS[st.step].mount && STEPS[st.step].mount();
+  paintFooter();
+}
+function advance() {
+  if (st.step === STEPS.length - 1) return finish();
+  st.step++; save(); fb.textContent = ''; renderStep(); main.scrollTop = 0; main.focus({ preventScroll: true });
+}
+/* check feedback lives in a modal: Swek on a built block when right, on an empty lot when not */
+const fbm = $('#fbm');
+function openFeedback(ok, msg) {
+  const s = STEPS[st.step], retry = !ok && !s.ready();   // the puzzle stays open for another try; a quiz answer is final
+  fbm.className = ok ? 'ok' : 'bad';
+  $('#fbm-t').textContent = ok ? (st.step % 2 ? 'Nice.' : 'That works.') : 'Not quite.';
+  $('#fbm-m').textContent = msg;
+  $('#fbm-n').textContent = retry ? 'Your blocks stay where they are. The highlighted one is the problem.' : '';
+  $('#fbm-go').innerHTML = `<span>${retry ? 'Try again' : 'Continue'}</span>`;
+  render($('#fbm-swek'), [{ x: 0, y: 0, z: 0, t: ok ? 'learned' : 'lot' }, { x: 0, y: 0, z: 1, t: 'robot' }], TH[theme], 26, { pad: .25 });
+  fbm.dataset.next = retry ? 'stay' : 'advance';
+  fbm.showModal(); $('#fbm-go').focus();
+}
+$('#fbm-go').onclick = () => { const next = fbm.dataset.next; fbm.close(); if (next === 'advance') advance(); };
+fbm.addEventListener('cancel', () => { fbm.dataset.next = 'stay'; });            // Esc closes without advancing
+fbm.addEventListener('click', e => { if (e.target === fbm) fbm.close(); });        // tapping the backdrop closes too
+go.onclick = () => {
+  const s = STEPS[st.step];
+  if (s.gate === 'check' && !s.ready()) { const [ok, msg] = s.check(); paintFooter(); fb.textContent = ''; return openFeedback(ok, msg); }
+  advance();
+};
+$('#mode').onclick = () => { theme = theme === 'A' ? 'B' : 'A'; renderStep(); };
+$('.x').onclick = () => { fb.className = 'fb'; fb.textContent = 'Progress saved. In the app, this returns you to the path.'; };
+renderStep();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Tool output (never committed)
+.playwright-mcp/
+.impeccable/
+.superpowers/
+
+# Dependencies and build output
+node_modules/
+.next/
+.next-gallery/
+out/
+src/content/generated/
+public/sqlite/
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Environment and deploy
+.env*
+!.env.example
+.vercel/
+
+# OS and editor
+.DS_Store
+*.log

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWEKrunch: the city (exploration 04)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #161618; color: #e8e8ea; font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; padding: 40px 32px 80px; }
+  .wrap { max-width: 1260px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 32px; }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  .top p { color: #a8a8ad; max-width: 840px; }
+  button { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; background: #2a2a2e; color: #fff; border: 1px solid #4a4a50; padding: 9px 14px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: #36363b; }
+  button:focus-visible { outline: 2px solid #9fb0ff; outline-offset: 2px; }
+  section { margin-bottom: 56px; }
+  h2 { font-size: 21px; margin-bottom: 4px; }
+  .lead { color: #b5b5ba; max-width: 900px; font-size: 15px; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+  .facts { color: #c9c9ce; font-size: 14px; list-style: none; }
+  .facts li { margin: 0 0 10px; padding-left: 14px; border-left: 2px solid #3a3a40; }
+  .facts b { color: #fff; }
+  .facts .mine { color: #8f8f96; font-size: 12px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .status { font: 12px 'IBM Plex Mono', monospace; color: #9a9aa0; margin-top: 10px; min-height: 18px; }
+
+  .canvas { border-radius: 12px; position: relative; overflow: hidden; }
+  .canvas svg.w { position: relative; z-index: 1; display: block; width: 100%; padding: 10px; }
+  .district svg.w { height: 560px; }
+  .map svg.w { height: 440px; }
+
+  .tA { color: #1b2a8f; background-color: #f4f1e8;
+    background-image: linear-gradient(#1b2a8f12 1px, transparent 1px), linear-gradient(90deg, #1b2a8f12 1px, transparent 1px),
+      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB { color: #efdcbf; background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .tB .sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .tB .skyline { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; width: 100%; z-index: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>SWEKrunch: building a city</h1>
+      <p>Your learning path is a city. Each course is a district, each lesson is a building, and reviews add floors.
+         <strong>Swek</strong> is the little builder bot who hops across the rooftops to wherever you're working.</p>
+    </div>
+    <button id="mode">Show dark mode</button>
+  </div>
+
+  <section>
+    <h2>1. A district (one course)</h2>
+    <p class="lead">Try it: finish lessons, pass reviews, and let time pass. Swek hops between rooftops on his own when you're idle.</p>
+    <div class="grid2">
+      <div>
+        <div class="canvas district" id="district"><svg class="w" role="img" aria-label="District view: lesson buildings along a street, with Swek the builder bot"></svg></div>
+        <div class="controls">
+          <button data-act="finish">Finish a lesson</button>
+          <button data-act="review">Pass a review</button>
+          <button data-act="time">Let a few days pass</button>
+          <button data-act="complete">Jump to course complete</button>
+          <button data-act="reset">Reset</button>
+        </div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </div>
+      <ul class="facts">
+        <li><b>Lesson = building lot.</b> Unlearned lots are surveyed but empty: a dashed footprint with corner stakes (light) or a scrap heap (dark).</li>
+        <li><b>Learning now</b> = the lot under construction, with Swek on site.</li>
+        <li><b>Finish the lesson:</b> the first floor goes up and Swek hops to the next lot.</li>
+        <li><b>Each passed review adds a floor</b>, up to 3. Floor 3 adds a rooftop: an antenna marker (light) or a rooftop tree (dark).</li>
+        <li><b>Due for review:</b> the top floor fades (light) or its windows go dark (dark). Nothing is ever demolished.</li>
+        <li><b>Course complete:</b> the district landmark rises in the middle, and leftover holograms or scrap become finished buildings and parks.</li>
+        <li class="mine">Roads, parks, and street lamps are decoration only. They don't track anything.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. The city (your learning path)</h2>
+    <p class="lead">Zoomed out: five districts joined by roads, in the path's suggested order. Future districts show surveyed lots (light) or scrap (dark).</p>
+    <div class="grid2">
+      <div class="canvas map" id="map"><svg class="w" role="img" aria-label="City map: five course districts connected by roads"></svg></div>
+      <ul class="facts">
+        <li><b>1 Data Structures:</b> the Warehouse District. Storage, lockers, shelves.</li>
+        <li><b>2 Core Patterns:</b> the Workshop Quarter. Repeatable tools and machines.</li>
+        <li><b>3 System Design:</b> the Grid. Power, water, and roads: the infrastructure.</li>
+        <li><b>4 Behavioral:</b> the Commons. Houses and a plaza, where people are.</li>
+        <li><b>5 Interview Readiness:</b> the Tower. The city's tallest landmark.</li>
+        <li class="mine">District themes are my proposal. Each one is an extra analogy for what the course is about. They'd start as name and color only, with unique building shapes later.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* city styles now live in voxel-engine.js */
+/* ================= district model ================= */
+const PATH = [[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[2,2],[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[4,3]];
+const UNITS = ['Arrays', 'Arrays', 'Arrays', 'Big-O', 'Big-O', 'Big-O', 'Hash Maps', 'Hash Maps', 'Hash Maps', 'Trees', 'Trees', 'Trees', 'Graphs', 'Graphs'];
+const LANDMARK = [3, 3];
+let S;
+const fresh = () => ({ cur: 6, lv: { 0: 3, 1: 2, 2: 2, 3: 1, 4: 2, 5: 1 }, fade: [3], done: false });
+
+function districtScene(k) {
+  const v = [], onPath = new Set(PATH.map(([x, y]) => x + ',' + y));
+  for (let x = 0; x < 6; x++) for (let y = 0; y < 6; y++) {
+    const key = x + ',' + y;
+    if (y === 5 || x === 5) { v.push({ x, y, z: 0, t: 'road', dir: x === 5 && y === 5 ? '' : y === 5 ? 'x' : 'y' }); continue; }
+    v.push({ x, y, z: 0, t: [[1, 1], [2, 1], [0, 3], [0, 1]].some(([a, b]) => a === x && b === y) ? 'park' : 'base' });
+  }
+  if (k === 'B') [[5, 1], [5, 3], [1, 5], [3, 5]].forEach(([x, y]) => v.push({ x, y, z: 1, t: 'slamp' }));
+  PATH.forEach(([x, y], i) => {
+    if (i === S.cur && !S.done) { v.push({ x, y, z: 1, t: 'build' }); return; }
+    if (i > S.cur && !S.done) {
+      if (k === 'A') { v.find(it => it.x === x && it.y === y && it.z === 0).t = 'lot'; return; }
+      v.push({ x, y, z: 1, t: 'locked' }); if (i % 3 === 0) v.push({ x, y, z: 2, t: 'rust' }); return;
+    }
+    const h = S.lv[i] || 1;
+    for (let z = 1; z <= h; z++) v.push({ x, y, z, t: z < h ? 'floor' : S.fade.includes(i) ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+  });
+  if (S.done) { for (let z = 1; z <= 4; z++) v.push({ x: LANDMARK[0], y: LANDMARK[1], z, t: z < 4 ? 'floor' : 'roofM' }); v.push({ x: LANDMARK[0] + .35, y: LANDMARK[1] - .35, z: 5, t: 'flag' }); }
+  return v;
+}
+const roofZ = i => (i < S.cur || S.done ? (S.lv[i] || 1) : 1) + 1;
+/* world position Swek stands at: on top of a lesson's building, or on the landmark roof */
+const spot = i => (i === 'landmark' ? [LANDMARK[0], LANDMARK[1], 5] : [PATH[i][0], PATH[i][1], roofZ(i)]);
+
+/* ================= Swek: slotted into the scene at his real depth, so buildings in front cover him ================= */
+const U = 30, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let swekAt = 6, swekW = null, busy = false, mode = 'A';
+const FOOT = P(.5, .5, 0, U)[1];
+function placeSwek(w, sq = 1) {
+  const svg = document.querySelector('#district svg.w'), g = svg.querySelector('.swek'); if (!g) return;
+  swekW = w;
+  placeActor(svg, g, w[0], w[1], w[2], U, ` translate(0,${f1(FOOT)}) scale(${f1(1 + (1 - sq) * .6)},${sq.toFixed(3)}) translate(0,${f1(-FOOT)})`);
+}
+function hop(to, dur = 480) {
+  return new Promise(res => {
+    const from = swekW; if (reduce || !from) { placeSwek(to); return res(); }
+    const H = .9 + Math.max(0, to[2] - from[2]) * .5, t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      const sq = t < .12 ? 1 - .14 * (t / .12) : t < .2 ? .86 + .14 * ((t - .12) / .08) : t > .9 ? 1 - .16 * ((t - .9) / .1) : 1;
+      placeSwek([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t + 4 * H * t * (1 - t)], sq);
+      if (t < 1) requestAnimationFrame(step);
+      else { const t1 = performance.now(); const land = n => { const k = Math.min(1, (n - t1) / 140); placeSwek(to, .84 + .16 * k); k < 1 ? requestAnimationFrame(land) : res(); }; requestAnimationFrame(land); }
+    };
+    requestAnimationFrame(step);
+  });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function drawDistrict() {
+  const el = document.getElementById('district'), svg = el.querySelector('svg.w'), th = TH[mode];
+  const allSpots = [...PATH.map((_, i) => i), 'landmark'];
+  render(svg, districtScene(mode), th, U, {
+    under: mode === 'A' ? LIGHT.under : u => '', pad: .3,
+    over: (u, track) => { allSpots.forEach(i => { const w = spot(i), p = P(w[0], w[1], w[2] + 1.6, u); track([[p[0] - u, p[1]], [p[0] + u, p[1]]]); }); return ''; },
+    tags: S.done ? [{ x: LANDMARK[0], y: LANDMARK[1], z: 6.6, text: 'Landmark · Data Structures' }]
+      : [{ x: PATH[S.cur][0], y: PATH[S.cur][1], z: 3.6, text: `Unit · ${UNITS[S.cur]}` }],
+  });
+  svg.insertAdjacentHTML('beforeend', `<g class="swek">${robot({ x: 0, y: 0, z: 0 }, U, th.robot, () => {})}</g>`);
+  placeSwek(swekW || spot(swekAt));
+}
+function drawMap() {
+  const el = document.getElementById('map'), svg = el.querySelector('svg.w'), th = TH[mode];
+  const PLOTS = [
+    { o: [0, 4], name: '1 Data Structures · 6/14', active: true }, { o: [3, 0], name: '2 Core Patterns' },
+    { o: [7, 1], name: '3 System Design' }, { o: [9, -3], name: '4 Behavioral' }, { o: [13, -2], name: '5 Interview Ready', tall: true },
+  ];
+  const v = [], H1 = [3, 2, 2, 2, 0, 1, 1, 0, 0];
+  PLOTS.forEach((pl, n) => {
+    const [ox, oy] = pl.o, r = rng(n, 4, 2);
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) {
+      const i = x * 3 + y; v.push({ x: ox + x, y: oy + y, z: 0, t: 'base' });
+      if (pl.active) {
+        if (i === 4) { v.push({ x: ox + x, y: oy + y, z: 1, t: 'build' }); continue; }
+        const h = H1[i]; if (!h) { if (mode === 'A') v[v.length - 1].t = 'lot'; else v.push({ x: ox + x, y: oy + y, z: 1, t: 'locked' }); continue; }
+        for (let z = 1; z <= h; z++) v.push({ x: ox + x, y: oy + y, z, t: z < h ? 'floor' : h === 3 ? 'roofM' : 'roof' });
+      } else {
+        if (mode === 'A') { v[v.length - 1].t = 'lot'; continue; }
+        const h = pl.tall && i === 4 ? 3 : 1 + Math.floor(r() * 2);
+        for (let z = 1; z <= h; z++) v.push({ x: ox + x, y: oy + y, z, t: (z + i) % 2 ? 'rust' : 'locked' });
+      }
+    }
+  });
+  v.push({ x: PLOTS[0].o[0] + 1, y: PLOTS[0].o[1] + 1, z: 2, t: 'robot' });
+  const road = u => {
+    const d = PLOTS.map(pl => P(pl.o[0] + 1.5, pl.o[1] + 1.5, 0, u)).map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    return mode === 'A'
+      ? `<polyline points="${d}" fill="none" stroke="#1b2a8f" stroke-width="${f1(u * .62)}" stroke-linejoin="round" opacity=".75"/><polyline points="${d}" fill="none" stroke="#f4f1e8" stroke-width="${f1(u * .5)}" stroke-linejoin="round"/><polyline points="${d}" fill="none" stroke="#1b2a8f" stroke-width="1.1" stroke-dasharray="6 5" opacity=".6"/>`
+      : `<polyline points="${d}" fill="none" stroke="#2b2321" stroke-width="${f1(u * .55)}" stroke-linejoin="round"/><polyline points="${d}" fill="none" stroke="#f2b23e" stroke-width="1.4" stroke-dasharray="6 6" opacity=".75"/>`;
+  };
+  render(svg, v, th, 24, { under: road, pad: .4, tags: PLOTS.map(pl => ({ x: pl.o[0] + 1, y: pl.o[1] + 1, z: pl.active ? 3.6 : pl.tall ? 5.2 : 3.6, text: pl.name })) });
+}
+function drawAll() {
+  document.querySelectorAll('.canvas').forEach((el, n) => {
+    el.classList.remove('tA', 'tB'); el.classList.add('t' + mode);
+    el.querySelectorAll('.sky, .skyline').forEach(x => x.remove());
+    if (mode === 'B') el.insertAdjacentHTML('afterbegin', sky(n + 7, n === 0) + skyline(n + 2));
+  });
+  swekW = null; drawDistrict(); drawMap();
+  document.getElementById('mode').textContent = mode === 'A' ? 'Show dark mode' : 'Show light mode';
+}
+const status = t => (document.getElementById('status').textContent = t);
+
+/* ================= actions ================= */
+const ACT = {
+  async finish() {
+    if (S.done) return status('Course already complete.');
+    const i = S.cur; S.lv[i] = 1; S.cur++;
+    if (S.cur >= PATH.length) { S.done = true; drawDistrict(); await hop(spot('landmark')); swekAt = 'landmark'; return status('Course complete. The landmark is up.'); }
+    drawDistrict(); await hop(spot(S.cur)); swekAt = S.cur;
+    status(`Lesson ${i + 1} built. Swek moves to lesson ${S.cur + 1}.`);
+  },
+  async review() {
+    const built = PATH.map((_, i) => i).filter(i => i < S.cur || S.done);
+    const pick = S.fade.find(i => built.includes(i)) ?? built.find(i => (S.lv[i] || 1) < 3);
+    if (pick === undefined) return status('Everything here is mastered.');
+    await hop(spot(pick)); await wait(180);
+    S.fade = S.fade.filter(i => i !== pick); S.lv[pick] = Math.min(3, (S.lv[pick] || 1) + 1);
+    drawDistrict(); placeSwek(spot(pick)); await wait(380);
+    await hop(spot(swekAt));
+    status(`Reviewed lesson ${pick + 1}: now ${S.lv[pick] === 3 ? 'mastered' : 'level ' + S.lv[pick]}.`);
+  },
+  async time() {
+    const built = PATH.map((_, i) => i).filter(i => (i < S.cur || S.done) && !S.fade.includes(i));
+    const due = built.sort((a, b) => (S.lv[a] || 1) - (S.lv[b] || 1)).slice(0, 2);
+    S.fade.push(...due); drawDistrict();
+    status(due.length ? `Lessons ${due.map(i => i + 1).join(' and ')} are due for review.` : 'Nothing new is due.');
+  },
+  async complete() {
+    PATH.forEach((_, i) => { S.lv[i] = S.lv[i] || 1 + (i % 3 === 0 ? 2 : i % 2); });
+    S.cur = PATH.length; S.done = true; S.fade = []; drawDistrict(); await hop(spot('landmark')); swekAt = 'landmark';
+    status('Course complete. The landmark is up.');
+  },
+  async reset() { S = fresh(); swekAt = 6; swekW = null; drawDistrict(); status(''); },
+};
+document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+  if (busy) return; busy = true; try { await ACT[b.dataset.act](); } finally { busy = false; }
+});
+document.getElementById('mode').onclick = () => { mode = mode === 'A' ? 'B' : 'A'; drawAll(); };
+
+/* idle: Swek hops to a nearby finished rooftop and back */
+setInterval(async () => {
+  if (busy || reduce || document.hidden) return;
+  const home = swekAt === 'landmark' ? PATH.length : swekAt;
+  const near = PATH.map((_, i) => i).filter(i => i < home && i >= home - 3 && (i < S.cur || S.done));
+  if (!near.length) return;
+  busy = true;
+  try { await hop(spot(near[Math.floor(Math.random() * near.length)])); await wait(650); await hop(spot(swekAt)); }
+  finally { busy = false; }
+}, 3200);
+
+S = fresh(); drawAll();
+</script>
+</body>
+</html>

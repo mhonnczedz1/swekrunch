@@ -1,0 +1,71 @@
+# SWEKrunch
+
+An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-with-mhonn.dev on Vercel Hobby, with code on GitHub. Start with `docs/overview.md` for what it is, why, the feature list, and the build order.
+
+**Project type: external. Use public domains only** (registry.npmjs.org, pypi.org, github.com, and so on). Never use Apple internal domains.
+
+## Planning and approval
+
+- Before changing the codebase, draft a plan, show it to the user, and ask to proceed.
+- Docs follow `docs/<overarching-feature>/<specific-feature>/<specific-feature>.md`. Each of those files holds the spec, the plan, and the tracker in one document. `docs/overview.md` holds the overall design and plan.
+- Progress lives in three levels, kept in step:
+  - `PROGRESS.md` at the project root: milestones, when each orchestrator starts, and what each is waiting on. The main session updates it when it merges a branch.
+  - `docs/<overarching-feature>/PROGRESS.md`: that feature's build order (which specific features and tasks come first) and its hand-offs to other features. The orchestrator follows it top to bottom and updates it.
+  - The tracker in each specific feature's doc: its tasks.
+- While working a plan, tick items in its tracker as they finish. Commit the trackers together with the related changes, and only at the end of a major phase.
+
+## Design approval
+
+- Every new screen, or any visible change to an approved screen, is first mocked as standalone HTML in `docs/design/explorations/` (phone and desktop, light and dark), and the user approves it before it is built.
+- Approved references: `02-light-dark.html` (both styles), `05-layouts.html` layout B (path structure), `06-lesson.html` (lesson), `07-path.html` (path home). `voxel-engine.js` is the reference engine. The other files there are history.
+- Visual rules: light mode is Blueprint to Build, dark mode is Scrap Garden at night. Fonts are Bricolage Grotesque, IBM Plex Sans, and IBM Plex Mono. Text inside figures is at least 11px on a phone. Every lesson step pairs words with a visual, never words alone or a diagram alone. No time or step-count meta lines.
+- Swek is an original cube builder bot. It must never resemble Wall-E or any other existing character. Don't recreate any existing product's look, characters, or art.
+
+## Motion
+
+- The motion rules and tokens live in `docs/foundation/design-system/design-system.md`. Components use the shared tokens, never their own timings.
+- Key motion moments (the finish screen, a review adding a floor, the feedback sheet) are prototyped in the HTML mockups and approved by the user before they're built.
+- While building, use `animate` for single elements, `choreograph` for several things moving together, `gestures` for drag, swipe, and sheets, and `mobile-native` or `apple-design` for native feel. Use `animation-performance` when anything stutters.
+- Before opening a PR, run `find-animation-opportunities` on the feature and settle what it finds. If motion feels heavy, use `remove-animations`.
+- The reviewer on `main` also checks motion (with `improve-animations` or the motion reviewer agent), frame rate on a phone-sized viewport, and reduced motion.
+- Only transforms and opacity are animated. Text being read and controls used repeatedly stay still. Reduced motion swaps movement for fades.
+
+## Testing
+
+- Test functionality and layout with Playwright: the `@playwright/test` suites in the repo, plus Playwright MCP for hands-on checks.
+- Run and test locally before every push and deploy: lint, typecheck, unit tests, content checks, code-example tests, a production build, and Playwright against that build.
+- Every UI change is checked at phone and desktop sizes, in light and dark mode, offline, and with reduced motion.
+- Start local servers with the Bash tool's `run_in_background`. Local ports work here; only the brainstorming visual-companion script fails to bind.
+- Screenshots and other test output go to `/tmp/swk-shots` or other ignored paths, never into the repo.
+
+## Models
+
+- **Writing plans:** Opus 5.5 (`claude-opus-5-5`) at high effort. This covers the writing-plans skill and any agent that writes or revises a plan.
+- **Executing plans:** Sonnet 5.5 (`claude-sonnet-5-5`) at high effort. This covers orchestrator sessions and every implementer and reviewer subagent they start.
+- Set the model and effort explicitly on every agent you start (the Agent tool's `model` and `effort` fields), and start orchestrator sessions with the matching model and effort.
+
+## Development workflow
+
+- Develop with subagents only. Each feature orchestrator runs as its own Claude Code session in its worktree (subagents can't start subagents), and delegates to subagents from there.
+- An orchestrator works on one overarching feature only (`foundation`, `content`, `lessons`, `path-home`, `accounts-and-sync`, `mock-interviews`).
+- Each orchestrator has its own git worktree and branch. No orchestrator works on `main`.
+- Orchestrators open a PR when their feature (or a phase of it) is done, after the full local test run passes. Until the MVP there is no GitHub remote: "opening a PR" means handing the finished branch to the main session, which reviews it locally and merges with `git merge --no-ff`.
+- The orchestrator on `main` has one job: review PRs and merge them. It tests the edge cases the contributing orchestrator may have missed and tries hard to break the PR. It approves and merges only if nothing breaks.
+
+## Licenses
+
+Code is MIT. Everything under `content/` is CC BY 4.0.
+
+## Commits
+
+- Commit only what needs to persist. Never commit logs, screenshots, test reports, debug dumps, tool output, build output, or caches. Check what is staged before every commit.
+- Gitignored from the start: `.playwright-mcp/`, `.impeccable/`, `.superpowers/`, `.next/`, `node_modules/`, `test-results/`, `playwright-report/`, `.vercel/`, `.env*` (except `.env.example`).
+
+## Product guardrails
+
+- Signing in is optional and never a gate. No email is collected.
+- No AI helper in v1. Answers come from in-lesson common questions and the FAQ.
+- Gamification is a streak counter only: no points, rewards, leagues, or notifications.
+- No analytics or third-party scripts.
+- All lesson, example, and mock content is written originally. Frameworks and ideas can be shared, but text, problems, and diagrams from other sites or books (Hello Interview, LeetCode, course books) are never copied. Each lesson lists the public sources it was checked against.
+- Puzzles are language-agnostic pseudo-code. Real-language examples (Python, JavaScript, Go) are tested automatically.
