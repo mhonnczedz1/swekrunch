@@ -173,9 +173,9 @@ These are the interfaces several features depend on. They are owned by Foundatio
 
 Features are built by six orchestrators, one per overarching feature (see Development workflow). They aren't independent, so they start in waves; `PROGRESS.md` at the project root says when each one starts and what it waits on. The order below respects their dependencies.
 
-1. **Phase 0, local setup:** start git locally, and commit `CLAUDE.md`, `docs/`, `.gitignore`, the licenses, and the approved mockups. The GitHub repo, Vercel project, and domain wait until the MVP (the user's decision). Until then, branches are reviewed and merged locally by the main session.
+1. **Phase 0, local setup:** start git locally, and commit `CLAUDE.md`, `docs/`, `.gitignore`, the licenses, and the approved mockups. The Vercel project and domain wait until the MVP (the user's decision). The GitHub repo came early, during stage 2, and from then on branches arrive as PRs that the main session reviews and merges.
 2. **Foundation first.** It covers the app shell, offline support, the local store and event log, the design system, the voxel engine, and CI. Content starts at the same time on the schema and the Hash Maps unit.
-3. **Milestone 1, the MVP, one unit playable offline:** the Hash Maps unit, end to end, on the path home, with the lesson player, puzzles, the finish screen, and the cheat sheet. Lessons and Path home work in parallel. At the MVP, the user creates the GitHub repo and the Vercel project, the domain goes live, and CI starts running on PRs.
+3. **Milestone 1, the MVP, one unit playable offline:** the Hash Maps unit, end to end, on the path home, with the lesson player, puzzles, the finish screen, and the cheat sheet. Lessons and Path home work in parallel. At the MVP, the user creates the Vercel project and the domain goes live.
 4. **Milestone 2, Data Structures complete:** review sessions, mastery floors, diagnostics, the daily quiz, Test yourself, the streak, progress stats, the FAQ page, and all seven Data Structures units.
 5. **Milestone 3, accounts and sync.**
 6. **Milestone 4, patterns and systems:** Core Patterns, System Design Fundamentals, Distributed Systems, and System Design Interviews, plus system design mocks, the design board, and incident drills.

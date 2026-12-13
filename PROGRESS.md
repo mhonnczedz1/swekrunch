@@ -62,7 +62,8 @@ Branches that touch shared files (`package.json`, `app/layout.tsx`, `src/ui/inde
 ## Milestones
 
 - [x] **Phase 0:** local git, the first commit, and the six worktrees (main session)
-- [ ] **Milestone 1, the MVP:** the Hash Maps unit playable offline on the path home. Then the user creates the GitHub repo and the Vercel project, the domain goes live, and CI starts.
+- [x] **GitHub remote:** `github.com/mhonnczedz1/swekrunch` (public), set up early by the user. From stage 2 on, hand-offs are real PRs.
+- [ ] **Milestone 1, the MVP:** the Hash Maps unit playable offline on the path home. Then the user creates the Vercel project and the domain goes live. CI (app-shell Task 2) starts here, unless it is moved earlier.
 - [ ] **Milestone 2:** Data Structures complete, with review, diagnostics, the daily quiz, Test yourself, the streak, progress stats, and the FAQ
 - [ ] **Milestone 3:** accounts and sync
 - [ ] **Milestone 4:** Core Patterns, System Design Fundamentals, Distributed Systems, and System Design Interviews, with system design mocks, the design board, and incident drills

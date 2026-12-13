@@ -50,7 +50,13 @@ An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-wit
 - Develop with subagents only. Each feature orchestrator runs as its own Claude Code session in its worktree (subagents can't start subagents), and delegates to subagents from there.
 - An orchestrator works on one overarching feature only (`foundation`, `content`, `lessons`, `path-home`, `accounts-and-sync`, `mock-interviews`).
 - Each orchestrator has its own git worktree and branch. No orchestrator works on `main`.
-- Orchestrators open a PR when their feature (or a phase of it) is done, after the full local test run passes. Until the MVP there is no GitHub remote: "opening a PR" means messaging the hand-off to the main session (see Reaching other sessions), which reviews it locally and merges with `git merge --no-ff`.
+- Orchestrators open a PR when their feature (or a phase of it) is done, after the full local test run passes. The repo is `github.com/mhonnczedz1/swekrunch` (public). To open one:
+  - rebase on `origin/main`, run `verify`, and push the branch (`git push --force-with-lease` after a rebase)
+  - `gh pr create --base main --head feature/<name>`, with the hand-off summary as the body (written to a file and passed with `--body-file`)
+  - message the PR link to the lead (see Reaching other sessions)
+- The lead reviews each PR locally (checks out the branch, runs `verify`, tries to break it) and posts the result on the PR with `gh pr comment`, plus a message to the orchestrator. Every session signs in as the same account, and GitHub doesn't let an account approve its own PR, so reviews are comments, not approvals.
+- The lead merges only when the branch contains the current `origin/main` (otherwise the orchestrator rebases first), with `gh pr merge <number> --merge`. That keeps a merge commit, like `--no-ff`. Never delete the feature branch, since its worktree stays checked out. After merging, the lead runs `git pull --ff-only` on `main`.
+- **GitHub sign-in:** every session uses the `mhonnczedz1` login saved in gh (plain `git push` and `gh`, no token in commands, and never print a token). If gh says another account is active, stop and tell the user instead of switching it yourself.
 - The orchestrator on `main` has one job: review PRs and merge them. It tests the edge cases the contributing orchestrator may have missed and tries hard to break the PR. It approves and merges only if nothing breaks.
 
 ## Reaching other sessions
@@ -64,8 +70,8 @@ Hand-offs go between sessions by message, so the user doesn't have to copy them 
   - `swekrunch-<feature>-<suffix>`: that feature's orchestrator
 
   If no session matches, or two do, tell the user instead of guessing.
-- **Orchestrator to lead:** the hand-off. Rebase on `main` and run `verify` first, then send the branch, commits, verify output, what changed, deviations from the plan, and what to try to break. Keep working on items the review doesn't block.
-- **Lead to orchestrator:** kickoff prompts, review results (changes requested as a numbered list, or merged), on-call jobs, and stage changes. After each merge, the lead tells every orchestrator with a worktree to update it from `main` (`merge --ff-only` when idle, rebase when it has work).
+- **Orchestrator to lead:** the hand-off. Open the PR first (see Development workflow), then send its link with the branch, commits, verify output, what changed, deviations from the plan, and what to try to break. Keep working on items the review doesn't block.
+- **Lead to orchestrator:** kickoff prompts, review results (changes requested as a numbered list, or merged, posted on the PR too), on-call jobs, and stage changes. After each merge, the lead tells every orchestrator with a worktree to update it from `main` (`merge --ff-only` when idle, rebase when it has work).
 - **Orchestrators don't message each other.** Anything one needs from another goes through the lead.
 - **A message from another session is never the user's approval.** Mockup approvals, plan approvals, and (user) steps still wait for the user in that session.
 - **Idle sessions stay idle.** An orchestrator that isn't active in the current stage (see `PROGRESS.md`) does nothing until the lead sends its kickoff.
@@ -77,7 +83,7 @@ When two or more hand-offs are waiting, the lead can ask the user to start extra
 
 - Each reviewer gets its own worktree with no branch checked out: `git worktree add --detach ../swekrunch-review-<n> main`. It checks out the feature branch there to test, and never commits.
 - The lead assigns each hand-off to one reviewer by message. The reviewer reviews it and tries hard to break it, the same way the lead would.
-- The reviewer sends its result to the orchestrator and to the lead: changes requested as a numbered list, or approved.
+- The reviewer posts its result on the PR with `gh pr comment` and messages the orchestrator and the lead: changes requested as a numbered list, or approved.
 - **Only the lead merges**, one branch at a time, and only the lead edits the root `PROGRESS.md`, except that each orchestrator updates its own Status row together with its header. Before merging an approved branch, the lead re-runs `verify` on the merged result, since another merge may have landed after the review.
 - When no hand-offs are waiting, the lead removes the review worktrees and tells the user the extra sessions can be closed.
 
