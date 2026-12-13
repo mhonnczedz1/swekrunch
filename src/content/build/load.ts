@@ -5,6 +5,8 @@ import { basename, join, posix, resolve } from 'node:path';
 import type { z } from 'zod';
 import { CourseSchema, FaqSchema, LessonSchema, MockSchema, PathSchema, UnitSchema } from '../schema/index.ts';
 import type { Id, Lesson } from '../schema/index.ts';
+import { RetiredSchema } from '../schema/meta.ts';
+import type { Retired } from '../schema/meta.ts';
 import type { BuiltLesson, ContentBundle, ExampleCode, FigureRefSite, LessonQuestion } from '../types.ts';
 import {
   checkDiagnostics,
@@ -24,12 +26,18 @@ import {
   lessonQuestions,
 } from './cross-checks.ts';
 import type { LessonNode, Loaded, Tree, UnitNode } from './cross-checks.ts';
+import { collectIds, diffIds, ledgerRemovals, readLedger } from './ids.ts';
 import type { ContentIssue } from './issues.ts';
 import { parseWith, readYaml } from './yaml.ts';
+import type { YamlDoc } from './yaml.ts';
 
 export type LoadOptions = {
-  /** Task 6 fills these in (the released-ID checks). */
+  /** Makes "new IDs not in the ledger yet" an error instead of a warning. */
   strict?: boolean;
+  /**
+   * The text of `released-ids.txt` on the previous release, for the "lines are never removed" check.
+   * `null` or missing skips that check. The CLI finds it in git; this function never does.
+   */
   previousLedger?: string | null;
 };
 
@@ -57,7 +65,6 @@ function inListOrder<T>(items: readonly T[], nameOf: (item: T) => string, listed
 }
 
 export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
-  void opts;
   const rootName = basename(resolve(root));
   const sink: ContentIssue[] = [];
   const relative = (...parts: string[]) => posix.join(rootName, ...parts);
@@ -147,9 +154,83 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
   checkTestYourself(tree, sink);
   checkGiveaways(tree, sink);
 
+  const bundle = sink.some((issue) => issue.severity === 'error') ? null : buildBundle(tree, figureRefs, exampleCode);
+  checkLedger(root, rootName, bundle, opts, sink);
   const issues = sink.sort(byFile);
   if (issues.some((issue) => issue.severity === 'error')) return { bundle: null, issues };
-  return { bundle: buildBundle(tree, figureRefs, exampleCode), issues };
+  return { bundle, issues };
+}
+
+/**
+ * The released-ID checks. A missing `released-ids.txt` means nothing has shipped: no ID can be gone,
+ * and the "new IDs aren't listed" check has nothing to compare with, so it stays quiet (even with
+ * `strict`) until `content:lock` writes the first ledger. A missing `retired.yaml` means none retired.
+ * Gone, reused, and unreleased need the IDs of a tree that loaded, so they run only when it has no
+ * other errors. The deleted-line check and the file's own format errors run regardless.
+ */
+function checkLedger(
+  root: string,
+  rootName: string,
+  bundle: ContentBundle | null,
+  opts: LoadOptions,
+  sink: ContentIssue[],
+): void {
+  const error = (file: string, line: number, column: number, message: string): void => {
+    sink.push({ severity: 'error', file, line, column, message });
+  };
+  const ledgerFile = posix.join(rootName, 'released-ids.txt');
+  const retiredFile = posix.join(rootName, 'retired.yaml');
+  const ledgerPath = join(root, 'released-ids.txt');
+  const ledgerText = existsSync(ledgerPath) ? readFileSync(ledgerPath, 'utf8') : null;
+  const { entries, problems } = readLedger(ledgerText ?? '');
+
+  for (const { line, message } of problems) error(ledgerFile, line, 1, `This line isn't a valid ID. ${message}`);
+  if (typeof opts.previousLedger === 'string') {
+    for (const key of ledgerRemovals(opts.previousLedger, ledgerText ?? '')) {
+      error(
+        ledgerFile,
+        1,
+        1,
+        `"${key}" was deleted from content/released-ids.txt. Lines are never removed. Retire the ID instead.`,
+      );
+    }
+  }
+
+  const retired = loadRetired(join(root, 'retired.yaml'), retiredFile, sink);
+  if (bundle === null || retired === null || problems.length > 0 || ledgerText === null) return;
+
+  const current = collectIds(bundle);
+  const { gone, reused, unreleased } = diffIds({ current, released: entries.map((e) => e.key), retired: retired.value });
+  for (const key of gone) {
+    const line = entries.find((entry) => entry.key === key)?.line ?? 1;
+    error(ledgerFile, line, 1, `"${key}" shipped and is gone. Restore it, or list it in content/retired.yaml.`);
+  }
+  for (const key of reused) {
+    const index = retired.value.retired.findIndex((entry) => entry.id === key);
+    const spot = retired.doc.locate(['retired', index, 'id']);
+    error(retiredFile, spot.line, spot.column, `"${key}" is retired. IDs are never reused, so pick a new one.`);
+  }
+  if (unreleased.length > 0) {
+    const count = unreleased.length === 1 ? '1 new ID isn\'t' : `${unreleased.length} new IDs aren't`;
+    sink.push({
+      severity: opts.strict === true ? 'error' : 'warning',
+      file: ledgerFile,
+      line: 1,
+      column: 1,
+      message: `${count} in content/released-ids.txt yet. Run npm run content:lock.`,
+    });
+  }
+}
+
+/** `retired.yaml` read and checked. Missing or empty means nothing is retired. `null` when it has errors. */
+function loadRetired(abs: string, file: string, sink: ContentIssue[]): { value: Retired; doc: YamlDoc } | null {
+  if (!existsSync(abs)) return { value: { retired: [] }, doc: readYaml(file, '') };
+  const text = readFileSync(abs, 'utf8');
+  const doc = readYaml(file, text);
+  if (text.trim() === '' && doc.issues.length === 0) return { value: { retired: [] }, doc };
+  const { value, issues } = parseWith(RetiredSchema, doc);
+  sink.push(...issues);
+  return value === null || issues.some((issue) => issue.severity === 'error') ? null : { value, doc };
 }
 
 /** The value of a loaded file, as a list of zero or one (so a missing file simply drops out). */
