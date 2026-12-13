@@ -143,7 +143,7 @@ This task is the reviewer session's, not an orchestrator's. Steps marked **(user
 **At the MVP:**
 - [ ] **Step 5 (user):** in Vercel, import the repo as a new project (framework Next.js), and add the domain `swekrunch.build-with-mhonn.dev`. At the DNS host for `build-with-mhonn.dev`, add the CNAME record `swekrunch` that Vercel shows.
 - [ ] **Step 6 (user):** add Turso from the Vercel marketplace and connect it to the project. This can wait until Milestone 3.
-- [ ] **Step 7:** in GitHub branch protection for `main`, require the CI check and a PR. This happens when Task 2 (CI) lands.
+- [x] **Step 7:** in GitHub branch protection for `main`, require the CI check and a PR. Done in stage 2 (the user's decision): every change to `main` needs a PR, a passing `verify` check, and a branch up to date with `main`, with no admin bypass and no direct or force pushes.
 
 ### Task 1: Scaffold and `verify`
 
@@ -257,6 +257,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
   - Offline, `/review?from=path` and `/faq/` load from cache.
   - A request to `/api/anything` while offline fails normally and isn't served from cache.
   - Going offline right after first paint, before `PRECACHE_DONE`: the open page stays usable and logs no uncaught error. Going back online and reloading completes precaching, and then offline navigation works without another reload.
+  - **The local store opens offline** (moved here from `foundation/local-store`, since it needs the service worker): load `/`, wait for `PRECACHE_DONE`, go offline, and reload. `window.__swkStore.getStatus()` reaches `state: 'ready'`, and an `append` resolves. This fails unless the precache includes the store's worker chunk and `sqlite3.wasm`.
 
   Chromium projects only: WebKit in Playwright doesn't run service workers reliably, so iOS offline is checked by hand on a device.
 - [ ] **Step 2:** `npm run build && npx playwright test offline --project=desktop --project=phone`. Expected: FAIL.
@@ -343,7 +344,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 
 ## Tracker
 
-- [ ] Task 0: local git and worktrees (done); GitHub repo (done); Vercel, DNS (at the MVP); branch protection (with Task 2)
+- [ ] Task 0: local git and worktrees (done); GitHub repo (done); branch protection (done); Vercel, DNS (at the MVP)
 - [x] Task 1: Scaffold and `verify`
 - [ ] Task 2: CI (done, first run green on PR #2); Vercel previews (at the MVP)
 - [x] Task 3: Theme with no flash
