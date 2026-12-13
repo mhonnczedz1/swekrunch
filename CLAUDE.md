@@ -45,7 +45,7 @@ An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-wit
 - **Writing plans:** Opus 5.5 (`claude-opus-5-5`) at high effort. This covers the writing-plans skill and any agent that writes or revises a plan.
 - **Executing plans:** Sonnet 5.5 (`claude-sonnet-5-5`) at medium effort. This covers orchestrator sessions and every implementer and reviewer subagent they start.
 - **One reviewer per task.** Each task gets one reviewer subagent that checks both spec compliance and code quality, not separate reviewers for each. This overrides the two-reviewer default in `superpowers:subagent-driven-development`. The lead's PR review is the second check.
-- **The lead main session:** Sonnet 5.5 at medium effort. For a deep review of a risky PR (the local store, sync, the accounts security pass), the lead may start one reviewer subagent on Opus 5.5 at high effort.
+- **The lead main session:** Sonnet 5.5 at medium effort. For a deep review of a risky PR (the local store, sync, the accounts security pass), the lead may start one reviewer subagent, also on Sonnet 5.5 (`claude-sonnet-5-5`) at medium effort. Every reviewer, at every level, uses that model and effort.
 - **Review depth matches risk.** For docs-only or small PRs, the lead reads the diff and checks that CI passed, with no extra subagent. Break tests, fuzzing, and reviewer subagents are for risky or large PRs.
 - Set the model and effort explicitly on every agent you start (the Agent tool's `model` and `effort` fields), and start orchestrator sessions with the matching model and effort.
 - These settings are chosen to keep token use down. Raise them only when the user asks.
