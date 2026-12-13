@@ -10,7 +10,7 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 
 ## Who can be active
 
-Each orchestrator runs as its own Claude Code session in its own worktree (Sonnet 5.5, high effort). The main session on `main` is always on: it reviews, tries to break, and merges. **Active** means a session may run. **Idle** means its worktree waits untouched.
+Each orchestrator runs as its own Claude Code session in its own worktree (Sonnet 5.5, medium effort), and an idle one has no open session. The main session on `main` is always on: it reviews, tries to break, and merges. **Active** means a session may run. **Idle** means its worktree waits untouched.
 
 | Stage | Moves on when | Foundation | Content | Lessons | Path home | Accounts and sync | Mock interviews | Active |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
