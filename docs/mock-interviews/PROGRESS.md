@@ -1,5 +1,11 @@
 # Mock interviews progress
 
+<!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
+- **Status:** spec only
+- **Active:** no
+- **Next:** write its detailed plans
+- **Waiting on:** Lessons: the hint control, puzzles, and quiz runner
+
 Build order for the Mock interviews orchestrator (Wave 4, once Lessons has merged the hint control, puzzles, and quiz runner). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 
 ## Build order

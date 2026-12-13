@@ -2,7 +2,7 @@
 
 The top-level tracker: milestones, which orchestrators can be active at each stage, and what each one is waiting on. Each overarching feature keeps its own build order in `docs/<feature>/PROGRESS.md`, and each specific feature tracks its tasks in its own doc. The design is in `docs/overview.md`.
 
-**Who updates what:** an orchestrator ticks its specific docs and its feature `PROGRESS.md` as it works. The main session updates this file when it merges a branch, including the "Now" line.
+**Who updates what:** an orchestrator ticks its specific docs and updates its feature `PROGRESS.md` (including its header) as it works, and copies its header into the Status table below in the same commit. The main session checks both on every merge and updates the "Now" line and the stage.
 
 ## Now
 
@@ -30,10 +30,7 @@ Each orchestrator runs as its own Claude Code session in its own worktree (Sonne
 
 ### Wave 2 hand-offs (stage 2 to stage 3)
 
-- [ ] local-store Tasks 1 to 7 on `main`
-- [ ] design-system Tasks 3 to 10 on `main`
-- [ ] voxel-engine Tasks 1 to 8 on `main`
-- [ ] content-format Task 10 on `main` (the content API and the real catalog)
+Tracked as checkboxes in the Hand-offs sections of `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`, not here. Stage 3 starts when every item listed as "needed by Lessons" or "needed by Path home" is ticked there.
 
 ## Worktrees
 
@@ -75,11 +72,13 @@ Branches that touch shared files (`package.json`, `app/layout.tsx`, `src/ui/inde
 
 ## Status
 
-| Overarching feature | Status | Waiting on | Next |
-| --- | --- | --- | --- |
-| Foundation | ready to start | nothing | app-shell Task 1 |
-| Content | planned | app-shell Task 1 on `main` | content-format Task 1 |
-| Lessons | spec only | the Wave 2 hand-offs | write its detailed plans |
-| Path home | spec only | the Wave 2 hand-offs | write its detailed plans |
-| Accounts and sync | spec only | the MVP | write its detailed plans |
-| Mock interviews | spec only | Lessons' hint control, puzzles, and quiz runner | write its detailed plans |
+Each row is copied from the header of that feature's `PROGRESS.md`, which is the source of truth. Whoever changes a feature's header updates its row here in the same commit, and `npm run progress:check` (part of `verify`) fails if they differ.
+
+| Overarching feature | Status | Active | Next | Waiting on |
+| --- | --- | --- | --- | --- |
+| [Foundation](docs/foundation/PROGRESS.md) | ready to start | yes (stage 1) | app-shell Task 1 | nothing |
+| [Content](docs/content/PROGRESS.md) | planned | no | content-format Task 1 | app-shell Task 1 on `main` (Foundation) |
+| [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
+| [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
+| [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
+| [Mock interviews](docs/mock-interviews/PROGRESS.md) | spec only | no | write its detailed plans | Lessons: the hint control, puzzles, and quiz runner |

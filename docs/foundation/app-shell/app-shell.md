@@ -104,6 +104,7 @@ package.json, package-lock.json, .nvmrc, tsconfig.json, next.config.ts
 eslint.config.mjs, vitest.config.ts, playwright.config.ts
 .gitignore, LICENSE (MIT), content/LICENSE (CC BY 4.0), README.md
 scripts/verify.mjs                 runs every check in order, stops at the first failure
+scripts/check-progress.mjs         checks the root PROGRESS.md Status table against each feature's header
 .github/workflows/ci.yml
 app/layout.tsx                     <html>, theme boot script, AppFrame
 app/manifest.ts                    web app manifest
@@ -149,6 +150,7 @@ This task is the reviewer session's, not an orchestrator's. Steps marked **(user
 **Interfaces:**
 - Produces: npm scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`, `verify`. `content:check`, `examples:test`, and `test:gallery` are listed from the start and print "skipped" until content-format, code-examples, and design-system add those scripts.
 - Produces: `scripts/verify.mjs` reads an ordered `STEPS` array of `[label, command]` and skips steps whose npm script doesn't exist yet.
+- Produces: `scripts/check-progress.mjs`, run as `npm run progress:check`. It exports `readHeader(markdown: string): { status: string; active: string; next: string; waitingOn: string }` (from the four `- **Field:** value` lines after the `progress-header` comment) and `checkProgress(root: string): string[]` (one message per mismatch, `[]` when everything agrees). It compares each `docs/<feature>/PROGRESS.md` header with that feature's row in the root `PROGRESS.md` Status table (the row whose link points at the file), and reports a missing header, a missing row, or a field that differs: `docs/content/PROGRESS.md: Next is "content-format Task 2" but the root Status table says "content-format Task 1".` It exits 1 when there are messages.
 
 - [ ] **Step 1: Write the failing test** `src/smoke.test.ts`:
 
@@ -157,12 +159,17 @@ import { test, expect } from 'vitest';
 import { STEPS } from '../scripts/verify.mjs';
 test('verify runs checks in the agreed order', () => {
   expect(STEPS.map(([label]) => label)).toEqual(
-    ['lint', 'typecheck', 'test', 'content:check', 'examples:test', 'build', 'test:e2e', 'test:gallery']);
+    ['progress:check', 'lint', 'typecheck', 'test', 'content:check', 'examples:test', 'build', 'test:e2e', 'test:gallery']);
 });
 ```
 
-- [ ] **Step 2:** `npx vitest run src/smoke.test.ts`. Expected: FAIL, cannot find `scripts/verify.mjs`.
-- [ ] **Step 3:** create the Next.js app (App Router, TypeScript, no Tailwind, `src/` aliases `@/*` → `src/*`), pin the versions from the tech stack, and write `scripts/verify.mjs`. It runs each step with `npm run <label>`, skips missing scripts with a "skipped" line, and exits non-zero on the first failure.
+  Also `scripts/check-progress.test.ts`, on a temp folder with a root file and two feature files:
+  - Matching headers and rows give `[]`.
+  - Changing one feature's `Next` gives exactly the mismatch message above.
+  - A feature file with no header, and a feature with no root row, each give one message naming the file.
+  - `checkProgress` on the real repo gives `[]`.
+- [ ] **Step 2:** `npx vitest run src/smoke.test.ts scripts/check-progress.test.ts`. Expected: FAIL, cannot find `scripts/verify.mjs`.
+- [ ] **Step 3:** create the Next.js app (App Router, TypeScript, no Tailwind, `src/` aliases `@/*` → `src/*`), pin the versions from the tech stack, and write `scripts/verify.mjs` and `scripts/check-progress.mjs` (plain Node, no dependencies). `verify` runs each step with `npm run <label>`, skips missing scripts with a "skipped" line, and exits non-zero on the first failure.
 - [ ] **Step 4:** `playwright.config.ts`: `webServer` runs `npm run start -- -p 4173` (the build comes from `verify`); `baseURL` is `http://127.0.0.1:4173`. Projects: `desktop` (Desktop Chrome, 1280x800), `phone` (Pixel 7), `phone-webkit` (iPhone 15), each in light and dark via `colorScheme`, so 6 projects. Add `tests/e2e/smoke.spec.ts`: `/` returns 200 and shows an `<h1>`.
 - [ ] **Step 5:** `npm run verify`. Expected: lint, typecheck, test, build, and e2e pass, and content, examples, and gallery print "skipped". Run the server with the Bash tool's `run_in_background` if starting it by hand.
 - [ ] **Step 6:** `git status`: no `.next/`, `test-results/`, or `playwright-report/` staged. Commit: `chore: scaffold Next.js app with verify script`.

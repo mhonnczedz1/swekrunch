@@ -12,6 +12,7 @@ An open-source, Duolingo-style interview prep PWA, hosted at swekrunch.build-wit
   - `PROGRESS.md` at the project root: milestones, when each orchestrator starts, and what each is waiting on. The main session updates it when it merges a branch.
   - `docs/<overarching-feature>/PROGRESS.md`: that feature's build order (which specific features and tasks come first) and its hand-offs to other features. The orchestrator follows it top to bottom and updates it.
   - The tracker in each specific feature's doc: its tasks.
+  - Each feature `PROGRESS.md` starts with a four-line header (Status, Active, Next, Waiting on). It is the source of truth, and the root Status table copies it. Change both in the same commit. `npm run progress:check`, part of `verify`, fails when they differ.
 - While working a plan, tick items in its tracker as they finish. Commit the trackers together with the related changes, and only at the end of a major phase.
 
 ## Design approval

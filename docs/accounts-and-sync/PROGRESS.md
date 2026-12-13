@@ -1,5 +1,11 @@
 # Accounts and sync progress
 
+<!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
+- **Status:** spec only
+- **Active:** no
+- **Next:** write its detailed plans
+- **Waiting on:** the MVP
+
 Build order for the Accounts and sync orchestrator (Wave 3, after the MVP, for Milestone 3). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Development and tests use a local libSQL database. Turso on Vercel is set up by the user when this wave starts.
 
 ## Build order

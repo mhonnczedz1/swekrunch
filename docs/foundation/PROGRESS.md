@@ -1,5 +1,11 @@
 # Foundation progress
 
+<!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
+- **Status:** ready to start
+- **Active:** yes (stage 1)
+- **Next:** app-shell Task 1
+- **Waiting on:** nothing
+
 Build order for the Foundation orchestrator. Each line links to a task in the specific feature's doc. Work top to bottom; items on the same step can run in parallel. Tick an item when its task is merged to the feature branch, and mark hand-offs when they reach `main`.
 
 ## Build order

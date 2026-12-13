@@ -1,5 +1,11 @@
 # Path home progress
 
+<!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
+- **Status:** spec only
+- **Active:** no
+- **Next:** write its detailed plans
+- **Waiting on:** the Wave 2 hand-offs in Foundation and Content
+
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 
 ## Build order

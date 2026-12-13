@@ -1,5 +1,11 @@
 # Lessons progress
 
+<!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
+- **Status:** spec only
+- **Active:** no
+- **Next:** write its detailed plans
+- **Waiting on:** the Wave 2 hand-offs in Foundation and Content
+
 Build order for the Lessons orchestrator (Wave 2). Before building, write the detailed plans for the features in each group (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 
 ## Build order
