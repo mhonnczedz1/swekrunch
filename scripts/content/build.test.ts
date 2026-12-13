@@ -1,0 +1,169 @@
+// @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { collectIds } from '../../src/content/build/ids.ts';
+import { loadContent } from '../../src/content/build/load.ts';
+import { makeContentTree, removeFixtureTrees } from '../../src/content/build/fixture-tree.ts';
+
+const SCRIPT = resolve(import.meta.dirname, 'build.ts');
+const temps: string[] = [];
+afterAll(() => {
+  removeFixtureTrees();
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'swk-cli-'));
+  temps.push(dir);
+  return dir;
+}
+
+/** Runs the CLI in `cwd` (a temp folder, so `--strict` never sees this repo's git history). */
+function run(args: string[], cwd: string = tempDir()) {
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, all: result.stdout + result.stderr };
+}
+
+const git = (cwd: string, ...args: string[]): void => {
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    stdio: 'ignore',
+  });
+};
+
+describe('content build CLI', () => {
+  it('exits 1 on an error, prints it with its file, line, and column, and writes nothing', () => {
+    const root = makeContentTree((files) => {
+      delete (files['courses/c1/u1/l1/lesson.yaml'] as { steps: { body?: string }[] }).steps[0]?.body;
+    });
+    const out = join(tempDir(), 'generated');
+    const result = run(['--root', root, '--out', out]);
+    expect(result.status).toBe(1);
+    expect(result.all).toMatch(/content\/courses\/c1\/u1\/l1\/lesson\.yaml:\d+:\d+ error: Missing `body`\./);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it('leaves an existing out folder untouched when there are errors', () => {
+    const root = makeContentTree((files) => {
+      delete (files['courses/c1/u1/l1/lesson.yaml'] as { steps: { body?: string }[] }).steps[0]?.body;
+    });
+    const out = join(tempDir(), 'generated');
+    mkdirSync(out);
+    writeFileSync(join(out, 'keep.txt'), 'still here');
+    expect(run(['--root', root, '--out', out]).status).toBe(1);
+    expect(readFileSync(join(out, 'keep.txt'), 'utf8')).toBe('still here');
+  });
+
+  it('exits 0 on a valid tree, prints errors-then-warnings-then the summary, and writes the modules', () => {
+    const root = makeContentTree();
+    const out = join(tempDir(), 'generated');
+    const result = run(['--root', root, '--out', out]);
+    expect(result.status).toBe(0);
+    const lines = result.stdout.trim().split('\n');
+    expect(lines.at(-1)).toBe('content: 1 path, 1 course, 1 unit, 1 lesson, 15 questions, 0 mocks');
+    expect(lines.slice(0, -1).every((line) => / warning: /.test(line))).toBe(true);
+    expect(readdirSync(out).sort()).toEqual(['catalog.ts', 'faq.ts', 'figure-refs.ts', 'lessons', 'loaders.ts', 'pools']);
+  });
+
+  it('says what is wrong when the content folder is missing or empty, without crashing', () => {
+    const missing = run(['--root', join(tempDir(), 'content'), '--out', join(tempDir(), 'generated')]);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toMatch(/^error: There is no content folder at /);
+    expect(missing.all).not.toMatch(/at .*\.ts:\d+/);
+
+    const empty = join(tempDir(), 'content');
+    mkdirSync(empty);
+    const result = run(['--root', empty, '--out', join(tempDir(), 'generated')]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('content/path.yaml:1:1 error: Missing path.yaml.');
+  });
+
+  it('rejects an unknown option', () => {
+    const result = run(['--nope']);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('error: Unknown option "--nope".');
+  });
+
+  describe('--strict', () => {
+    it('fails and writes nothing when neither origin/main nor main exists', () => {
+      const root = makeContentTree();
+      const base = dirname(root);
+      git(base, 'init', '-q');
+      const out = join(tempDir(), 'generated');
+      const result = run(['--strict', '--root', root, '--out', out], base);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        'error: --strict needs origin/main or main to check the ID ledger history. Run git fetch origin main.',
+      );
+      expect(existsSync(out)).toBe(false);
+    });
+
+    it('treats a missing ledger on main as nothing shipped', () => {
+      const root = makeContentTree();
+      const base = dirname(root);
+      git(base, 'init', '-q', '-b', 'main');
+      writeFileSync(join(base, 'README.md'), 'x');
+      git(base, 'add', '-A');
+      git(base, 'commit', '-q', '-m', 'init');
+      const out = join(tempDir(), 'generated');
+      expect(run(['--strict', '--root', root, '--out', out], base).status).toBe(0);
+      expect(existsSync(join(out, 'catalog.ts'))).toBe(true);
+    });
+
+    it('catches a line deleted from released-ids.txt since main', () => {
+      const root = makeContentTree((files) => {
+        files['released-ids.txt'] = `${collectIds(loadedIds()).join('\n')}\n`;
+      });
+      const base = dirname(root);
+      git(base, 'init', '-q', '-b', 'main');
+      git(base, 'add', '-A');
+      git(base, 'commit', '-q', '-m', 'ledger');
+      const ledger = join(root, 'released-ids.txt');
+      const lines = readFileSync(ledger, 'utf8').trim().split('\n');
+      writeFileSync(ledger, `${lines.slice(1).join('\n')}\n`);
+      const out = join(tempDir(), 'generated');
+      const result = run(['--strict', '--root', root, '--out', out], base);
+      expect(result.status).toBe(1);
+      expect(result.all).toContain(`"${lines[0]}" was deleted from content/released-ids.txt.`);
+      expect(existsSync(out)).toBe(false);
+    });
+
+    it('does not look at git without --strict', () => {
+      const root = makeContentTree();
+      expect(run(['--root', root, '--out', join(tempDir(), 'generated')]).status).toBe(0);
+    });
+  });
+
+  describe('--lock', () => {
+    it('writes released-ids.txt and says how many IDs it added', () => {
+      const root = makeContentTree();
+      const count = collectIds(loadedIds(root)).length;
+      const result = run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(`content:lock: added ${count} IDs`);
+      const written = readFileSync(join(root, 'released-ids.txt'), 'utf8').trim().split('\n');
+      expect(written).toHaveLength(count);
+      expect(written).toEqual([...written].sort());
+      const again = run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]);
+      expect(again.stdout).toContain('content:lock: added 0 IDs');
+    });
+
+    it('writes nothing when there are errors', () => {
+      const root = makeContentTree((files) => {
+        delete (files['courses/c1/u1/l1/lesson.yaml'] as { steps: { body?: string }[] }).steps[0]?.body;
+      });
+      expect(run(['--lock', '--root', root, '--out', join(tempDir(), 'generated')]).status).toBe(1);
+      expect(existsSync(join(root, 'released-ids.txt'))).toBe(false);
+    });
+  });
+});
+
+/** The bundle of a fresh valid tree, for its IDs. */
+function loadedIds(root: string = makeContentTree()) {
+  const { bundle } = loadContent(root);
+  if (bundle === null) throw new Error('fixture failed to load');
+  return bundle;
+}
