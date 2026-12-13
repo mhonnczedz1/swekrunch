@@ -1,7 +1,7 @@
 # Content progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** ready to start
+- **Status:** in progress
 - **Active:** yes (stage 2)
 - **Next:** content-format Task 1
 - **Waiting on:** nothing
