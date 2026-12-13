@@ -91,7 +91,12 @@ function main(argv: string[]): number {
     return 1;
   }
 
-  emitContent(bundle, out, root);
+  try {
+    emitContent(bundle, out, root);
+  } catch (error) {
+    console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
   console.log(
     `content: ${plural(1, 'path')}, ${plural(bundle.courses.length, 'course')}, ${plural(bundle.units.length, 'unit')}, ` +
       `${plural(bundle.lessons.length, 'lesson')}, ${plural(bundle.lessons.reduce((sum, lesson) => sum + lesson.questionPool.length, 0), 'question')}, ` +

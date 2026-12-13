@@ -97,12 +97,25 @@ function dataModule(outFile: string, typeName: string, typeFrom: string, type: s
   ].join('\n');
 }
 
-function assertSafeOutDir(outDir: string): void {
+/** True when `inner` is `outer` or sits inside it. */
+function isInside(inner: string, outer: string): boolean {
+  const path = relative(outer, inner);
+  return path === '' || (!path.startsWith('..') && !isAbsolute(path));
+}
+
+/** Throws before anything is deleted when emptying `out` would take the project's or the content's own files with it. */
+function assertSafeOutDir(outDir: string, contentRoot: string): void {
   const out = resolve(outDir);
-  const unsafe = [REPO_ROOT, join(REPO_ROOT, 'src'), join(REPO_ROOT, 'content')];
-  const holdsRepo = !relative(out, REPO_ROOT).startsWith('..') && !isAbsolute(relative(out, REPO_ROOT));
-  if (unsafe.includes(out) || holdsRepo) {
-    throw new Error(`Refusing to empty "${outDir}": it holds the project's own files. Use a folder like src/content/generated.`);
+  const unsafe =
+    isInside(REPO_ROOT, out) ||
+    out === join(REPO_ROOT, 'src') ||
+    out === join(REPO_ROOT, 'content') ||
+    isInside(contentRoot, out) ||
+    isInside(out, contentRoot);
+  if (unsafe) {
+    throw new Error(
+      `Refusing to empty "${outDir}": it holds the project's or the content's own files. Use a folder like src/content/generated.`,
+    );
   }
 }
 
@@ -112,7 +125,7 @@ function assertSafeOutDir(outDir: string): void {
  * default is the repo's `content/`), so `loaders.ts` can import them.
  */
 export function emitContent(bundle: ContentBundle, outDir: string, contentRoot: string = DEFAULT_CONTENT_ROOT): void {
-  assertSafeOutDir(outDir);
+  assertSafeOutDir(outDir, resolve(contentRoot));
   const out = resolve(outDir);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });

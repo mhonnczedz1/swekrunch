@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCatalog, emitContent } from './emit.ts';
@@ -119,6 +119,15 @@ describe('emitContent', () => {
       expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
     }
     expect(existsSync(join(repo, 'package.json'))).toBe(true);
+  });
+
+  it('refuses an out folder that is the content root, holds it, or sits inside it, and deletes nothing', () => {
+    const { bundle, root } = fixtureBundle();
+    for (const dir of [root, dirname(root), join(root, 'courses'), join(root, 'generated')]) {
+      expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
+    }
+    expect(existsSync(join(root, 'path.yaml'))).toBe(true);
+    expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
   });
 });
 

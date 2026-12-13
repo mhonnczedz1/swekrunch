@@ -81,6 +81,18 @@ describe('content build CLI', () => {
     expect(result.stdout).toContain('content/path.yaml:1:1 error: Missing path.yaml.');
   });
 
+  it('refuses an --out that would wipe the content, with a plain error and nothing deleted', () => {
+    const root = makeContentTree();
+    for (const out of [root, dirname(root)]) {
+      const result = run(['--root', root, '--out', out]);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^error: Refusing to empty /);
+      expect(result.all).not.toMatch(/at .*\.ts:\d+/);
+      expect(existsSync(join(root, 'path.yaml'))).toBe(true);
+      expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
+    }
+  });
+
   it('rejects an unknown option', () => {
     const result = run(['--nope']);
     expect(result.status).toBe(1);
