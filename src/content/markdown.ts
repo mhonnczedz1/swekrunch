@@ -79,7 +79,6 @@ const TABLE_SEPARATOR = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?$/;
 const HORIZONTAL_RULE = /^([-*_])(?:\s*\1){2,}$/;
 const REF_DEF = /^\[[^\]]+\]:\s*\S/;
 const TASK_ITEM = /^\[[ xX]\](?:\s|$)/;
-const HEADING_CLOSE = /\s+(#+)$/;
 const AUTOLINK = /<[A-Za-z][A-Za-z0-9+.-]*:[^\s<>]*>/y;
 const HTML_TAG = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>|<!--/y;
 
@@ -113,6 +112,18 @@ function posAt(src: Source, index: number): { line: number; column: number } {
   }
   const seg = src.segs[lo];
   return { line: seg ? seg.line : 1, column: (seg ? seg.col : 1) + index - (seg ? seg.start : 0) };
+}
+
+// Finds a closing run of # after whitespace at the end of heading text (`Title ##`). Scans back
+// from the end, so it is linear however long the whitespace or hash runs are. `blank` is where
+// the whitespace before the hashes starts, `hashes` where the hashes start.
+function headingClose(content: string): { blank: number; hashes: number } | null {
+  let hashes = content.length;
+  while (hashes > 0 && content[hashes - 1] === '#') hashes--;
+  if (hashes === content.length || hashes === 0 || !isWs(content[hashes - 1])) return null;
+  let blank = hashes;
+  while (blank > 0 && isWs(content[blank - 1])) blank--;
+  return { blank, hashes };
 }
 
 function pushNode(nodes: MdInline[], node: MdInline): void {
@@ -599,12 +610,11 @@ export function parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError
       else if (content === '') addError(l, MSG.hEmpty);
       else {
         const col = l.col + t.indexOf(content, level);
-        const closing = HEADING_CLOSE.exec(content);
+        const closing = headingClose(content);
         let text = content;
         if (closing) {
-          const hashes = closing.index + closing[0].length - (closing[1] ?? '').length;
-          errors.push({ line: l.line, column: col + hashes, message: MSG.headingClose });
-          text = content.slice(0, closing.index);
+          errors.push({ line: l.line, column: col + closing.hashes, message: MSG.headingClose });
+          text = content.slice(0, closing.blank);
         }
         out().push({
           t: 'h',

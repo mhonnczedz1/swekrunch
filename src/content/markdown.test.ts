@@ -393,6 +393,25 @@ describe('hostile input', () => {
     expect(value.errors.filter((e) => e.message === DEEP_MSG)).toHaveLength(1);
   });
 
+  it('checks heading closers in linear time and keeps their position', () => {
+    for (const tail of ['x', '#x', '\tx']) {
+      for (const gap of [' ', '\t']) {
+        const { value, ms } = timed(() => parseMarkdown(`## a${gap.repeat(50000)}${tail}`));
+        expect(ms).toBeLessThan(2000);
+        expect(value.errors).toEqual([]);
+      }
+    }
+    const hashes = timed(() => parseMarkdown(`## a ${'#'.repeat(50000)}x`));
+    expect(hashes.ms).toBeLessThan(2000);
+    expect(hashes.value.errors).toEqual([]);
+    expect(parseMarkdown('## Title ##').errors).toEqual([
+      { line: 1, column: 10, message: "Don't close a heading with #." },
+    ]);
+    expect(parseMarkdown(`## a${' '.repeat(50000)}##`).errors).toEqual([
+      { line: 1, column: 50005, message: "Don't close a heading with #." },
+    ]);
+  });
+
   it('keeps normal nesting below the cap error-free', () => {
     const { errors } = parseInline(`${'**a *b '.repeat(8)}c${'* a**'.repeat(8)}`);
     expect(errors.filter((e) => e.message === DEEP_MSG)).toEqual([]);
