@@ -72,7 +72,7 @@ type Source = { text: string; segs: { start: number; line: number; col: number }
 
 /** The keys `[[figure:key]]` accepts. Step `figures:` records use the same rule. */
 export const FIGURE_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-const FIGURE_LINE = /^\[\[figure(?::([A-Za-z0-9][A-Za-z0-9_-]*))?\]\]$/;
+const FIGURE_LINE = new RegExp(`^\\[\\[figure(?::(${FIGURE_KEY.source.slice(1, -1)}))?\\]\\]$`);
 // Anything that looks like a figure line, in any case or spacing: the strict form above or an error.
 const FIGURE_LIKE = /^\[\[\s*figure/i;
 const FIGURE_LIKE_AT = /\[\[\s*figure/iy;

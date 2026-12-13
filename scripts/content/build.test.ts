@@ -162,6 +162,15 @@ describe('content build CLI', () => {
       expect(existsSync(out)).toBe(false);
     });
 
+    it('reports a git failure other than an unknown ref as an error', () => {
+      const root = makeContentTree();
+      const base = dirname(root);
+      // `git rev-parse` fails with a real error (not a repo), so this is not "ref missing".
+      const result = run(['--strict', '--root', root, '--out', join(tempDir(), 'generated')], base);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^error: Couldn't check origin\/main: /);
+    });
+
     it('prefers origin/main over main', () => {
       const ids = collectIds(loadedIds());
       const root = makeContentTree((files) => {

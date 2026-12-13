@@ -42,8 +42,12 @@ function ledgerAt(ref: string, cwd: string): string | null {
     execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
-  } catch {
-    return null;
+  } catch (error) {
+    // `--verify --quiet` exits 1 with no output for an unknown revision; anything else is a real failure.
+    if ((error as { status?: unknown }).status === 1) return null;
+    const stderr = (error as { stderr?: unknown }).stderr;
+    const detail = (typeof stderr === 'string' && stderr.trim() !== '' ? stderr : String(error)).trim().split('\n')[0];
+    throw new GitError(`Couldn't check ${ref}: ${detail}`);
   }
   try {
     // `./` makes the path relative to `cwd`, so `--root` can be any folder inside the repo.

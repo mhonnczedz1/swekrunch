@@ -9,7 +9,9 @@ const eslint = new ESLint({ cwd: root });
 
 async function restricted(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath: resolve(root, filePath) });
-  return (result?.messages ?? []).filter((m) => m.ruleId === 'no-restricted-imports').map((m) => m.message);
+  return (result?.messages ?? [])
+    .filter((m) => m.ruleId === 'no-restricted-imports' || m.ruleId === 'no-restricted-syntax')
+    .map((m) => m.message);
 }
 
 describe('content build import boundary', () => {
@@ -51,5 +53,27 @@ describe('content build import boundary', () => {
   it('blocks a value import from the build in figure-check.ts', async () => {
     const code = "import { formatIssue } from './build/emit.ts';\nexport { formatIssue };\n";
     expect(await restricted('src/content/figure-check.ts', code)).toHaveLength(1);
+  });
+
+  it('blocks inline type specifiers from the build, which verbatimModuleSyntax does not erase', async () => {
+    for (const code of [
+      "import { type A } from './build/issues.ts';\nexport type X = A;\n",
+      "import { type A, b } from './build/issues.ts';\nexport { b };\nexport type X = A;\n",
+      "export { type A } from './build/issues.ts';\n",
+    ]) {
+      const messages = await restricted('src/content/x.ts', code);
+      expect(messages.some((m) => m.includes('inline `type` specifier')), code).toBe(true);
+    }
+  });
+
+  it('keeps a top-level import type and export type from the build allowed', async () => {
+    expect(await restricted('src/content/x.ts', "import type { A } from './build/issues.ts';\nexport type X = A;\n")).toEqual([]);
+    expect(await restricted('src/content/x.ts', "export type { A } from './build/issues.ts';\n")).toEqual([]);
+  });
+
+  it('allows inline type specifiers inside the build itself and in tests', async () => {
+    const code = "import { type A } from './issues.ts';\nexport type X = A;\n";
+    expect(await restricted('src/content/build/load.ts', code)).toEqual([]);
+    expect(await restricted('src/content/x.test.ts', code.replace('./issues', './build/issues'))).toEqual([]);
   });
 });
