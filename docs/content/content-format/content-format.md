@@ -164,7 +164,10 @@ YAML parser, the markdown subset renderer, and how figure components are registe
 - Node-only tests start with `// @vitest-environment node` (app-shell's default is happy-dom).
 - If `next build` or TypeScript 7 rejects `.ts` extension imports, pin the newest `tsx` release as a devDependency, run the script with it, drop the extensions, and note it here.
   - **Applied (Task 1):** TypeScript stays at 6.0.3, as app-shell pins it (`eslint-config-next` and `typescript-eslint` need `<6.1.0`). `allowImportingTsExtensions`, `verbatimModuleSyntax`, and `erasableSyntaxOnly` all work on 6.
-- **Applied (Task 6):** `.github/workflows/ci.yml` doesn't exist until app-shell Task 2 (at the MVP), so the `git fetch --no-tags --depth=1 origin main` step is added there, not here. Locally, `--strict` falls back to `main`. If neither `origin/main` nor `main` resolves, `--strict` fails with a clear error instead of skipping the history check.
+- **Applied (Task 6):** the CI "Fetch main" step came with app-shell Task 2's workflow, so this task didn't edit `ci.yml`. Locally, `--strict` falls back to `main`. If neither `origin/main` nor `main` resolves, `--strict` fails with a clear error instead of skipping the history check. With `--strict`, content with no `content/released-ids.txt` is an error (run `npm run content:lock`). Without it, a missing ledger is silent.
+- **Applied (Task 7):** design-system `FIG_TEXT` isn't on `main` yet, so `figure-check.ts` keeps a local `FIG_TEXT_SM = 12.5` until design-system Task 10 lands. `FigureView` parses props with the figure's schema (so defaults match the check) and renders nothing if they don't parse.
+- **Applied (Task 8):** ESLint also blocks relative `./build` imports and inline `import { type X }` from build paths under `app/` and `src/`. Top-level `import type` stays allowed, and so do tests and `*.check.tsx`. `emitContent` refuses an out folder that is, holds, or sits inside the content root, compared by real path.
+- **Applied (review hardening):** the markdown subset now rejects tables, block quotes, rules, `~~strike~~`, underscore emphasis, reference links, task lists, indented code, closing `##`, and mistyped figure lines. Inline markup nested more than 32 levels deep is an error. Identifiers and symbols such as `__init__` or `O(n*m)` go in code spans. Error columns count UTF-16 code units. Pool entries built from check steps don't carry the step's `body` or `figure`.
 
 ### Review focus
 
@@ -387,16 +390,16 @@ zodMessage(issue: z.core.$ZodIssue): string
 - `locate` returns the node at `path`, or its nearest existing parent when the key is missing. `contentLine` is the first line of a scalar's text (the line after `|` for block scalars), so Task 5 can place markdown errors.
 - `zodMessage` wording: ``Missing `body`.``, ``Unknown field `figur`.``, ``Unknown step kind `explian`. Use one of: hook, explain, see, check, build, example, probe, rule, workshop.``, ``` `hints` needs exactly 2 items.```, ``` `steps` needs at least 1 item.```, and otherwise ``` `<field>`: <Zod's message>```.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - A tab at line 3, column 1 gives `{ severity: 'error', line: 3, column: 1, message: 'Tab character. Indent with spaces.' }`.
   - `answer: “b”` on line 7 gives the curly quote error at column 9.
   - A second `title:` key gives `Duplicate key "title".` at the second key's line. An unclosed `[` gives one `YAML syntax:` error with a line.
   - `parseWith(LessonSchema, ...)`: a step with no `body` gives ``Missing `body`.`` at the line of that step's `- kind: hook`. `figur:` gives ``Unknown field `figur`.`` at its own line. `kind: explian` gives the unknown kind message at its line.
   - `formatIssue` gives ``content/courses/c1/u1/l1/lesson.yaml:12:5 error: Missing `body`.``
-- [ ] **Step 2:** `npx vitest run src/content/build/yaml.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): YAML reader with exact lines and plain messages`.
+- [x] **Step 2:** `npx vitest run src/content/build/yaml.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): YAML reader with exact lines and plain messages`.
 
 ### Task 5: Loader and cross-checks
 
@@ -436,15 +439,15 @@ type ContentBundle = { path: Path; courses: Course[]; units: BuiltUnit[]; lesson
   13. Warnings: each unit, course, and the path with fewer than 60 questions, at line 1 of its YAML file: `Test yourself: unit "hash-maps" has 17 questions. A 30-question challenge with no repeats needs 60.` (then `course "..."` and `path "..."`).
   14. Giveaways (Review focus 6): a `choice` option whose text is "All of the above" or "None of the above" (any case) is an error. Per question, a warning when the right option is more than 25% longer (in characters) than every other option: `Question "lf-pool-4": the right answer is much longer than the others, which gives it away.` Per lesson, an error when the right option is the longest in more than a third of its `choice` questions (ties don't count): `The right answer is the longest option in 3 of 6 multiple-choice questions. Keep it to a third or fewer, so length doesn't give the answer away.` A warning when every question in the pool is `choice`: `Every question here is multiple choice. Use true or false or matching where they fit better.` A warning when a lesson has 4 or more `truefalse` questions and fewer than 30% or more than 70% are true.
 
-- [ ] **Step 1: Write the failing tests** in `load.test.ts` (node environment), each built with `makeContentTree`:
+- [x] **Step 1: Write the failing tests** in `load.test.ts` (node environment), each built with `makeContentTree`:
   - The valid tree gives no issues, one lesson, 15 questions with the check first and `from: 'check'`, the default `reviewItems`, and `exampleCode.python` equal to the fixture's region text.
   - One fixture per numbered check above, asserting the exact message, file, and line. For check 14: a lesson where the right option is longest in 3 of 6 choice questions fails, 2 of 6 passes, and a tie for longest doesn't count. The duplicate ID case puts the same pool ID in lessons `l1` and `l2` and expects both files in the message. The markdown case puts a raw `<b>` on the third line of a block-scalar body that starts at YAML line 20 and expects line 22.
   - A tab in `lesson.yaml` comes through as an error with that file's path.
   - The warning fixture still returns a bundle, and the issue has `severity: 'warning'`.
-- [ ] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `loadContent` (read with `node:fs`, skip dot files) and one exported function per cross-check in `cross-checks.ts`.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): load the content tree and run every cross-check`.
+- [x] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `loadContent` (read with `node:fs`, skip dot files) and one exported function per cross-check in `cross-checks.ts`.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): load the content tree and run every cross-check`.
 
 ### Task 6: Released IDs and retired.yaml
 
@@ -471,15 +474,15 @@ ledgerRemovals(previous: string, next: string): LedgerKey[]
   - with `previousLedger` given, each removal: `"lesson:old" was deleted from content/released-ids.txt. Lines are never removed. Retire the ID instead.`
 - CI: before `npm run verify`, add `git fetch --no-tags --depth=1 origin main` so `origin/main` exists for the CLI's history check (Task 8).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `collectIds` on the fixture tree gives exactly the expected sorted list (one entry per kind present).
   - Gone, reused, and unreleased each produce their message, file, and line through `loadContent`. Unreleased is a warning without `strict` and an error with it. A retired ID that never shipped is fine.
   - `mergeLedger` keeps a line that is no longer in content, and its output is sorted.
   - `ledgerRemovals('a\nb\n', 'a\n')` is `['b']`.
-- [ ] **Step 2:** `npx vitest run src/content/build/ids.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement, and wire it into `loadContent`.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): released ID ledger and retired.yaml checks`.
+- [x] **Step 2:** `npx vitest run src/content/build/ids.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement, and wire it into `loadContent`.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): released ID ledger and retired.yaml checks`.
 
 ### Task 7: Figure registry and checks
 
@@ -509,11 +512,11 @@ FigureView(props: { figures: LessonFigures; figure: FigureRef; frameProps?: Reco
   - `Couldn't load figures.tsx: <error message>`
 - `FigureView` renders only the component, with `{ ...figure.props, ...frameProps, alt, caption, number }`. It adds no `<figure>` or `<figcaption>` of its own, because the design-system `Figure` inside the component already renders both. Voxel figures (such as `bucketScene`) render `VoxelScene` inside a `<figure>` with the same caption style. An unknown name renders nothing.
 
-- [ ] **Step 1: Write the failing tests** with fake loaders: each of the four messages above, at the ref's file and line, and `[]` for a valid ref. `FigureView`: passes `caption`, passes `alt` = ref alt else caption, lets `frameProps` override figure props, renders exactly one `<figcaption>` (from the component), and renders nothing for an unknown name.
-- [ ] **Step 2:** `npx vitest run src/content/figure`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): figure registry, figure view, and figure ref checks`.
+- [x] **Step 1: Write the failing tests** with fake loaders: each of the four messages above, at the ref's file and line, and `[]` for a valid ref. `FigureView`: passes `caption`, passes `alt` = ref alt else caption, lets `frameProps` override figure props, renders exactly one `<figcaption>` (from the component), and renders nothing for an unknown name.
+- [x] **Step 2:** `npx vitest run src/content/figure`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): figure registry, figure view, and figure ref checks`.
 
 ### Task 8: Emit, CLI, and the content API
 
@@ -558,14 +561,14 @@ class ContentNotFoundError extends Error {}                  // message: `No les
 - npm scripts: `"content:build": "node scripts/content/build.ts"` and `"content:lock": "node scripts/content/build.ts --lock"`. `content:check` and the pre-hooks come in Task 10, after real content exists.
 - `.gitignore` gets `src/content/generated/`. ESLint `no-restricted-imports` blocks `**/content/build/**` and `node:*` everywhere under `app/` and `src/` except `src/content/build/`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - emit: every file exists for a fixture bundle. Importing `lessons/l1.ts` gives a value deep-equal to the bundle's lesson. Emitting again without `l2` deletes `lessons/l2.ts`. The figures `import()` path in `loaders.ts` resolves to the fixture's `figures.tsx`.
   - api: the getters work. `lessonsInPathOrder` follows path, then course units, then unit lessons. `loadQuestionPool` returns the right union for each scope kind. `loadLesson('nope')` rejects with `ContentNotFoundError`. `loadLessonFigures` for a lesson with no figures resolves `{}`.
   - CLI (spawned with `node`): a fixture missing a `body` exits 1, prints ``content/courses/c1/u1/l1/lesson.yaml:<line>:<column> error: Missing `body`.``, and doesn't create the out folder. The valid fixture exits 0 and prints the summary line.
-- [ ] **Step 2:** `npx vitest run src/content/build/emit.test.ts src/content/api.test.ts scripts/content`. Expected: FAIL.
-- [ ] **Step 3:** implement. If Node warns about the module type of `.ts` files, add `"type": "module"` to `package.json` and confirm `npm run build` still passes.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** `git status`: nothing under `src/content/generated/` or the temp folders. Commit: `feat(content): emit typed content modules and the content API`.
+- [x] **Step 2:** `npx vitest run src/content/build/emit.test.ts src/content/api.test.ts scripts/content`. Expected: FAIL.
+- [x] **Step 3:** implement. If Node warns about the module type of `.ts` files, add `"type": "module"` to `package.json` and confirm `npm run build` still passes.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** `git status`: nothing under `src/content/generated/` or the temp folders. Commit: `feat(content): emit typed content modules and the content API`.
 
 ### Task 9: Port "Collisions and load factor"
 
@@ -686,11 +689,11 @@ Depends on the design-system figure primitives (design-system Task 10: `Figure`,
 - [x] Task 1: Schemas and types
 - [x] Task 2: Body markdown subset
 - [x] Task 3: Puzzle rule checker
-- [ ] Task 4: YAML with line numbers
-- [ ] Task 5: Loader and cross-checks
-- [ ] Task 6: Released IDs and retired.yaml
-- [ ] Task 7: Figure registry and checks
-- [ ] Task 8: Emit, CLI, and the content API
+- [x] Task 4: YAML with line numbers
+- [x] Task 5: Loader and cross-checks
+- [x] Task 6: Released IDs and retired.yaml
+- [x] Task 7: Figure registry and checks
+- [x] Task 8: Emit, CLI, and the content API
 - [ ] Task 9: Port "Collisions and load factor" (fact-check approval recorded here)
 - [ ] Task 10: Wire content into the app and `verify`
 - [ ] Task 11: Authoring guide and lesson template

@@ -3,7 +3,7 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
 - **Active:** yes (stage 2)
-- **Next:** content-format Task 4
+- **Next:** code-examples detailed plan
 - **Waiting on:** nothing
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
@@ -23,7 +23,7 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 
 ## Hand-offs other features wait on
 
-- [ ] content-format Task 3 on `main`: the puzzle checker for Lessons
+- [x] content-format Task 3 on `main`: the puzzle checker for Lessons
 - [ ] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home
 - [ ] The Hash Maps unit complete: needed for the MVP
 
@@ -31,6 +31,6 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 
 | Specific feature | Doc | Status |
 | --- | --- | --- |
-| Content format | `content-format/content-format.md` | in progress, 3 of 11 tasks (Task 3 in review) |
+| Content format | `content-format/content-format.md` | in progress, 8 of 11 tasks (Task 9 waits on Foundation) |
 | Code examples | `code-examples/code-examples.md` | spec only |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
