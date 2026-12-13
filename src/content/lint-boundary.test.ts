@@ -76,4 +76,4 @@ describe('content build import boundary', () => {
     expect(await restricted('src/content/build/load.ts', code)).toEqual([]);
     expect(await restricted('src/content/x.test.ts', code.replace('./issues', './build/issues'))).toEqual([]);
   });
-});
+}, 30_000); // each test spawns ESLint, so don't depend on machine load
