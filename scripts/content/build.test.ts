@@ -236,7 +236,7 @@ describe('content build CLI', () => {
       expect(existsSync(join(root, 'released-ids.txt'))).toBe(false);
     });
   });
-});
+}, 30_000); // each test spawns real node (and git) processes, so don't depend on machine load
 
 /** The bundle of a fresh valid tree, for its IDs. */
 function loadedIds(root: string = makeContentTree()) {
