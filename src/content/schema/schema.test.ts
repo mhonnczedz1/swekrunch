@@ -225,3 +225,12 @@ describe('mock and meta', () => {
     expect(RetiredSchema.parse({})).toEqual({ retired: [] });
   });
 });
+
+describe('schema barrel', () => {
+  it('re-exports schemas and constants from every module', async () => {
+    const barrel = await import('./index.ts');
+    expect(barrel.IdSchema).toBe(IdSchema);
+    expect(barrel.LessonSchema).toBe(LessonSchema);
+    expect(barrel.STEP_KINDS).toContain('hook');
+  });
+});

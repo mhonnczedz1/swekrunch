@@ -1,6 +1,6 @@
 // Shared puzzle rule checker. Client-safe: no runtime imports, so the Lessons feature can ship
 // it to the browser and the content build can load it under plain Node.
-import type { Puzzle, PuzzleBlock, PuzzleRule } from './schema/lesson.ts';
+import type { Puzzle, PuzzleBlock, PuzzleRule } from './schema/index.ts';
 
 export type PuzzleShape = {
   blocks: readonly PuzzleBlock[];
@@ -83,7 +83,10 @@ function holds(
 /**
  * Decides whether the learner's order passes. The first failure decides:
  * a placed distractor, then a missing block, then the first broken rule.
- * Throws for an unknown or repeated ID in `placed` (a caller bug, not a learner mistake).
+ *
+ * Contract: expects a puzzle that passed `validatePuzzle`. Throws an `Error` for an unknown or
+ * repeated ID in `placed`, or for a rule naming a block that isn't placed (for example an
+ * unvalidated rule naming a distractor). These are caller or content bugs, not learner mistakes.
  */
 export function checkOrder(puzzle: PuzzleShape, placed: readonly string[]): OrderResult {
   const byId = new Map<string, PuzzleBlock>();

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { Puzzle, PuzzleBlock, PuzzleRule } from './schema/lesson.ts';
+import type { Puzzle, PuzzleBlock, PuzzleRule } from './schema/index.ts';
 import { checkOrder, validatePuzzle } from './puzzle-rules.ts';
 
 const X_WHY =
@@ -154,6 +154,13 @@ describe('checkOrder on the put(key, value) puzzle', () => {
   it('throws for a repeated ID', () => {
     expect(() => checkOrder(shape, ['a', 'a'])).toThrow(/a/);
   });
+
+  it('throws when a rule names a block that is not placed', () => {
+    const rules = [{ type: 'before', a: 'a', b: 'x', why: 'w' } as const];
+    expect(() => checkOrder({ blocks: BLOCKS, rules }, ['a', 'b', 'c', 'd', 'e', 'g', 'f'])).toThrow(
+      /"x"/,
+    );
+  });
 });
 
 describe('checkOrder rule types', () => {
@@ -223,81 +230,82 @@ describe('checkOrder rule types', () => {
 });
 
 describe('validatePuzzle', () => {
+  const REVERSE = "The rules accept the answer in reverse, so they don't pin the order.";
+  const ALL_ONCE = 'The answer must use every other block exactly once';
+
   it('returns [] for the port fixture', () => {
     expect(validatePuzzle(PORT)).toEqual([]);
   });
 
   it('flags a block ID used twice', () => {
-    const msgs = validatePuzzle(puzzle({ blocks: [...BLOCKS, block('a')] }));
-    expect(msgs).toContain('Block ID "a" is used twice.');
+    expect(validatePuzzle(puzzle({ blocks: [...BLOCKS, block('a')] }))).toEqual([
+      'Block ID "a" is used twice.',
+    ]);
   });
 
   it('flags a rule naming an unknown block', () => {
     const rules = [...RULES];
     rules[2] = { type: 'adjacent', a: 'c', b: 'q', why: 'w' };
-    expect(validatePuzzle(puzzle({ rules }))).toContain('Rule 3 names unknown block "q".');
+    expect(validatePuzzle(puzzle({ rules }))).toEqual(['Rule 3 names unknown block "q".']);
   });
 
   it('flags a rule naming a distractor', () => {
     const rules = [...RULES];
     rules[2] = { type: 'adjacent', a: 'c', b: 'x', why: 'w' };
-    expect(validatePuzzle(puzzle({ rules }))).toContain(
+    expect(validatePuzzle(puzzle({ rules }))).toEqual([
       'Rule 3 names distractor "x". Rules can only name blocks that belong in the answer.',
-    );
+    ]);
   });
 
   it('flags an indent rule whose block is not deeper than its parent', () => {
     const rules = [...RULES, { type: 'indent', block: 'c', parent: 'd', why: 'w' } as PuzzleRule];
-    expect(validatePuzzle(puzzle({ rules }))).toContain(
+    // The answer also breaks that rule, so two messages are expected.
+    expect(validatePuzzle(puzzle({ rules }))).toEqual([
       'Rule 8: "c" must be indented deeper than "d".',
-    );
+      'The answer breaks rule 8: w',
+    ]);
   });
 
   it('flags a block no rule names', () => {
     const rules = RULES.filter((r) => !(r.type === 'before' && (r.a === 'e' || r.b === 'e')));
-    expect(validatePuzzle(puzzle({ rules }))).toContain('Block "e" isn\'t named by any rule.');
+    expect(validatePuzzle(puzzle({ rules }))).toEqual(['Block "e" isn\'t named by any rule.']);
   });
 
   it('does not flag distractors as unnamed', () => {
-    expect(validatePuzzle(PORT).join('\n')).not.toContain('Block "x"');
+    expect(validatePuzzle(PORT)).toEqual([]);
   });
 
   it('flags a distractor in the answer', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['a', 'x', 'b', 'c', 'd', 'e', 'g', 'f'] }));
-    expect(msgs).toContain('The answer includes distractor "x".');
+    const answer = ['a', 'x', 'b', 'c', 'd', 'e', 'g', 'f'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual(['The answer includes distractor "x".']);
   });
 
   it('flags a block missing from the answer', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['a', 'b', 'c', 'd', 'e', 'f'] }));
-    expect(msgs).toContain('The answer must use every other block exactly once (missing "g").');
+    const answer = ['a', 'b', 'c', 'd', 'e', 'f'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual([`${ALL_ONCE} (missing "g").`]);
   });
 
   it('flags a repeated block in the answer', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['a', 'b', 'c', 'd', 'e', 'g', 'f', 'f'] }));
-    expect(msgs).toContain('The answer must use every other block exactly once ("f" is repeated).');
+    const answer = ['a', 'b', 'c', 'd', 'e', 'g', 'f', 'f'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual([`${ALL_ONCE} ("f" is repeated).`]);
   });
 
   it('flags an unknown block in the answer', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['a', 'b', 'c', 'd', 'e', 'g', 'f', 'q'] }));
-    expect(msgs).toContain(
-      'The answer must use every other block exactly once (unknown block "q").',
-    );
+    const answer = ['a', 'b', 'c', 'd', 'e', 'g', 'f', 'q'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual([`${ALL_ONCE} (unknown block "q").`]);
   });
 
-  it('flags an answer that breaks a rule', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['b', 'a', 'c', 'd', 'e', 'g', 'f'] }));
-    expect(msgs).toContain(`The answer breaks rule 1: ${RULES[0]!.why}`);
+  it('flags an answer that breaks a rule, without the reverse message', () => {
+    const answer = ['b', 'a', 'c', 'd', 'e', 'g', 'f'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual([
+      `The answer breaks rule 1: ${RULES[0]!.why}`,
+    ]);
   });
 
   it('flags rules that accept the answer in reverse', () => {
-    const blocks = [block('a'), block('b'), block('c')];
-    const msgs = validatePuzzle(puzzle({ blocks, rules: [], answer: ['a', 'b', 'c'] }));
-    expect(msgs).toContain("The rules accept the answer in reverse, so they don't pin the order.");
-  });
-
-  it('does not run the reverse check when the answer itself breaks a rule', () => {
-    const msgs = validatePuzzle(puzzle({ answer: ['b', 'a', 'c', 'd', 'e', 'g', 'f'] }));
-    expect(msgs).not.toContain("The rules accept the answer in reverse, so they don't pin the order.");
+    const blocks = [block('a'), block('x', 0, 'Not needed.')];
+    const rules: PuzzleRule[] = [{ type: 'first', block: 'a', why: 'w' }];
+    expect(validatePuzzle(puzzle({ blocks, rules, answer: ['a'] }))).toEqual([REVERSE]);
   });
 
   it('never throws on bad authored data and skips order checks it cannot run', () => {
@@ -307,9 +315,13 @@ describe('validatePuzzle', () => {
       answer: ['a', 'x', 'zz', 'a'],
     });
     expect(() => validatePuzzle(bad)).not.toThrow();
-    const msgs = validatePuzzle(bad);
-    expect(msgs).toContain('Rule 8 names unknown block "zz".');
-    expect(msgs.some((m) => m.startsWith('The answer breaks rule'))).toBe(false);
-    expect(msgs).not.toContain("The rules accept the answer in reverse, so they don't pin the order.");
+    expect(validatePuzzle(bad)).toEqual([
+      'Block ID "a" is used twice.',
+      'Rule 8 names unknown block "zz".',
+      'The answer includes distractor "x".',
+      `${ALL_ONCE} (unknown block "zz").`,
+      `${ALL_ONCE} ("a" is repeated).`,
+      ...['b', 'c', 'd', 'e', 'g', 'f'].map((id) => `${ALL_ONCE} (missing "${id}").`),
+    ]);
   });
 });
