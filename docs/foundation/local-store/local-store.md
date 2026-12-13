@@ -502,7 +502,7 @@ export function startOwnership(deps: {
 - **Handover on hide:** a forwarder whose page is visible posts a claim on the channel when it starts, when its page becomes visible, and when a new owner announces itself. It withdraws the claim when its page goes hidden. An owner hands over only while its page is hidden and a claim stands: it finishes in-flight calls, calls `close()` on its handle, releases the lock, and queues again. A hidden owner with no claim keeps the database open, so a lone tab never reopens it on every hide, and two hidden tabs never pass it back and forth. If the lock lands on another hidden tab first, that tab sees the standing claim and hands over again, so ownership ends with a visible tab.
 - If `open()` rejects, the worker stays owner, reports `state: 'error'` with the error's code, rejects calls with it, and tries `open()` again on the next call.
 
-- [ ] **Step 1: Write the failing tests** in `tabs.test.ts` (node environment). Use a fake first-in-first-out `LockManager` that can drop a holder's lock as if its worker died, an in-memory channel bus that doesn't echo to the sender, and an `OwnerHandle` test double that runs `append` and `countUnsynced` on one `StoreCore` over a shared in-memory database and counts `open` and `close` calls:
+- [x] **Step 1: Write the failing tests** in `tabs.test.ts` (node environment). Use a fake first-in-first-out `LockManager` that can drop a holder's lock as if its worker died, an in-memory channel bus that doesn't echo to the sender, and an `OwnerHandle` test double that runs `append` and `countUnsynced` on one `StoreCore` over a shared in-memory database and counts `open` and `close` calls:
   - With no Web Locks, the role is `'owner'`.
   - A second worker is a `'forwarder'`. Its append gets `seq` 2 after the owner's append got `seq` 1, and both workers' `onChange` got a change with `kind: 'append'`.
   - **Owner dies mid-call:** A runs B's forwarded append, and A's lock is dropped before A answers. B becomes owner and replays the call. `countUnsynced()` is 1, and the event has `seq` 1.
@@ -512,10 +512,10 @@ export function startOwnership(deps: {
   - **The lock lands on a hidden tab first:** A owns, B (hidden) queued before C (visible). After `A.setHidden(true)`, C ends as owner with at most 3 opens in total, and one append from each of A, B, and C made meanwhile is stored exactly once.
   - **Open fails once:** the first `open()` rejects with `StoreError('unavailable')`. `onStatus` got `state: 'error'` with `error: 'unavailable'`, and the next call opens again and succeeds.
   - `toWireError` and `fromWireError` round-trip a `StoreError('quota')` and an `ImportError` with `reason: 'invalid-events'` and `invalidCount: 2`, and a plain `Error` becomes code `'unavailable'`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/tabs.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `rpc.ts` and `tabs.ts`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit message `feat(store): tab ownership with Web Locks and handover`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/tabs.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `rpc.ts` and `tabs.ts`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit message `feat(store): tab ownership with Web Locks and handover`.
 
 ### Task 6: Worker entry and client API
 
@@ -829,7 +829,7 @@ export { exportFileName };
 - [x] Task 2: Event order, reset visibility, and fixtures
 - [x] Task 3: SQLite core and migrations
 - [x] Task 4: Storage backends and fallback
-- [ ] Task 5: Tab ownership
+- [x] Task 5: Tab ownership
 - [ ] Task 6: Worker entry and client API
 - [ ] Task 7: View extension point
 - [ ] Task 8: Lessons and prefs views
