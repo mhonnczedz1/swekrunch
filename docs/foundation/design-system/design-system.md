@@ -182,14 +182,14 @@ A small app-shell change that the controller runs before Task 1, as its own comm
 - `.tabs` (fixed, so the frame padding doesn't reach it) gets the same `padding-left` and `padding-right`. Its existing `padding-block-end: env(safe-area-inset-bottom)` stays until path-home adopts `TabBar` (Task 9 notes).
 - Nothing else changes.
 
-- [ ] **Step 1: Write the failing test** `app-frame-css.test.ts`. It reads `app-frame.module.css` as text, strips comments, and finds rule blocks by selector:
+- [x] **Step 1: Write the failing test** `app-frame-css.test.ts`. It reads `app-frame.module.css` as text, strips comments, and finds rule blocks by selector:
   - The top-level `.frame` block has `padding-left` containing `env(safe-area-inset-left)` and `padding-right` containing `env(safe-area-inset-right)`.
   - A `@media (display-mode: standalone)` block holds a `.frame` rule whose `padding-top` contains `env(safe-area-inset-top)`.
   - The top-level `.tabs` block has the same `padding-left` and `padding-right`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/shell/app-frame-css`. Expected: FAIL.
-- [ ] **Step 3:** edit `app-frame.module.css` as above.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test`. Expected: PASS (the existing e2e suites see no change, since insets are 0 in emulation).
-- [ ] **Step 5:** commit: `fix(shell): safe-area insets on the app frame`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/shell/app-frame-css`. Expected: FAIL.
+- [x] **Step 3:** edit `app-frame.module.css` as above.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test`. Expected: PASS (the existing e2e suites see no change, since insets are 0 in emulation).
+- [x] **Step 5:** commit: `fix(shell): safe-area insets on the app frame`.
 
 ### Task 1: Tokens, themes, fonts, base styles
 
@@ -1039,7 +1039,7 @@ The preset table below is the starting mapping. Replace it with the approved one
 
 ## Tracker
 
-- [ ] Pre-step: safe-area insets on the app frame (app-shell follow-up)
+- [x] Pre-step: safe-area insets on the app frame (app-shell follow-up)
 - [ ] Task 1: Tokens, themes, fonts, base styles (contrast mockup approved first)
 - [ ] Task 2: Dev-only gallery and test harness
 - [ ] Task 3: Buttons, kicker, and choices (choice-states mockup approved first)
