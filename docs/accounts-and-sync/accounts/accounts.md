@@ -57,7 +57,7 @@ The account page covers sign up, sign in, the recovery code (hidden until the pa
 
 Local events are merged into the account (see `sync`). The screen says "Progress on this device will be added to your account." Signing out keeps local progress on the device, with an option to clear it. **(my call)**
 
-The local store needs to know: call `setSignedIn(true)` from `@/store` after sign-in or sign-up, `setSignedIn(false)` after sign-out, and `clearDevice()` for "sign out and clear" (see `foundation/local-store`).
+The local store needs to know: call `setSignedIn(true, userId)` from `@/store` (the account's user ID) after sign-in or sign-up, `setSignedIn(false)` after sign-out, and `clearDevice()` for "sign out and clear" (see `foundation/local-store`).
 
 ## Acceptance
 

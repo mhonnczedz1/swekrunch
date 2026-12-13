@@ -51,7 +51,7 @@ Background scheduling details, backoff on errors, and table indexes.
 
 1. The `events` table and the sync endpoint with integration tests.
 2. The client sync loop, cursor storage, paging, and backoff.
-3. Sign-in merge of the device's existing progress.
+3. Sign-in merge of the device's existing progress. The local store marks every local event unsynced when `setSignedIn` gets a different account than last time. Keep the pull cursor per account (for example `ext.sync.cursor.<userId>`), so a new account's first pull starts from the beginning.
 4. Status on the account page.
 5. Two-device Playwright tests and the property test.
 
