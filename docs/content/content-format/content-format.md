@@ -120,7 +120,7 @@ A build step reads every content file, validates it against a Zod schema, checks
 - **IDs (my call):** IDs are kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 characters), and `all` is reserved for the course-wide diagnostic route. Course, unit, lesson, question, rule, mock, and FAQ IDs are unique across all content. A `check` step's ID is its question ID, so it is unique across all content too. Other step IDs only need to be unique in their lesson. Folder and file names equal the IDs.
 - **Puzzle data (my call):** every rule has a `why`, the plain sentence shown when it breaks. A block is a distractor when it has `distractor: <why it doesn't belong>`. `adjacent` means b comes directly after a. `indent` is `{ type: indent, block, parent }`: the block comes after its parent, and every block from the parent up to it is indented deeper than the parent. A block's `indent` is fixed content; the learner only orders blocks. Blocks are listed in the order the bank shows them.
 - **Figures (my call):** a figure reference is `{ name, caption, alt?, props? }`. The caption is required (the design-system `Figure` always shows one), and the text alternative is `alt`, else the caption. Captions are written in full ("Fig. 1 · ..."). A step places its main figure with a `[[figure]]` line in its body (or right under the title when there is none), and can add more under `figures:`, placed with `[[figure:<key>]]`.
-- **Steps without a figure (my call, please confirm):** `build` and `workshop` steps don't need a figure (the blocks or the tool is the visual), and a check's `again` variant may skip one. The approved mockup's Build and Again steps have none. This narrows "every step except rule needs a figure".
+- **Steps without a figure (the user confirmed):** `build` and `workshop` steps don't need a figure (the blocks or the tool is the visual), and a check's `again` variant may skip one. The approved mockup's Build and Again steps have none. This narrows "every step except rule needs a figure".
 - **Body markdown (my call):** paragraphs, `##` and `###` headings, `**bold**`, `*italic*`, inline code, `-` and `1.` lists, `https` links, `:::card [title]` and `:::analogy` containers (one level, closed by `:::`), and figure lines. No raw HTML, images, or `#` headings. Short fields (questions, options, `why`, hints, notes, rule text) take inline markup only.
 - **Lesson extras (my call):** a lesson lists its `concepts` (`{ id, title }`), and each concept needs at least one question. The titles feed the Test yourself breakdown. Every check has two hints and an `again` variant, and the variant isn't part of the pool. A lesson has at most one `example` step. A `rule` step can set `spot: true` for "how to spot it" rules.
 - **Example files (my call, shared with code-examples):** an example step needs `examples/python/solution.py` and `test_solution.py`, `examples/javascript/solution.js` and `solution.test.js`, and `examples/go/solution.go` and `solution_test.go`. The build copies each solution (only its `region show` block, if it has one) into the lesson data, so the code tabs work offline.
@@ -163,6 +163,8 @@ YAML parser, the markdown subset renderer, and how figure components are registe
 - Lesson text, pool questions, and figures are original and pass the fact-check step from `course-outline` before merge.
 - Node-only tests start with `// @vitest-environment node` (app-shell's default is happy-dom).
 - If `next build` or TypeScript 7 rejects `.ts` extension imports, pin the newest `tsx` release as a devDependency, run the script with it, drop the extensions, and note it here.
+  - **Applied (Task 1):** TypeScript stays at 6.0.3, as app-shell pins it (`eslint-config-next` and `typescript-eslint` need `<6.1.0`). `allowImportingTsExtensions`, `verbatimModuleSyntax`, and `erasableSyntaxOnly` all work on 6.
+- **Applied (Task 6):** `.github/workflows/ci.yml` doesn't exist until app-shell Task 2 (at the MVP), so the `git fetch --no-tags --depth=1 origin main` step is added there, not here. Locally, `--strict` falls back to `main`. If neither `origin/main` nor `main` resolves, `--strict` fails with a clear error instead of skipping the history check.
 
 ### Review focus
 
@@ -279,7 +281,7 @@ Retired = { retired: { id: LedgerKey; reason: string }[] = [] }
 - Produces constants `STEP_KINDS` and `STORY_THEMES = ['conflict', 'failure', 'leading-without-authority', 'ambiguity', 'impact', 'learning-fast', 'why-software-engineering'] as const`.
 - Refinements inside the schemas (issue paths point at the field): for `choice`, `answer` is one of the option IDs, and option IDs are unique (questions, checks, `again`, and the mock `choice` exercise); for `match`, every `left` and every `right` is unique within the question; a workshop `ref` is required for `mock`, must be a `STORY_THEMES` value for `stories`, and is absent for `research`; `pick` has `1 <= min <= max <= options.length`; `diagnostic.pass <= diagnostic.questions`. Checks that span files are Task 5's.
 
-- [ ] **Step 1: Write the failing tests** in `src/content/schema/schema.test.ts`:
+- [x] **Step 1: Write the failing tests** in `src/content/schema/schema.test.ts`:
   - A minimal lesson (one hook, one check, one rule) parses, and `pool`, `questions`, and `spot` get their defaults.
   - A build step and a workshop step with no `figure` parse. A hook with no `figure` fails at `['steps', 0, 'figure']`. A figure with no `caption` fails.
   - `kind: explian` fails at `['steps', 1, 'kind']`. A step with `figur:` fails with an `unrecognized_keys` issue.
@@ -289,10 +291,10 @@ Retired = { retired: { id: LedgerKey; reason: string }[] = [] }
   - `{ tool: mock }` with no `ref` fails, `{ tool: stories, ref: courage }` fails, and `{ tool: research }` passes.
   - A unit with `diagnostic: { questions: 10, pass: 11 }` fails. A unit with no `diagnostic` gets `{ questions: 10, pass: 9 }`.
   - A `pick` exercise with `min: 4, max: 3` fails. A retired entry `{ id: 'widget:x' }` fails.
-- [ ] **Step 2:** `npx vitest run src/content/schema`. Expected: FAIL, the module isn't found.
-- [ ] **Step 3:** `npm install --save-exact zod@4.6.7` and `npm install --save-exact --save-dev yaml@2.9.1`. Set the three `tsconfig.json` flags. Implement the schemas with `z.strictObject`, `z.discriminatedUnion('kind', ...)`, and `.check()` refinements.
-- [ ] **Step 4:** `npx vitest run src/content/schema && npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): Zod schemas and types for every content file`.
+- [x] **Step 2:** `npx vitest run src/content/schema`. Expected: FAIL, the module isn't found.
+- [x] **Step 3:** `npm install --save-exact zod@4.6.7` and `npm install --save-exact --save-dev yaml@2.9.1`. Set the three `tsconfig.json` flags. Implement the schemas with `z.strictObject`, `z.discriminatedUnion('kind', ...)`, and `.check()` refinements.
+- [x] **Step 4:** `npx vitest run src/content/schema && npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): Zod schemas and types for every content file`.
 
 ### Task 2: Body markdown subset
 
@@ -313,14 +315,14 @@ parseMarkdown(src: string): { blocks: MdBlock[]; errors: MdError[] }
 parseInline(src: string): { inline: MdInline[]; errors: MdError[] }
 ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - ``'A **bold** and `code` line'`` gives one `p` with text, strong, text, and code.
   - `':::card Chaining\nEach bucket holds a list.\n[[figure:chain]]\n:::'` gives a card titled `Chaining` holding a `p` and `{ t: 'figure', key: 'chain' }`. Two cards in a row give two card blocks. `:::analogy` gives tone `analogy` and title null.
   - These give one error each, with exactly this message: `<b>hi</b>` (line 1, column 1): `Raw HTML isn't allowed. Use **bold** or *italic*.`; `# Title`: `Use ## or ### for headings. The step title is the top heading.`; `![x](https://a.png)`: `Images aren't allowed. Use a figure.`; `[x](http://a.com)`: `Links must start with https://.`; an unclosed `:::card` (at its own line): `This card isn't closed. End it with a ::: line.`; a card inside a card: `Cards can't be nested.`; `parseInline('- item')`: `Only inline markup is allowed here.`; `**open`: `This ** isn't closed.`
-- [ ] **Step 2:** `npx vitest run src/content/markdown.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement a line-based block parser and a small inline tokenizer. No markdown library.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): body markdown subset parser`.
+- [x] **Step 2:** `npx vitest run src/content/markdown.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement a line-based block parser and a small inline tokenizer. No markdown library.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): body markdown subset parser`.
 
 ### Task 3: Puzzle rule checker
 
@@ -348,7 +350,7 @@ validatePuzzle(puzzle: Puzzle): string[]          // plain messages, [] when val
 - `checkOrder` throws an `Error` for an unknown or repeated ID in `placed` (a caller bug, not a learner mistake).
 - `validatePuzzle` messages (rules numbered from 1): `Block ID "a" is used twice.`, `Rule 3 names unknown block "q".`, `Rule 3 names distractor "x". Rules can only name blocks that belong in the answer.`, `Rule 4: "d" must be indented deeper than "c".`, `Block "e" isn't named by any rule.`, `The answer includes distractor "x".`, `The answer must use every other block exactly once (missing "g").`, `The answer breaks rule 2: <why>`, and `The rules accept the answer in reverse, so they don't pin the order.`
 
-- [ ] **Step 1: Write the failing tests.** The fixture is the mockup's `put(key, value)` puzzle with the port's seven rules: before a b, before b c, adjacent c d, before d e, before d g, before g f, before e f.
+- [x] **Step 1: Write the failing tests.** The fixture is the mockup's `put(key, value)` puzzle with the port's seven rules: before a b, before b c, adjacent c d, before d e, before d g, before g f, before e f.
   - `[a,b,c,d,e,g,f]` passes, and so does `[a,b,c,d,g,e,f]` (a valid order other than the answer).
   - `[a,b,c,d,g,f,e]` fails on rule 7 (`before e f`) and highlights `f`.
   - `[a,x,b,c,d,e,g,f]` fails as `distractor`, highlights `x`, and shows x's text. It still does when a rule is also broken.
@@ -357,10 +359,10 @@ validatePuzzle(puzzle: Puzzle): string[]          // plain messages, [] when val
   - `first`, `last`, and `indent` each have a small fixture. For indent with blocks p (0), q (1), r (0) and `indent q in p`: `[p,q,r]` passes, and `[p,r,q]` fails and highlights `q`.
   - An unknown ID in `placed` throws.
   - `validatePuzzle` returns each message above from a fixture made to trigger it, and `[]` for the port fixture.
-- [ ] **Step 2:** `npx vitest run src/content/puzzle-rules.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement both functions. The reverse check runs `checkOrder` on the reversed answer.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(content): shared puzzle rule checker`.
+- [x] **Step 2:** `npx vitest run src/content/puzzle-rules.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement both functions. The reverse check runs `checkOrder` on the reversed answer.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(content): shared puzzle rule checker`.
 
 ### Task 4: YAML with line numbers
 
@@ -681,9 +683,9 @@ Depends on the design-system figure primitives (design-system Task 10: `Figure`,
 
 ## Tracker
 
-- [ ] Task 1: Schemas and types
-- [ ] Task 2: Body markdown subset
-- [ ] Task 3: Puzzle rule checker
+- [x] Task 1: Schemas and types
+- [x] Task 2: Body markdown subset
+- [x] Task 3: Puzzle rule checker
 - [ ] Task 4: YAML with line numbers
 - [ ] Task 5: Loader and cross-checks
 - [ ] Task 6: Released IDs and retired.yaml
