@@ -22,11 +22,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL },
-  // The build comes from `npm run verify` (or `npm run build`).
+  // The build comes from `npm run verify` (or `npm run build`). A server already on the port is never
+  // reused, so a stale or unrelated process can't make the suite pass. Set PW_REUSE=1 to opt in.
   webServer: {
     command: 'npm run start -- -p 4173',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: process.env.PW_REUSE === '1',
   },
   projects,
 });

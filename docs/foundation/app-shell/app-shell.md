@@ -149,9 +149,11 @@ This task is the reviewer session's, not an orchestrator's. Steps marked **(user
 **Files:** create everything in the file structure above except `app/sw.ts`, `app/manifest.ts`, `src/shell/*` (later tasks), and the icons. Pages are created in Task 4.
 
 **Interfaces:**
-- Produces: npm scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`, `verify`. `content:check`, `examples:test`, and `test:gallery` are listed from the start and print "skipped" until content-format, code-examples, and design-system add those scripts.
-- Produces: `scripts/verify.mjs` reads an ordered `STEPS` array of `[label, command]` and skips steps whose npm script doesn't exist yet.
-- Produces: `scripts/check-progress.mjs`, run as `npm run progress:check`. It exports `readHeader(markdown: string): { status: string; active: string; next: string; waitingOn: string }` (from the four `- **Field:** value` lines after the `progress-header` comment) and `checkProgress(root: string): string[]` (one message per mismatch, `[]` when everything agrees). It compares each `docs/<feature>/PROGRESS.md` header with that feature's row in the root `PROGRESS.md` Status table (the row whose link points at the file), and reports a missing header, a missing row, or a field that differs: `docs/content/PROGRESS.md: Next is "content-format Task 2" but the root Status table says "content-format Task 1".` It exits 1 when there are messages.
+- Produces: npm scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`, `progress:check`, `lockfile:check`, `verify`. `content:check`, `examples:test`, and `test:gallery` are listed from the start and print "skipped" until content-format, code-examples, and design-system add those scripts.
+- Produces: `scripts/verify.mjs` reads an ordered `STEPS` array of `[label, command]` (the first is `lockfile:check`) and skips steps whose npm script doesn't exist yet.
+- Produces: `scripts/check-lockfile.mjs`, run as `npm run lockfile:check`. It exports `checkLockfile(text)` and `checkLockfileFile(path)` (messages, `[]` when clean) and exits 1 when any `resolved` URL in `package-lock.json` is not on `https://registry.npmjs.org/`, or the lockfile is missing or unparseable. Workspace links (`link: true`) are fine.
+- Produces: Playwright never reuses a server already on port 4173 (verify fails if the port is busy). `PW_REUSE=1` opts in. The smoke test asserts the heading text "SWEKrunch".
+- Produces: `scripts/check-progress.mjs`, run as `npm run progress:check`. It exports `readHeader(markdown: string): { status: string; active: string; next: string; waitingOn: string }` (from the four `- **Field:** value` lines after the `progress-header` comment) and `checkProgress(root: string): string[]` (one message per mismatch, `[]` when everything agrees). It compares each `docs/<feature>/PROGRESS.md` header with that feature's row in the root `PROGRESS.md` Status table (the row whose link points at the file), and reports a missing header, a missing row, or a field that differs (the header must be the four lines directly after the comment, in order; a row linking a nonexistent file, a row with other than 5 cells, and duplicate rows are errors; cells split on unescaped pipes and `\|` is unescaped before comparing): `docs/content/PROGRESS.md: Next is "content-format Task 2" but the root Status table says "content-format Task 1".` It exits 1 when there are messages.
 
 - [x] **Step 1: Write the failing test** `src/smoke.test.ts`:
 
@@ -160,7 +162,7 @@ import { test, expect } from 'vitest';
 import { STEPS } from '../scripts/verify.mjs';
 test('verify runs checks in the agreed order', () => {
   expect(STEPS.map(([label]) => label)).toEqual(
-    ['progress:check', 'lint', 'typecheck', 'test', 'content:check', 'examples:test', 'build', 'test:e2e', 'test:gallery']);
+    ['lockfile:check', 'progress:check', 'lint', 'typecheck', 'test', 'content:check', 'examples:test', 'build', 'test:e2e', 'test:gallery']);
 });
 ```
 

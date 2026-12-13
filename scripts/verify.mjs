@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** @type {Array<[label: string, command: string]>} */
 export const STEPS = [
+  ['lockfile:check', 'npm run lockfile:check'],
   ['progress:check', 'npm run progress:check'],
   ['lint', 'npm run lint'],
   ['typecheck', 'npm run typecheck'],

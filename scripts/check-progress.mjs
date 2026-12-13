@@ -11,13 +11,14 @@ const FIELDS = [
   ['waitingOn', 'Waiting on'],
 ];
 
+// The header is the four "- **Field:** value" lines directly after the progress-header comment, in order.
 function parseHeader(markdown) {
-  const marker = markdown.indexOf('<!-- progress-header');
-  if (marker === -1) return null;
-  const after = markdown.slice(marker);
+  const comment = markdown.match(/<!--\s*progress-header[\s\S]*?-->[ \t]*\r?\n/);
+  if (!comment) return null;
+  const lines = markdown.slice(comment.index + comment[0].length).split(/\r?\n/);
   const header = {};
-  for (const [key, label] of FIELDS) {
-    const match = after.match(new RegExp(`^- \\*\\*${label}:\\*\\*[ \\t]*(.*)$`, 'm'));
+  for (const [index, [key, label]] of FIELDS.entries()) {
+    const match = (lines[index] ?? '').match(new RegExp(`^- \\*\\*${label}:\\*\\*[ \\t]*(.*)$`));
     if (!match) return null;
     header[key] = match[1].trim();
   }
@@ -27,20 +28,30 @@ function parseHeader(markdown) {
 /** @param {string} markdown */
 export function readHeader(markdown) {
   const header = parseHeader(markdown);
-  if (!header) throw new Error('No progress-header comment with the four fields (Status, Active, Next, Waiting on).');
+  if (!header) {
+    throw new Error('No progress-header comment followed directly by the four fields (Status, Active, Next, Waiting on).');
+  }
   return header;
 }
 
-// Maps "docs/<feature>/PROGRESS.md" to that feature's row in the root Status table.
+// Splits a table row on unescaped pipes and unescapes "\|" in each cell.
+function splitCells(line) {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replaceAll('\\|', '|'));
+}
+
+// Maps "docs/<feature>/PROGRESS.md" to the root Status table rows that link it (normally exactly one).
 function readStatusRows(rootMarkdown) {
   const rows = new Map();
   for (const line of rootMarkdown.split('\n')) {
     if (!line.trimStart().startsWith('|')) continue;
     const link = line.match(/\]\((docs\/[^)\s]+\/PROGRESS\.md)\)/);
     if (!link) continue;
-    const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-    const [, status, active, next, waitingOn] = cells;
-    rows.set(link[1], { status, active, next, waitingOn });
+    rows.set(link[1], [...(rows.get(link[1]) ?? []), splitCells(line)]);
   }
   return rows;
 }
@@ -57,22 +68,38 @@ export function checkProgress(root) {
   const features = existsSync(docsDir)
     ? readdirSync(docsDir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory() && existsSync(join(docsDir, entry.name, 'PROGRESS.md')))
-        .map((entry) => entry.name)
+        .map((entry) => `docs/${entry.name}/PROGRESS.md`)
         .sort()
     : [];
 
-  for (const feature of features) {
-    const path = `docs/${feature}/PROGRESS.md`;
+  for (const path of rows.keys()) {
+    if (!features.includes(path)) {
+      messages.push(`${path}: the root Status table links to this file but it does not exist.`);
+    }
+  }
+
+  for (const path of features) {
     const header = parseHeader(readFileSync(join(root, path), 'utf8'));
     if (!header) {
-      messages.push(`${path}: missing the progress-header comment or one of its four fields.`);
+      messages.push(`${path}: missing the progress-header comment, or the four fields do not directly follow it in order.`);
       continue;
     }
-    const row = rows.get(path);
-    if (!row) {
+    const matches = rows.get(path) ?? [];
+    if (matches.length === 0) {
       messages.push(`${path}: no row in the root Status table links to this file.`);
       continue;
     }
+    if (matches.length > 1) {
+      messages.push(`${path}: duplicate row in the root Status table.`);
+      continue;
+    }
+    const cells = matches[0];
+    if (cells.length !== 5) {
+      messages.push(`${path}: its root Status table row has ${cells.length} cells, expected 5.`);
+      continue;
+    }
+    const [, status, active, next, waitingOn] = cells;
+    const row = { status, active, next, waitingOn };
     for (const [key, label] of FIELDS) {
       if (header[key] !== row[key]) {
         messages.push(`${path}: ${label} is "${header[key]}" but the root Status table says "${row[key]}".`);

@@ -3,6 +3,7 @@ import { STEPS } from '../scripts/verify.mjs';
 
 test('verify runs checks in the agreed order', () => {
   expect(STEPS.map(([label]) => label)).toEqual([
+    'lockfile:check',
     'progress:check',
     'lint',
     'typecheck',
