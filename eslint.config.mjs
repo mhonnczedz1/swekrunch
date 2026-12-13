@@ -2,6 +2,10 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypescript from 'eslint-config-next/typescript';
 
+const NODE_SOURCE = '/^node:/';
+const DYNAMIC_MESSAGE =
+  'The content build and Node modules are for src/content/build/ only. A dynamic import() or require() does not get around that.';
+
 // A module specifier with a `build` path segment (./build, ../build/x.ts, @/content/build).
 const BUILD_SOURCE = '/(^|[^A-Za-z0-9_-])build($|[^A-Za-z0-9_-])/';
 
@@ -24,7 +28,7 @@ export default defineConfig([
   ...nextTypescript,
   {
     // Node-only code stays in the content build. The app (and everything it bundles) never imports it.
-    files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}', 'src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
     ignores: [
       'src/content/build/**',
       '**/*.test.ts',
@@ -44,6 +48,13 @@ export default defineConfig([
           selector: `ExportNamedDeclaration[exportKind='value'][source.value=${BUILD_SOURCE}] > ExportSpecifier[exportKind='type']`,
           message: 'Use a top-level `export type { ... } from` for the content build. An inline `type` specifier is not erased.',
         },
+        // `no-restricted-imports` ignores `import()` and `require()`, so those get their own selectors.
+        ...[BUILD_SOURCE, NODE_SOURCE].flatMap((source) => [
+          { selector: `ImportExpression[source.value=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `ImportExpression[source.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
+        ]),
       ],
       'no-restricted-imports': [
         'error',

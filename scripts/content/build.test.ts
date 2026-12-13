@@ -22,8 +22,13 @@ function tempDir(): string {
 }
 
 /** Runs the CLI in `cwd` (a temp folder, so `--strict` never sees this repo's git history). */
-function run(args: string[], cwd: string = tempDir()) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' });
+function run(args: string[], cwd: string = tempDir(), repoRoot: string = tmpdir()) {
+  // The temp folders stand in for the repo, so --out may point into them. Destructive cases pass a real temp repo.
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, SWK_REPO_ROOT: repoRoot },
+  });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, all: result.stdout + result.stderr };
 }
 
@@ -65,7 +70,7 @@ describe('content build CLI', () => {
     const lines = result.stdout.trim().split('\n');
     expect(lines.at(-1)).toBe('content: 1 path, 1 course, 1 unit, 1 lesson, 15 questions, 0 mocks');
     expect(lines.slice(0, -1).every((line) => / warning: /.test(line))).toBe(true);
-    expect(readdirSync(out).sort()).toEqual(['catalog.ts', 'faq.ts', 'figure-refs.ts', 'lessons', 'loaders.ts', 'pools']);
+    expect(readdirSync(out).sort()).toEqual(['.swk-generated', 'catalog.ts', 'faq.ts', 'figure-refs.ts', 'lessons', 'loaders.ts', 'pools']);
   });
 
   it('says what is wrong when the content folder is missing or empty, without crashing', () => {
@@ -91,6 +96,39 @@ describe('content build CLI', () => {
       expect(existsSync(join(root, 'path.yaml'))).toBe(true);
       expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
     }
+  });
+
+  it('refuses an --out outside the repo, inside .git, or full of other files, with a plain error and nothing deleted', () => {
+    const root = makeContentTree();
+    const repo = tempDir();
+    git(repo, 'init', '-q');
+    const outside = tempDir();
+    writeFileSync(join(outside, 'keep.txt'), 'mine');
+    mkdirSync(join(repo, 'docs'));
+    writeFileSync(join(repo, 'docs', 'keep.txt'), 'mine');
+    const cases: [string, string][] = [
+      [outside, 'outside the project'],
+      [join(repo, '.git'), '.git'],
+      [join(repo, 'docs'), 'not generated'],
+    ];
+    for (const [out, why] of cases) {
+      const result = run(['--root', root, '--out', out], repo, repo);
+      expect(result.status, out).toBe(1);
+      expect(result.stderr).toMatch(/^error: Refusing to empty /);
+      expect(result.stderr).toContain(why);
+      expect(result.all).not.toMatch(/at .*\.ts:\d+/);
+    }
+    expect(readFileSync(join(outside, 'keep.txt'), 'utf8')).toBe('mine');
+    expect(readFileSync(join(repo, 'docs', 'keep.txt'), 'utf8')).toBe('mine');
+    expect(existsSync(join(repo, '.git', 'HEAD'))).toBe(true);
+  });
+
+  it('writes the .swk-generated marker, and re-emits into a folder that has it', () => {
+    const root = makeContentTree();
+    const out = join(tempDir(), 'generated');
+    expect(run(['--root', root, '--out', out]).status).toBe(0);
+    expect(existsSync(join(out, '.swk-generated'))).toBe(true);
+    expect(run(['--root', root, '--out', out]).status).toBe(0);
   });
 
   it('rejects an unknown option', () => {

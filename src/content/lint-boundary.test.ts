@@ -76,4 +76,54 @@ describe('content build import boundary', () => {
     expect(await restricted('src/content/build/load.ts', code)).toEqual([]);
     expect(await restricted('src/content/x.test.ts', code.replace('./issues', './build/issues'))).toEqual([]);
   });
+
+  it.each([
+    ["const x = await import('./build/emit.ts');\nexport { x };\n", 'src/content/x.ts'],
+    ["const x = await import('../content/build/load.ts');\nexport { x };\n", 'src/lib/x.ts'],
+    ["const x = await import('@/content/build');\nexport { x };\n", 'app/page.tsx'],
+    ["const x = await import('node:fs');\nexport { x };\n", 'src/content/x.ts'],
+    ["const x = await import(`./build/emit.ts`);\nexport { x };\n", 'src/content/x.ts'],
+    ["const x = () => import('node:path');\nexport { x };\n", 'app/page.tsx'],
+  ])('blocks a dynamic import: %s in %s', async (code, file) => {
+    expect(await restricted(file, code)).toHaveLength(1);
+  });
+
+  it.each([
+    ["const x = require('./build/emit.ts');\nexports.x = x;\n", 'src/content/x.cjs'],
+    ["const x = require('node:fs');\nexports.x = x;\n", 'src/content/x.cjs'],
+    ["const x = require('../content/build');\nexports.x = x;\n", 'src/lib/x.cjs'],
+  ])('blocks a require call: %s in %s', async (code, file) => {
+    expect(await restricted(file, code)).toHaveLength(1);
+  });
+
+  it('allows dynamic imports and requires that are not the build or node:, and in the exempt places', async () => {
+    expect(await restricted('src/content/x.ts', "export const x = () => import('./api.ts');\n")).toEqual([]);
+    expect(await restricted('src/content/x.ts', 'export const x = (name: string) => import(name);\n')).toEqual([]);
+    expect(await restricted('src/content/x.cjs', "exports.x = require('./api.cjs');\n")).toEqual([]);
+    expect(await restricted('src/content/build/x.ts', "export const x = () => import('node:fs');\n")).toEqual([]);
+    expect(await restricted('src/content/x.test.ts', "export const x = () => import('./build/emit.ts');\n")).toEqual([]);
+    expect(await restricted('src/content/x.check.tsx', "export const x = () => import('./build/emit.ts');\n")).toEqual([]);
+  });
+
+  it.each([
+    'src/content/x.js',
+    'src/content/x.jsx',
+    'src/content/x.mjs',
+    'src/content/x.mts',
+    'app/x.js',
+    'app/x.mjs',
+  ])('covers %s, not just .ts and .tsx', async (file) => {
+    expect(await restricted(file, "import * as x from './build/emit.ts';\nexport { x };\n")).toHaveLength(1);
+    expect(await restricted(file, "import * as x from 'node:fs';\nexport { x };\n")).toHaveLength(1);
+  });
+
+  it('covers .cts and .cjs files', async () => {
+    expect(await restricted('src/content/x.cjs', "const x = require('node:fs');\nexports.x = x;\n")).toHaveLength(1);
+    expect(await restricted('src/content/x.cts', "const x = require('node:fs');\nexport = x;\n")).toHaveLength(1);
+  });
+
+  it('keeps the exemptions for the widened extensions', async () => {
+    expect(await restricted('src/content/build/x.mjs', "import * as x from 'node:fs';\nexport { x };\n")).toEqual([]);
+    expect(await restricted('src/content/build/x.js', "import * as x from 'node:fs';\nexport { x };\n")).toEqual([]);
+  });
 }, 30_000); // each test spawns ESLint, so don't depend on machine load

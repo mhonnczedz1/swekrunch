@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,10 +16,25 @@ afterAll(() => {
   for (const dir of outDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+/** A throwaway git repo standing in for the project. Destructive cases run here, never against the real repo. */
+function tempRepo(): string {
+  const repo = mkdtempSync(join(tmpdir(), 'swk-repo-'));
+  outDirs.push(repo);
+  execFileSync('git', ['init', '--quiet'], { cwd: repo });
+  return repo;
+}
+
+let sharedRepo: string | undefined;
+
 function outDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'swk-emit-'));
-  outDirs.push(dir);
+  sharedRepo ??= tempRepo();
+  const dir = mkdtempSync(join(sharedRepo, 'out-'));
   return join(dir, 'generated');
+}
+
+/** `emitContent` with the temp repo as the project root. */
+function emit(bundle: ContentBundle, out: string, root: string, repo: string = (sharedRepo ??= tempRepo())): void {
+  emitContent(bundle, out, root, repo);
 }
 
 /** A loaded bundle with two lessons (only l1 is listed as having a figures.tsx), a mock, and an app FAQ entry. */
@@ -41,7 +57,7 @@ describe('emitContent', () => {
   it('writes every module, each starting with the generated header', () => {
     const { bundle, root } = fixtureBundle();
     const out = outDir();
-    emitContent(bundle, out, root);
+    emit(bundle, out, root);
     for (const name of [
       'catalog.ts',
       'lessons/l1.ts',
@@ -60,7 +76,7 @@ describe('emitContent', () => {
   it('writes data modules as typed JSON.parse of a string literal', () => {
     const { bundle, root } = fixtureBundle();
     const out = outDir();
-    emitContent(bundle, out, root);
+    emit(bundle, out, root);
     const text = readFileSync(join(out, 'lessons/l1.ts'), 'utf8');
     expect(text).toMatch(/^import type \{ BuiltLesson \} from '\.\..*types\.ts';$/m);
     expect(text).toMatch(/^const data: BuiltLesson = JSON\.parse\(".*"\);$/m);
@@ -70,7 +86,7 @@ describe('emitContent', () => {
   it('writes a lesson module whose value deep-equals the bundle lesson', async () => {
     const { bundle, root } = fixtureBundle();
     const out = outDir();
-    emitContent(bundle, out, root);
+    emit(bundle, out, root);
     const lesson = await import(/* @vite-ignore */ pathToFileURL(join(out, 'lessons/l1.ts')).href);
     expect(lesson.default).toEqual(bundle.lessons[0]);
     const pool = await import(/* @vite-ignore */ pathToFileURL(join(out, 'pools/c1.ts')).href);
@@ -85,10 +101,10 @@ describe('emitContent', () => {
   it('deletes modules that are no longer in the bundle', () => {
     const out = outDir();
     const first = fixtureBundle();
-    emitContent(first.bundle, out, first.root);
+    emit(first.bundle, out, first.root);
     expect(existsSync(join(out, 'lessons/l2.ts'))).toBe(true);
     const second = fixtureBundle(false);
-    emitContent(second.bundle, out, second.root);
+    emit(second.bundle, out, second.root);
     expect(existsSync(join(out, 'lessons/l2.ts'))).toBe(false);
     expect(existsSync(join(out, 'lessons/l1.ts'))).toBe(true);
   });
@@ -96,7 +112,7 @@ describe('emitContent', () => {
   it('writes literal dynamic imports, with figure loaders only for lessons that have figures.tsx', () => {
     const { bundle, root } = fixtureBundle();
     const out = outDir();
-    emitContent(bundle, out, root);
+    emit(bundle, out, root);
     const text = readFileSync(join(out, 'loaders.ts'), 'utf8');
     expect(text).toContain("import('./lessons/l1.ts')");
     expect(text).toContain("import('./lessons/l2.ts')");
@@ -112,19 +128,95 @@ describe('emitContent', () => {
     expect(figureImports[0]).not.toContain('\\');
   });
 
-  it('refuses to empty the repo root, src, or content folders', () => {
-    const { bundle, root } = fixtureBundle();
-    const repo = resolve(import.meta.dirname, '../../..');
-    for (const dir of [repo, join(repo, 'src'), join(repo, 'content'), resolve(repo, '..')]) {
-      expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
+  describe('--out safety', () => {
+    const MARKER = '.swk-generated';
+
+    function populate(dir: string): void {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'keep.txt'), 'mine');
     }
-    expect(existsSync(join(repo, 'package.json'))).toBe(true);
+
+    it.each(['docs', 'app', 'scripts', 'src/content', 'src'])('refuses %s in the repo and deletes nothing', (name) => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      const dir = join(repo, name);
+      populate(dir);
+      expect(() => emit(bundle, dir, root, repo)).toThrow(/Refusing to empty/);
+      expect(readFileSync(join(dir, 'keep.txt'), 'utf8')).toBe('mine');
+    });
+
+    it('refuses the repo root and everything inside .git, even when empty', () => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      mkdirSync(join(repo, '.git', 'empty-sub'), { recursive: true });
+      for (const dir of [repo, join(repo, '.git'), join(repo, '.git', 'empty-sub'), join(repo, '.git', 'new-sub')]) {
+        expect(() => emit(bundle, dir, root, repo), dir).toThrow(/Refusing to empty/);
+      }
+      expect(existsSync(join(repo, '.git', 'HEAD'))).toBe(true);
+      expect(existsSync(join(repo, '.git', 'new-sub'))).toBe(false);
+    });
+
+    it('refuses a folder outside the repo, even when it has the marker', () => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      const outside = mkdtempSync(join(tmpdir(), 'swk-outside-'));
+      outDirs.push(outside);
+      populate(outside);
+      expect(() => emit(bundle, outside, root, repo)).toThrow(/outside the project/);
+      writeFileSync(join(outside, MARKER), 'x\n');
+      expect(() => emit(bundle, outside, root, repo)).toThrow(/outside the project/);
+      expect(readFileSync(join(outside, 'keep.txt'), 'utf8')).toBe('mine');
+    });
+
+    it('refuses a non-empty folder without the marker, and a plain file', () => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      const dir = join(repo, 'something');
+      populate(dir);
+      expect(() => emit(bundle, dir, root, repo)).toThrow(/Refusing to empty.*not generated/);
+      expect(readFileSync(join(dir, 'keep.txt'), 'utf8')).toBe('mine');
+      const file = join(repo, 'a-file');
+      writeFileSync(file, 'x');
+      expect(() => emit(bundle, file, root, repo)).toThrow(/Refusing to empty/);
+      expect(readFileSync(file, 'utf8')).toBe('x');
+    });
+
+    it('empties a folder that has the marker, and rewrites the marker', () => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      const dir = join(repo, 'gen');
+      populate(dir);
+      writeFileSync(join(dir, MARKER), 'old\n');
+      emit(bundle, dir, root, repo);
+      expect(existsSync(join(dir, 'keep.txt'))).toBe(false);
+      expect(readFileSync(join(dir, MARKER), 'utf8')).toBe('generated by scripts/content/build.ts; safe to delete\n');
+      expect(existsSync(join(dir, 'catalog.ts'))).toBe(true);
+    });
+
+    it('accepts an empty or missing folder and writes the marker', () => {
+      const { bundle, root } = fixtureBundle();
+      const repo = tempRepo();
+      const empty = join(repo, 'empty');
+      mkdirSync(empty);
+      emit(bundle, empty, root, repo);
+      expect(existsSync(join(empty, MARKER))).toBe(true);
+      const missing = join(repo, 'src', 'content', 'generated');
+      emit(bundle, missing, root, repo);
+      expect(existsSync(join(missing, MARKER))).toBe(true);
+    });
+
+    it('keeps the marker inside src/content/generated/ out of git', () => {
+      const repo = resolve(import.meta.dirname, '../../..');
+      expect(execFileSync('git', ['check-ignore', 'src/content/generated/.swk-generated'], { cwd: repo, encoding: 'utf8' }).trim()).toBe(
+        'src/content/generated/.swk-generated',
+      );
+    });
   });
 
   it('refuses an out folder that is the content root, holds it, or sits inside it, and deletes nothing', () => {
     const { bundle, root } = fixtureBundle();
     for (const dir of [root, dirname(root), join(root, 'courses'), join(root, 'generated')]) {
-      expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
+      expect(() => emit(bundle, dir, root), dir).toThrow(/Refusing to empty/);
     }
     expect(existsSync(join(root, 'path.yaml'))).toBe(true);
     expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
@@ -138,10 +230,10 @@ describe('emitContent', () => {
     symlinkSync(dirname(root), toParent);
     // A not-yet-existing folder under a symlink resolves through its nearest existing parent.
     for (const dir of [toRoot, toParent, join(toRoot, 'new-folder')]) {
-      expect(() => emitContent(bundle, dir, root), dir).toThrow(/Refusing to empty/);
+      expect(() => emit(bundle, dir, root), dir).toThrow(/Refusing to empty/);
     }
     // A content root reached through a symlink is compared by its real path too.
-    expect(() => emitContent(bundle, root, toRoot)).toThrow(/Refusing to empty/);
+    expect(() => emit(bundle, root, toRoot)).toThrow(/Refusing to empty/);
     expect(existsSync(join(root, 'path.yaml'))).toBe(true);
     expect(existsSync(join(root, 'courses/c1/u1/l1/lesson.yaml'))).toBe(true);
   });

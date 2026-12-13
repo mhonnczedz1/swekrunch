@@ -47,13 +47,12 @@ const MAX_NAMED = 5;
 
 export type LoadResult = { bundle: ContentBundle | null; issues: ContentIssue[] };
 
-/** Names of the entries of `dir` that `keep` accepts, sorted, skipping dot files. Empty when `dir` is missing. */
-function entries(dir: string, keep: (name: string, isDir: boolean) => boolean): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => !entry.name.startsWith('.') && keep(entry.name, entry.isDirectory()))
-    .map((entry) => entry.name)
-    .sort();
+/** Plain words for a failed read, never a stack trace. `ENOTDIR` means a file sits where a folder should be. */
+function readFailure(error: unknown): string {
+  const code = (error as { code?: unknown }).code;
+  if (code === 'ENOTDIR') return 'Expected a folder here.';
+  if (code === 'EACCES' || code === 'EPERM') return "Couldn't read this (permission denied).";
+  return `Couldn't read this (${typeof code === 'string' ? code : error instanceof Error ? error.message : String(error)}).`;
 }
 
 const isDir = (_name: string, dir: boolean): boolean => dir;
@@ -73,13 +72,47 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
   const sink: ContentIssue[] = [];
   const relative = (...parts: string[]) => posix.join(rootName, ...parts);
 
+  /** Reports a failed read at `file` (once per file). */
+  function reportRead(file: string, error: unknown): void {
+    if (sink.some((issue) => issue.file === file && issue.severity === 'error' && issue.line === 1 && issue.column === 1 && issue.message === readFailure(error))) return;
+    sink.push({ severity: 'error', file, line: 1, column: 1, message: readFailure(error) });
+  }
+
+  /**
+   * Names of the entries of `dir` that `keep` accepts, sorted, skipping dot files. Empty when `dir` is
+   * missing, or when it can't be read (a file where a folder should be, no permission), which is reported at `file`.
+   */
+  function entries(dir: string, file: string, keep: (name: string, isDir: boolean) => boolean): string[] {
+    if (!existsSync(dir)) return [];
+    try {
+      return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => !entry.name.startsWith('.') && keep(entry.name, entry.isDirectory()))
+        .map((entry) => entry.name)
+        .sort();
+    } catch (error) {
+      reportRead(file, error);
+      return [];
+    }
+  }
+
+  /** The text of `abs`, or null (reported at `file`) when it can't be read. */
+  function readText(abs: string, file: string): string | null {
+    try {
+      return readFileSync(abs, 'utf8');
+    } catch (error) {
+      reportRead(file, error);
+      return null;
+    }
+  }
+
   function loadYaml<T>(abs: string, file: string, schema: z.ZodType<T>, what: string): Loaded<T> | null {
     if (!isFile(abs)) {
       const message = existsSync(abs) ? `${what} is a folder, not a file.` : `Missing ${what}.`;
       sink.push({ severity: 'error', file, line: 1, column: 1, message });
       return null;
     }
-    const text = readFileSync(abs, 'utf8');
+    const text = readText(abs, file);
+    if (text === null) return null;
     const doc = readYaml(file, text);
     const { value, issues } = parseWith(schema, doc);
     sink.push(...issues);
@@ -95,6 +128,14 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
     }
   }
 
+  /** True when `figures.tsx` exists. A folder of that name is reported (a file is required). */
+  function lessonHasFigures(lessonAbs: string, file: string): boolean {
+    const abs = join(lessonAbs, 'figures.tsx');
+    if (!existsSync(abs)) return false;
+    if (!isFile(abs)) sink.push({ severity: 'error', file, line: 1, column: 1, message: 'figures.tsx must be a file.' });
+    return true;
+  }
+
   const tree: Tree = {
     path: loadYaml(join(root, 'path.yaml'), relative('path.yaml'), PathSchema, 'path.yaml'),
     courses: [],
@@ -103,19 +144,19 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
   };
 
   warnYml(root, [], ['path.yml', 'faq.yml', 'retired.yml']);
-  for (const courseDir of entries(join(root, 'courses'), isDir)) {
+  for (const courseDir of entries(join(root, 'courses'), relative('courses'), isDir)) {
     const courseAbs = join(root, 'courses', courseDir);
     warnYml(courseAbs, ['courses', courseDir], ['course.yml']);
-    const units: UnitNode[] = entries(courseAbs, isDir).map((unitDir) => {
+    const units: UnitNode[] = entries(courseAbs, relative('courses', courseDir), isDir).map((unitDir) => {
       const unitAbs = join(courseAbs, unitDir);
       warnYml(unitAbs, ['courses', courseDir, unitDir], ['unit.yml']);
-      const lessons: LessonNode[] = entries(unitAbs, isDir).map((lessonDir) => {
+      const lessons: LessonNode[] = entries(unitAbs, relative('courses', courseDir, unitDir), isDir).map((lessonDir) => {
         const absDir = join(unitAbs, lessonDir);
         warnYml(absDir, ['courses', courseDir, unitDir, lessonDir], ['lesson.yml']);
         return {
           dir: lessonDir,
           absDir,
-          hasFigures: existsSync(join(absDir, 'figures.tsx')),
+          hasFigures: lessonHasFigures(absDir, relative('courses', courseDir, unitDir, lessonDir, 'figures.tsx')),
           loaded: loadYaml(
             join(absDir, 'lesson.yaml'),
             relative('courses', courseDir, unitDir, lessonDir, 'lesson.yaml'),
@@ -147,10 +188,11 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
     });
   }
 
-  for (const name of entries(join(root, 'mocks'), (file, dir) => !dir && file.endsWith('.yml'))) {
+  const mockFiles = entries(join(root, 'mocks'), relative('mocks'), (_file, dir) => !dir);
+  for (const name of mockFiles.filter((file) => file.endsWith('.yml'))) {
     warnYml(join(root, 'mocks'), ['mocks'], [name]);
   }
-  for (const name of entries(join(root, 'mocks'), (file, dir) => !dir && file.endsWith('.yaml'))) {
+  for (const name of mockFiles.filter((file) => file.endsWith('.yaml'))) {
     tree.mocks.push({
       name: name.slice(0, -'.yaml'.length),
       loaded: loadYaml(join(root, 'mocks', name), relative('mocks', name), MockSchema, name),
@@ -184,8 +226,9 @@ export function loadContent(root: string, opts: LoadOptions = {}): LoadResult {
 
 /**
  * The released-ID checks. A missing `released-ids.txt` means nothing has shipped: no ID can be gone,
- * and the "new IDs aren't listed" check has nothing to compare with, so it stays quiet (even with
- * `strict`) until `content:lock` writes the first ledger. A missing `retired.yaml` means none retired.
+ * and the "new IDs aren't listed" check has nothing to compare with, so it stays quiet until
+ * `content:lock` writes the first ledger. With `strict`, a missing ledger is an error (once the content
+ * holds any ID). A missing `retired.yaml` means none retired.
  * Gone, reused, and unreleased need the IDs of a tree that loaded, so they run only when it has no
  * other errors. The deleted-line check and the file's own format errors run regardless.
  */
@@ -204,7 +247,12 @@ function checkLedger(
   const ledgerPath = join(root, 'released-ids.txt');
   let ledgerText: string | null = null;
   if (isFile(ledgerPath)) {
-    ledgerText = readFileSync(ledgerPath, 'utf8');
+    try {
+      ledgerText = readFileSync(ledgerPath, 'utf8');
+    } catch (cause) {
+      error(ledgerFile, 1, 1, readFailure(cause));
+      return;
+    }
   } else if (existsSync(ledgerPath)) {
     error(ledgerFile, 1, 1, 'released-ids.txt is a folder, not a file.');
     return;
@@ -262,7 +310,13 @@ function loadRetired(abs: string, file: string, sink: ContentIssue[]): { value: 
     return null;
   }
   if (!existsSync(abs)) return { value: { retired: [] }, doc: readYaml(file, '') };
-  const text = readFileSync(abs, 'utf8');
+  let text: string;
+  try {
+    text = readFileSync(abs, 'utf8');
+  } catch (cause) {
+    sink.push({ severity: 'error', file, line: 1, column: 1, message: readFailure(cause) });
+    return null;
+  }
   const doc = readYaml(file, text);
   if (text.trim() === '' && doc.issues.length === 0) return { value: { retired: [] }, doc };
   const { value, issues } = parseWith(RetiredSchema, doc);

@@ -5,6 +5,9 @@
 //
 // --strict  new IDs missing from released-ids.txt are errors, and the ledger is checked against main's.
 // --lock    appends the current IDs to <root>/released-ids.txt.
+//
+// --out must be empty, missing, or hold a `.swk-generated` marker (this script writes it), and sit inside the repo.
+// SWK_REPO_ROOT overrides the repo root (found from this file's location) and exists for the tests.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -109,7 +112,7 @@ function main(argv: string[]): number {
   }
 
   try {
-    emitContent(bundle, out, root);
+    emitContent(bundle, out, root, process.env.SWK_REPO_ROOT === undefined ? undefined : resolve(process.env.SWK_REPO_ROOT));
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
     return 1;

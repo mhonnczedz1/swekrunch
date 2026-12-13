@@ -63,7 +63,14 @@ export function checkLessonExamples(
   const code: Partial<ExampleCode> = {};
   for (const lang of LANGUAGES) {
     const name = EXAMPLE_FILES[lang][0];
-    const source = readFileSync(join(lessonDir, name), 'utf8');
+    let source: string;
+    try {
+      source = readFileSync(join(lessonDir, name), 'utf8');
+    } catch {
+      report(['steps', first, 'kind'], `Couldn't read ${name} (permission denied).`);
+      sound = false;
+      continue;
+    }
     const lines = source.split(/\r?\n/);
     const showAt = lines.findIndex((line) => line.includes('region show'));
     if (lines.filter((line) => line.includes('region show')).length > 1) {

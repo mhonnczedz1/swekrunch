@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
@@ -680,6 +680,54 @@ describe('check 9: figures', () => {
         'This lesson uses figures but has no figures.tsx.',
       ),
     ]);
+  });
+});
+
+describe('check 9: figures.tsx must be a file', () => {
+  it('flags a folder named figures.tsx', () => {
+    const root = makeContentTree();
+    rmSync(join(root, 'courses/c1/u1/l1/figures.tsx'));
+    mkdirSync(join(root, 'courses/c1/u1/l1/figures.tsx'));
+    const { bundle, issues } = loadContent(root);
+    expect(bundle).toBeNull();
+    expect(real(issues).map((i) => `${i.file}:${i.line}:${i.column} ${i.message}`)).toContain(
+      'content/courses/c1/u1/l1/figures.tsx:1:1 figures.tsx must be a file.',
+    );
+  });
+});
+
+describe('a folder the loader walks is not a folder', () => {
+  it.each([
+    ['courses', 'content/courses'],
+    ['mocks', 'content/mocks'],
+  ])('reports a plain file at %s, without a stack trace', (rel, file) => {
+    const root = makeContentTree((files) => {
+      files['mocks/m1.yaml'] = mockFixture('m1');
+    });
+    rmSync(join(root, rel), { recursive: true, force: true });
+    writeFileSync(join(root, rel), 'not a folder');
+    const { bundle, issues } = loadContent(root);
+    expect(bundle).toBeNull();
+    const here = issues.filter((i) => i.file === file);
+    expect(here).toEqual([{ severity: 'error', file, line: 1, column: 1, message: 'Expected a folder here.' }]);
+  });
+
+  it('reports a folder it cannot read (permission denied), and a file it cannot read', () => {
+    const root = makeContentTree();
+    const unit = join(root, 'courses/c1/u1');
+    const yaml = join(root, 'path.yaml');
+    chmodSync(unit, 0o000);
+    chmodSync(yaml, 0o000);
+    try {
+      const { bundle, issues } = loadContent(root);
+      expect(bundle).toBeNull();
+      const denied = "Couldn't read this (permission denied).";
+      expect(issues).toContainEqual({ severity: 'error', file: 'content/courses/c1/u1', line: 1, column: 1, message: denied });
+      expect(issues).toContainEqual({ severity: 'error', file: 'content/path.yaml', line: 1, column: 1, message: denied });
+    } finally {
+      chmodSync(unit, 0o755);
+      chmodSync(yaml, 0o644);
+    }
   });
 });
 
