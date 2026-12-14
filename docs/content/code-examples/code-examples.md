@@ -62,6 +62,7 @@ Test runner configuration, the folder for shared test helpers, and the syntax hi
 - `scripts/examples/` runs on Node 26 type stripping: relative imports with the `.ts` extension, `import type` for types, erasable syntax only.
 - Node-only tests start with `// @vitest-environment node`. Tests that spawn pytest, node, or Go go only in `*.tools.test.ts` files (run by `examples:test`, never by `npm test`) and use `{ timeout: 60_000 }`. Every other test file passes with no `.venv`, no pytest, and no Go, and never reads the repo's `.venv`.
 - macOS and Linux only (the venv's interpreter is `.venv/bin/python`).
+- Examples are trusted code. The runner passes them a minimal environment (an allowlist in `exampleEnv`) and runs Go offline, but it does not sandbox them: they can still write files and open sockets. Reviewers must read example code as code.
 - `.venv/`, `__pycache__/`, and `.pytest_cache/` are never committed. Check what is staged before every commit.
 
 ### Review focus

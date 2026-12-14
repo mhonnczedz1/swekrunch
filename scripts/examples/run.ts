@@ -11,6 +11,24 @@ import { readPins, toolchainProblems } from './toolchains.ts';
 
 type Options = { root: string; venv: string; env: NodeJS.ProcessEnv; log: (text: string) => void };
 
+const ENV_ALLOWLIST = [
+  'PATH', 'HOME', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'TZ', 'TERM',
+  'GOROOT', 'GOPATH', 'GOCACHE', 'GOMODCACHE', 'GOENV',
+];
+
+/**
+ * The environment example code runs with: only the allowlisted variables of `parent` (the tools'
+ * own needs), so a token or secret in the parent's environment is never visible to an example.
+ */
+export function exampleEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const name of ENV_ALLOWLIST) {
+    const value = parent[name];
+    if (value !== undefined) env[name] = value;
+  }
+  return env;
+}
+
 /** One tool run: the exit code (null when it never started or was killed) and its stdout and stderr together. */
 function runTool(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): { status: number | null; output: string; error?: string } {
   const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: 300_000, maxBuffer: 64 * 1024 * 1024 });
@@ -43,7 +61,8 @@ export function formatSummary(examples: number, failures: Failure[]): string {
 export function runExamples(opts: Options): { examples: number; failures: Failure[] } {
   const root = resolve(opts.root);
   const venv = resolve(opts.venv);
-  const { env, log } = opts;
+  const env = exampleEnv(opts.env);
+  const { log } = opts;
   const examples = findExamples(root);
   if (examples.length === 0) {
     return { examples: 0, failures: [{ language: null, text: 'No examples found under content/courses.' }] };

@@ -79,6 +79,19 @@ describe('the runner with real tools', () => {
     expect(failureLines(out)).toEqual([`  ${lang.padEnd(11)}${REL}/${lang}: tests failed (see the output above).`]);
   });
 
+  it('does not pass the parent environment to example code', { timeout: 60_000 }, () => {
+    const root = makeExampleRepo((files) => {
+      files['examples/python/test_solution.py'] = 'import os\n' + (files['examples/python/test_solution.py'] as string) +
+        "\n\ndef test_does_not_see_the_secret():\n    assert 'SWK_SECRET' not in os.environ\n";
+      files['examples/javascript/solution.test.js'] += "\ntest('does not see the secret', () => {\n  assert.equal(process.env.SWK_SECRET, undefined);\n});\n";
+      files['examples/go/solution_test.go'] = (files['examples/go/solution_test.go'] as string).replace('import "testing"', 'import (\n\t"os"\n\t"testing"\n)') +
+        '\nfunc TestDoesNotSeeTheSecret(t *testing.T) {\n\tif _, set := os.LookupEnv("SWK_SECRET"); set {\n\t\tt.Fatal("SWK_SECRET is visible")\n\t}\n}\n';
+    });
+    const { status, out } = run(root, { env: { ...process.env, SWK_SECRET: 'top-secret' } });
+    expect(failureLines(out)).toEqual([]);
+    expect(status).toBe(0);
+  });
+
   it('gives two examples with the same module name their own solutions', { timeout: 60_000 }, () => {
     const root = makeExampleRepo();
     addExample(root, 'l2', (files) => {

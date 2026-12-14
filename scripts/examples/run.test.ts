@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 import { makeExampleRepo, removeExampleRepos } from './fixture.ts';
-import { formatSummary, goFailures, runExamples } from './run.ts';
+import { exampleEnv, formatSummary, goFailures, runExamples } from './run.ts';
 import { toolchainProblems, writeStamp } from './toolchains.ts';
 
 const temps: string[] = [];
@@ -33,6 +33,25 @@ describe('goFailures', () => {
 
   test('ignores packages outside the module', () => {
     expect(goFailures('FAIL\tother/courses/x [build failed]\nFAIL\tmore/courses/y 0.1s\n', 'm')).toEqual([]);
+  });
+});
+
+describe('exampleEnv', () => {
+  test('keeps only the allowlist and drops everything else', () => {
+    const parent = {
+      PATH: '/bin', HOME: '/h', LANG: 'en', LC_ALL: 'C', LC_CTYPE: 'C', TMPDIR: '/t', TZ: 'UTC', TERM: 'xterm',
+      GOROOT: '/g', GOPATH: '/gp', GOCACHE: '/gc', GOMODCACHE: '/gm', GOENV: '/ge',
+      SWK_SECRET: 'x', GITHUB_TOKEN: 'y', NODE_ENV: 'test',
+    };
+    const { SWK_SECRET, GITHUB_TOKEN, NODE_ENV, ...kept } = parent;
+    expect([SWK_SECRET, GITHUB_TOKEN, NODE_ENV]).toHaveLength(3);
+    expect(exampleEnv(parent)).toEqual(kept);
+  });
+
+  test('skips undefined values and does not change the parent', () => {
+    const parent: NodeJS.ProcessEnv = { NODE_ENV: 'test', PATH: '/bin', HOME: undefined, SWK_SECRET: 'x' };
+    expect(exampleEnv(parent)).toEqual({ PATH: '/bin' });
+    expect(parent.SWK_SECRET).toBe('x');
   });
 });
 
