@@ -1,6 +1,6 @@
 // Finding the examples under content/courses and the static checks on each one: the six files,
 // the tests in them, and the JavaScript imports.
-import { readdirSync, readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXAMPLE_FILES, isFile } from '../../src/content/build/examples.ts';
 
@@ -24,6 +24,32 @@ function subfolders(dir: string): string[] {
   }
 }
 
+function isSymlink(path: string): boolean {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Paths (relative to `dir`, posix, sorted) of the symbolic links under `dir`. Nothing is followed,
+ * so a link to a parent folder can't make the walk loop.
+ */
+function symlinksUnder(dir: string, prefix = ''): string[] {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+  } catch {
+    return [];
+  }
+  return entries.flatMap((entry) => {
+    const path = `${prefix}${entry.name}`;
+    if (entry.isSymbolicLink()) return [path];
+    return entry.isDirectory() ? symlinksUnder(join(dir, entry.name), `${path}/`) : [];
+  });
+}
+
 /**
  * Lesson folders (`content/courses/<course>/<unit>/<lesson>`) that hold an `examples/` folder,
  * sorted. Dot folders are skipped. [] when `content/courses` is missing.
@@ -34,7 +60,7 @@ export function findExamples(root: string): Example[] {
     for (const unit of subfolders(join(root, 'content/courses', course))) {
       for (const lesson of subfolders(join(root, 'content/courses', course, unit))) {
         const lessonDir = join(root, 'content/courses', course, unit, lesson);
-        if (subfolders(lessonDir).includes('examples')) {
+        if (subfolders(lessonDir).includes('examples') || isSymlink(join(lessonDir, 'examples'))) {
           found.push({ lessonDir, rel: `content/courses/${course}/${unit}/${lesson}` });
         }
       }
@@ -73,15 +99,36 @@ export function listTests(language: Language, source: string): string[] {
 /**
  * Module specifiers in a JavaScript file, with the 1-based line of each specifier string.
  *
- * A small scanner, not a parser. It skips comments, and string and template literals (so text that
- * merely mentions an import is ignored), and reads the rest as words, strings, and punctuation.
- * It reports a string that follows `import`, `from`, `import(`, or `require(` (not after a `.`).
- * Known limits: it doesn't understand regex literals or `${}` nesting inside templates, and it
- * can't see a specifier built at run time (`import(name)`).
+ * A small scanner, not a parser. It skips comments, regex literals, and string and template
+ * literals (so text that merely mentions an import is ignored), and reads the rest as words,
+ * strings, and punctuation. It reports a string that follows `import`, `from`, `import(`, or
+ * `require(` (not after a `.`). A template literal without `${` counts as a string, so
+ * require(`zod`) is caught.
+ *
+ * A `/` starts a regex literal where an expression may start: at the start of the file, after
+ * punctuation other than `)`, `]`, and `}`, or after a keyword such as `return` or `typeof`.
+ * After a word, number, string, `)`, `]`, or `++`/`--` it is division, so `a / b`, `6 / 2 / 1`,
+ * and `a++ / 2` scan correctly.
+ *
+ * Known limits: a template literal with `${` is skipped (so a specifier built at run time, such as
+ * import(`${name}`) or import(name), can't be seen), `${}` nesting inside templates isn't tracked,
+ * and a regex the heuristic misjudges is still read as punctuation (for example one that starts a
+ * statement right after a `}` or `)`, as in `if (x) /'/.test(s)`).
  */
 export function findImports(source: string): { specifier: string; line: number }[] {
-  type Token = { kind: 'word' | 'string' | 'punct'; text: string; line: number };
+  type Token = { kind: 'word' | 'string' | 'punct' | 'skipped'; text: string; line: number };
   const tokens: Token[] = [];
+  const regexKeywords = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'yield', 'await', 'instanceof']);
+  /** Whether a `/` after the tokens so far starts a regex literal rather than dividing. */
+  const regexAllowed = (): boolean => {
+    const last = tokens.at(-1);
+    if (last === undefined) return true;
+    if (last.kind === 'word') return regexKeywords.has(last.text);
+    if (last.kind === 'string' || last.kind === 'skipped') return false;
+    if (last.text === ')' || last.text === ']' || last.text === '}') return false;
+    const before = tokens.at(-2);
+    return !((last.text === '+' || last.text === '-') && before?.kind === 'punct' && before.text === last.text);
+  };
   let line = 1;
   let i = 0;
   while (i < source.length) {
@@ -98,14 +145,30 @@ export function findImports(source: string): { specifier: string; line: number }
       const end = source.indexOf('*/', i + 2);
       const stop = end < 0 ? source.length : end + 2;
       for (; i < stop; i++) if (source.charAt(i) === '\n') line++;
+    } else if (ch === '/' && regexAllowed()) {
+      let inClass = false;
+      i++;
+      while (i < source.length && source.charAt(i) !== '\n' && (inClass || source.charAt(i) !== '/')) {
+        const c = source.charAt(i);
+        if (c === '\\') i++;
+        else if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        i++;
+      }
+      if (source.charAt(i) === '/') i++;
+      while (/[\w$]/.test(source.charAt(i))) i++; // the flags
+      tokens.push({ kind: 'skipped', text: '', line });
     } else if (ch === '"' || ch === "'" || ch === '`') {
       const start = line;
       let text = '';
+      let interpolated = false;
       i++;
       while (i < source.length && source.charAt(i) !== ch) {
         if (source.charAt(i) === '\\') {
           i++;
           if (source.charAt(i) === '\n') line++;
+        } else if (ch === '`' && source.charAt(i) === '$' && source.charAt(i + 1) === '{') {
+          interpolated = true;
         } else if (source.charAt(i) === '\n') {
           if (ch !== '`') break; // an unterminated quote ends at the line break
           line++;
@@ -114,8 +177,8 @@ export function findImports(source: string): { specifier: string; line: number }
         i++;
       }
       if (source.charAt(i) === ch) i++; // an unterminated quote stops at the line break, which the main loop counts
-      // A template literal is skipped, never read as a specifier.
-      tokens.push({ kind: ch === '`' ? 'punct' : 'string', text, line: start });
+      // A template literal with ${} is skipped: what it holds is only known at run time.
+      tokens.push({ kind: interpolated ? 'skipped' : 'string', text, line: start });
     } else if (/[\w$]/.test(ch)) {
       let text = '';
       while (i < source.length && /[\w$]/.test(source.charAt(i))) text += source.charAt(i++);
@@ -146,9 +209,14 @@ function allowedImport(specifier: string): boolean {
   return specifier.startsWith('./') && !specifier.split('/').includes('..');
 }
 
-/** The static checks for one example: the six files, test counts, test names, and JavaScript imports. */
+/** The static checks for one example: no symlinks, the six files, test counts, test names, and JavaScript imports. */
 export function checkExample(example: Example): Failure[] {
   const failures: Failure[] = [];
+  const examplesDir = join(example.lessonDir, 'examples');
+  const links = isSymlink(examplesDir) ? ['examples'] : symlinksUnder(examplesDir, 'examples/');
+  for (const path of links) {
+    failures.push({ language: null, text: `${example.rel}/${path}: is a symlink. Examples can't contain symbolic links.` });
+  }
   const sources: Partial<Record<Language, { solution: string; tests: string }>> = {};
 
   for (const language of LANGUAGES) {

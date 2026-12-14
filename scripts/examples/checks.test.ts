@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -70,6 +70,49 @@ describe('findExamples', () => {
 
   test('gives [] when there is no content/courses', () => {
     expect(findExamples(makeRoot())).toEqual([]);
+  });
+});
+
+describe('symlinks in an examples folder', () => {
+  const message = (path: string) => `content/courses/c1/u1/l1/${path}: is a symlink. Examples can't contain symbolic links.`;
+  const symlinkFailures = (ex: Example) => checkExample(ex).filter((failure) => failure.text.includes('is a symlink'));
+
+  test('flags a file symlink, to a file inside or outside the folder', () => {
+    const ex = makeExample();
+    const outside = join(makeRoot(), 'secret.txt');
+    writeFileSync(outside, 'x');
+    symlinkSync(outside, join(ex.lessonDir, 'examples/python/outside.txt'));
+    symlinkSync(join(ex.lessonDir, 'examples/python/solution.py'), join(ex.lessonDir, 'examples/python/inside.py'));
+    expect(symlinkFailures(ex).map((f) => f.text)).toEqual([message('examples/python/inside.py'), message('examples/python/outside.txt')]);
+  });
+
+  test('flags a folder symlink, and does not look through it', () => {
+    const ex = makeExample();
+    const outside = makeRoot();
+    writeFileSync(join(outside, 'inner.txt'), 'x');
+    symlinkSync(outside, join(ex.lessonDir, 'examples/go/linked'));
+    expect(symlinkFailures(ex).map((f) => f.text)).toEqual([message('examples/go/linked')]);
+  });
+
+  test('flags the examples folder itself when it is a symlink', () => {
+    const real = makeExample();
+    const root = makeRoot();
+    const lessonDir = join(root, 'content/courses/c1/u1/l1');
+    mkdirSync(lessonDir, { recursive: true });
+    symlinkSync(join(real.lessonDir, 'examples'), join(lessonDir, 'examples'));
+    expect(findExamples(root).map((e) => e.rel)).toEqual(['content/courses/c1/u1/l1']);
+    const found = findExamples(root)[0] as Example;
+    expect(symlinkFailures(found).map((f) => f.text)).toEqual([message('examples')]);
+  });
+
+  test('a symlink loop cannot hang the walk', () => {
+    const ex = makeExample();
+    symlinkSync(join(ex.lessonDir, 'examples'), join(ex.lessonDir, 'examples/python/loop'));
+    expect(symlinkFailures(ex).map((f) => f.text)).toEqual([message('examples/python/loop')]);
+  });
+
+  test('a folder without symlinks has none', () => {
+    expect(symlinkFailures(makeExample())).toEqual([]);
   });
 });
 
@@ -245,6 +288,47 @@ describe('checkExample', () => {
 
     test('does not mistake method calls or identifiers for require/import', () => {
       expect(flagged("obj.require('zod');\nconst required = 1;\nmyimport('zod');\n")).toEqual([]);
+    });
+
+    test('treats a template literal without ${} as a specifier', () => {
+      expect(flagged('const r = require(`zod`);\n')).toEqual([message(jsFile, 1, 'zod')]);
+      expect(flagged('const m = await import(`zod`);\n')).toEqual([message(jsFile, 1, 'zod')]);
+      expect(flagged('const r = require(`./solution.js`);\nconst n = require(`node:fs`);\n')).toEqual([]);
+    });
+
+    test('skips a template literal with ${} (a specifier built at run time is a known limit)', () => {
+      expect(flagged('const r = require(`${name}`);\nconst s = `a ${1} b`;\n')).toEqual([]);
+    });
+
+    test('reads a regex literal as a regex, not as quotes', () => {
+      expect(flagged("const r = /'/; require('zod');\n")).toEqual([message(jsFile, 1, 'zod')]);
+      expect(flagged('const r = /[`\'"]/g;\nimport x from \'zod\';\n')).toEqual([message(jsFile, 2, 'zod')]);
+      expect(flagged("const r = /a\\/'b/;\nrequire('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+      expect(flagged("if (x) {}\nconst ok = s.replace(/\"/g, '');\nrequire('zod');\n")).toEqual([message(jsFile, 3, 'zod')]);
+      expect(flagged("/'/.test(s);\nrequire('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+      expect(flagged("const r = typeof /'/;\nreturn_ = 1; require('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+    });
+
+    test('division is not read as a regex', () => {
+      expect(flagged("const q = a / b; const t = 'x'; require('zod');\n")).toEqual([message(jsFile, 1, 'zod')]);
+      expect(flagged("x = 6 / 2 / 1;\nrequire('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+      expect(flagged("let a = 1; a++ / 2;\nrequire('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+      expect(flagged("const v = (a + b) / 2 / (c) / arr[0] / 3;\nrequire('zod');\n")).toEqual([message(jsFile, 2, 'zod')]);
+    });
+
+    test('a realistic test file with a regex still finds its imports', () => {
+      const source = [
+        "import assert from 'node:assert/strict';",
+        "import test from 'node:test';",
+        "import { parse } from 'zod';",
+        '',
+        "test('rejects bad input', () => {",
+        "  assert.throws(() => parse('x'), /bad 'input'/);",
+        "  assert.match('a-b', /^[a-z]+-[a-z]+$/);",
+        '});',
+        '',
+      ].join('\n');
+      expect(flagged(source, EXAMPLE_FILES.javascript[1]).filter((text) => text.includes(' imports '))).toEqual([message(EXAMPLE_FILES.javascript[1], 3, 'zod')]);
     });
   });
 });

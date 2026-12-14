@@ -21,29 +21,50 @@ const ENV_ALLOWLIST = [
  * own needs), so a token or secret in the parent's environment is never visible to an example.
  */
 export function exampleEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
+  const env: Record<string, string> = {};
   for (const name of ENV_ALLOWLIST) {
     const value = parent[name];
     if (value !== undefined) env[name] = value;
   }
-  return env;
+  return env as NodeJS.ProcessEnv; // NODE_ENV is only required by the repo's typing, not at run time
 }
 
-/** One tool run: the exit code (null when it never started or was killed) and its stdout and stderr together. */
-function runTool(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): { status: number | null; output: string; error?: string } {
-  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: 300_000, maxBuffer: 64 * 1024 * 1024 });
+/**
+ * One tool run: the exit code (null when it never started or was killed) and its stdout and stderr together.
+ * The tool leads its own process group, and the whole group is killed once the tool returns (or times out),
+ * so a process a test left running (a Python `Popen(['sleep', '600'])`) does not outlive the run.
+ */
+export function runTool(
+  command: string,
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  timeoutMs = 300_000,
+): { status: number | null; output: string; error?: string } {
+  // `detached` works for spawnSync at run time, but @types/node leaves it out of the sync options.
+  const options = { cwd, env, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, detached: true } as const;
+  const result = spawnSync(command, args, options);
+  if (result.pid !== undefined && result.pid > 0) {
+    try {
+      process.kill(-result.pid, 'SIGKILL');
+    } catch {
+      // ESRCH: nothing is left in the group.
+    }
+  }
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   return { status: result.status, output, ...(result.error !== undefined ? { error: result.error.message } : {}) };
 }
 
 /**
  * The `content/...` folders of the Go packages in `go test` output. Reads lines such as
- * `FAIL\tm/courses/c1/u1/l1/examples/go [build failed]` and `FAIL m/courses/... 0.1s`. A bare `FAIL`,
+ * `FAIL\tm/courses/c1/u1/l1/examples/go [build failed]` and `FAIL m/courses/... 0.1s`; a folder name may hold spaces. A bare `FAIL`,
  * `--- FAIL:` lines, and packages outside `goModule` are ignored.
  */
 export function goFailures(output: string, goModule: string): string[] {
   const folders = new Set<string>();
-  for (const match of output.matchAll(/^FAIL[ \t]+(\S+)/gm)) {
+  // The package is everything after FAIL up to a trailing "\t<time>", " [... failed]", " <time>s", or "(cached)".
+  const failLine = /^FAIL[ \t]+(.+?)(?:[ \t]+\[[^\]\n]*failed\]|[ \t]+\(cached\)|[ \t]+[\d.]+s)?[ \t\r]*$/gm;
+  for (const match of output.matchAll(failLine)) {
     const pkg = match[1] as string;
     if (pkg.startsWith(`${goModule}/`)) folders.add(`content/${pkg.slice(goModule.length + 1)}`);
   }

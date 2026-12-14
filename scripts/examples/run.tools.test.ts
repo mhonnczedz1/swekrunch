@@ -2,11 +2,12 @@
 // Spawns the real runner, and through it pytest, node, and Go. Needs `npm run examples:setup` and
 // Go. `npm test` never collects this file; `examples:test` runs it.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { addExample, makeExampleRepo, removeExampleRepos } from './fixture.ts';
+import { runTool } from './run.ts';
 
 const REPO = join(import.meta.dirname, '../..');
 const REPO_VENV = join(REPO, '.venv');
@@ -173,5 +174,47 @@ describe('the runner with real tools', () => {
     expect(failureLines(out).join('\n')).toContain(
       `${REL}/python/test_solution.py has 2 tests. Each example needs at least 3 (the normal case and two edge cases).`,
     );
+  });
+
+  describe('runTool', () => {
+    const alive = (pid: number): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const waitUntilGone = (pid: number): boolean => {
+      const until = Date.now() + 3000;
+      while (alive(pid) && Date.now() < until) spawnSync('sleep', ['0.05']);
+      return !alive(pid);
+    };
+    const pidFile = (): string => {
+      const dir = mkdtempSync(join(tmpdir(), 'swk-pid-'));
+      temps.push(dir);
+      return join(dir, 'pid');
+    };
+
+    it('kills a process the tool left running after it exited', { timeout: 60_000 }, () => {
+      const file = pidFile();
+      const script = `const c = require('node:child_process').spawn('sleep', ['600'], { stdio: 'ignore' }); c.unref(); require('node:fs').writeFileSync(${JSON.stringify(file)}, String(c.pid));`;
+      const result = runTool(process.execPath, ['-e', script], REPO, process.env);
+      expect(result.status).toBe(0);
+      const pid = Number(readFileSync(file, 'utf8'));
+      expect(waitUntilGone(pid)).toBe(true);
+    });
+
+    it('stops a tool that outlives the timeout, kills its child, and reports a failure', { timeout: 60_000 }, () => {
+      const file = pidFile();
+      const script = `const c = require('node:child_process').spawn('sleep', ['600'], { stdio: 'inherit' }); require('node:fs').writeFileSync(${JSON.stringify(file)}, String(c.pid)); setTimeout(() => {}, 600000);`;
+      const started = Date.now();
+      const result = runTool(process.execPath, ['-e', script], REPO, process.env, 1000);
+      expect(Date.now() - started).toBeLessThan(10_000);
+      expect(result.status).toBeNull();
+      expect(result.error).toMatch(/ETIMEDOUT/);
+      expect(existsSync(file)).toBe(true);
+      expect(waitUntilGone(Number(readFileSync(file, 'utf8')))).toBe(true);
+    });
   });
 });

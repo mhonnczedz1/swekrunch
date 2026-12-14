@@ -31,6 +31,21 @@ describe('goFailures', () => {
     expect(goFailures(output, 'm')).toEqual(['content/courses/c1/u1/l1/examples/go']);
   });
 
+  test('keeps a folder name with a space, whatever suffix Go prints', () => {
+    const dir = 'm/courses/c1/u1/my lesson/examples/go';
+    const want = ['content/courses/c1/u1/my lesson/examples/go'];
+    for (const line of [
+      `FAIL\t${dir}\t0.123s`,
+      `FAIL\t${dir} [build failed]`,
+      `FAIL\t${dir} [setup failed]`,
+      `FAIL ${dir} 0.1s`,
+      `FAIL\t${dir}\t(cached)`,
+      `FAIL\t${dir}`,
+    ]) {
+      expect(goFailures(`${line}\nFAIL\n`, 'm')).toEqual(want);
+    }
+  });
+
   test('ignores packages outside the module', () => {
     expect(goFailures('FAIL\tother/courses/x [build failed]\nFAIL\tmore/courses/y 0.1s\n', 'm')).toEqual([]);
   });
@@ -38,13 +53,11 @@ describe('goFailures', () => {
 
 describe('exampleEnv', () => {
   test('keeps only the allowlist and drops everything else', () => {
-    const parent = {
+    const kept = {
       PATH: '/bin', HOME: '/h', LANG: 'en', LC_ALL: 'C', LC_CTYPE: 'C', TMPDIR: '/t', TZ: 'UTC', TERM: 'xterm',
       GOROOT: '/g', GOPATH: '/gp', GOCACHE: '/gc', GOMODCACHE: '/gm', GOENV: '/ge',
-      SWK_SECRET: 'x', GITHUB_TOKEN: 'y', NODE_ENV: 'test',
     };
-    const { SWK_SECRET, GITHUB_TOKEN, NODE_ENV, ...kept } = parent;
-    expect([SWK_SECRET, GITHUB_TOKEN, NODE_ENV]).toHaveLength(3);
+    const parent: NodeJS.ProcessEnv = { ...kept, NODE_ENV: 'test', SWK_SECRET: 'x', GITHUB_TOKEN: 'y' };
     expect(exampleEnv(parent)).toEqual(kept);
   });
 
