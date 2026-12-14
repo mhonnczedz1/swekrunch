@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrast fixes for approval (exploration 10)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-width: 380px; }
+
+  /* ===== theme scopes. Colour tokens are set inline from the script; shapes live here ===== */
+  .t-light { --bw: 1.5px; --rad: 4px; --sh-card: none; --sh-primary: 4px 4px 0 var(--ink); --sh-hot: 5px 5px 0 var(--accent);
+    color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px),
+                      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .t-dark { --bw: 1px; --rad: 6px; --sh-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --sh-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006;
+    --sh-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080; --panel-bg: #0d0a0e99;
+    color: var(--ink);
+    background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .t-light { --panel-bg: transparent; }
+
+  /* ===== page chrome (light, new values) ===== */
+  .page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 56px; }
+  .page-head { max-width: 760px; }
+  .eyebrow { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .page h2 { font: 800 22px/1.2 var(--font-display); margin: 44px 0 6px; }
+  .lede { max-width: 66ch; margin-bottom: 10px; }
+  .sub { color: var(--muted); max-width: 70ch; font-size: 14px; margin-bottom: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px; margin: 22px 0 4px; position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line-faint); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 36px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .seg button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  body[data-tv="light"] [data-t="dark"], body[data-tv="dark"] [data-t="light"] { display: none !important; }
+  body[data-sv="phone"] [data-s="desktop"], body[data-sv="desktop"] [data-s="phone"] { display: none !important; }
+
+  /* verdict summary */
+  .tally { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 12px; }
+  .tally b { font: 800 26px/1 var(--font-display); }
+  .tally .tl { background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; padding: 10px 14px; display: flex; align-items: baseline; gap: 8px; }
+  .tally .tl span { font-size: 14px; color: var(--muted); }
+  .tally .tl.bad { border-color: var(--bad); background: var(--bad-bg); }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 10px 12px; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  td { padding: 9px 12px; border-top: 1px solid var(--line-faint); vertical-align: middle; white-space: nowrap; }
+  tr:first-child td { border-top: 0; }
+  td.tok { font: 600 13px var(--font-mono); }
+  td.num { font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .sw { display: inline-flex; align-items: center; gap: 7px; font: 13px var(--font-mono); }
+  .sw i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #1b2a8f66; display: inline-block; flex: none; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; border: 1.5px solid; white-space: nowrap; }
+  .badge.pass { color: #2a7043; background: #e6f2e9; border-color: #2a7043; }
+  .badge.fail { color: #b4400c; background: #fbe9df; border-color: #b4400c; }
+  .badge::before { font-weight: 800; }
+  .badge.pass::before { content: '\2713'; }
+  .badge.fail::before { content: '\2715'; }
+
+  /* ===== change cards ===== */
+  .cards { display: grid; gap: 22px; margin-top: 16px; }
+  .cc { background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; padding: 18px 20px 20px; box-shadow: 5px 5px 0 #1b2a8f22; }
+  .cc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .num-dot { font: 800 13px var(--font-mono); background: var(--ink); color: var(--bg); width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: center; }
+  .cc h3 { font: 800 19px/1.2 var(--font-display); }
+  .cc .tokname { font: 600 14px var(--font-mono); }
+  .cc .tpill { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; border: 1.5px solid var(--line); padding: 2px 7px; border-radius: 3px; }
+  .cc .why { color: var(--muted); font-size: 14px; margin: 6px 0 14px; max-width: 80ch; }
+  .measure { margin-top: 14px; }
+  .measure-h { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .vs { grid-template-columns: 1fr; } }
+  .side { border: 1.5px solid var(--line-faint); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+  .side.new { border-color: var(--line); }
+  .side .lab { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 7px 12px; background: var(--soft); display: flex; justify-content: space-between; gap: 8px; }
+  .side .stage { padding: 22px 20px; flex: 1; display: flex; align-items: center; min-height: 118px; }
+  .side .meta { padding: 10px 12px; font-size: 13px; line-height: 1.5; border-top: 1px solid var(--line-faint); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--card); }
+  .meta .ratio { font: 800 20px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .meta code { font: 13px var(--font-mono); }
+  .meta .need { color: var(--muted); font-size: 13px; }
+
+  /* ===== frames ===== */
+  .frames-note { font-size: 14px; color: var(--muted); max-width: 75ch; margin-bottom: 14px; }
+  .groups { display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-start; margin-top: 16px; }
+  .group h3 { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .pairrow { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .pairrow.stack { flex-direction: column; }
+  .fwrap { display: flex; flex-direction: column; gap: 8px; }
+  .fcap { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; display: flex; gap: 8px; align-items: center; }
+  .scroll-x { overflow-x: auto; max-width: 100%; padding-bottom: 6px; }
+
+  .frame { position: relative; overflow: hidden; border: var(--bw) solid var(--line); border-radius: 18px; font-family: var(--font-body); }
+  .frame.phone { width: 390px; display: flex; flex-direction: column; }
+  .frame.desktop { width: 1280px; display: grid; grid-template-columns: 220px 1fr 340px; }
+  .frame * { min-width: 0; }
+  .hd { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; }
+  .hd .x { width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .bar i { height: 8px; background: var(--soft); border: 1px solid var(--line-faint); border-radius: 2px; }
+  .bar i.done { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .streak { font: 600 13px var(--font-mono); white-space: nowrap; }
+  .body { padding: 8px 18px 20px; flex: 1; }
+  .kicker { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; display: flex; align-items: center; gap: 8px; }
+  .frame h1 { font: 800 26px/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 10px; }
+  .frame p { font-size: 16px; margin-bottom: 12px; }
+  .frame p.sm { font-size: 14px; margin: 2px 0 0; }
+  .card { background: var(--card); border: var(--bw) solid var(--line); padding: 14px 16px; margin: 12px 0; border-radius: var(--rad); box-shadow: var(--sh-card); }
+  .card.dashed { border-style: dashed; border-color: var(--line-control); padding: 12px 14px; }
+  .card .k { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); display: flex; align-items: center; gap: 8px; }
+  .fig { display: block; width: 354px; max-width: 100%; height: auto; }
+  .figcap { font: 12px/1.4 var(--font-mono); color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .q { font: 800 19px/1.25 var(--font-display); margin: 18px 0 8px; }
+  .choices { display: grid; gap: 10px; }
+  .choice { text-align: left; font: 15px var(--font-body); padding: 12px 14px; border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: var(--rad); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .choice.focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .choice.right { background: var(--ok-bg); border-color: var(--ok); }
+  .tag { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok); padding: 2px 7px; border-radius: 3px; display: inline-flex; align-items: center; gap: 6px; }
+  .sheet { background: var(--card); border: 2px solid var(--ok); border-radius: 14px; padding: 14px 16px; margin: 14px 0 0; box-shadow: var(--sh-card); }
+  .sheet .st { font: 800 19px var(--font-display); color: var(--ok); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ft { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 16px; border-top: var(--bw) solid var(--line); background: var(--bar-bg); }
+  .go { font: 600 14px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 13px 22px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh-primary); display: inline-flex; align-items: center; gap: 8px; }
+  .ghost { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: none; border: var(--bw) solid var(--line-control); color: var(--ink); padding: 11px 14px; border-radius: 4px; display: inline-flex; align-items: center; gap: 8px; }
+  .pin { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font: 800 11px/1 var(--font-mono); background: var(--ink); color: var(--bg); flex: none; letter-spacing: 0; text-transform: none; box-shadow: none; }
+  .t-dark .pin { background: #efdcbf; color: #17111d; }
+  .pin.onacc { background: var(--bg); color: var(--ink); }
+
+  /* desktop frame pieces */
+  .nav { padding: 22px 16px; border-right: var(--bw) solid var(--line); background: var(--panel-bg); display: flex; flex-direction: column; gap: 6px; }
+  .nav .brand { font: 800 20px var(--font-display); margin: 0 6px 16px; letter-spacing: -.01em; }
+  .nav a { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 11px 10px; border-radius: 4px; color: var(--muted); border-left: 3px solid transparent; }
+  .nav a.on { color: var(--ink); border-left-color: var(--accent); background: var(--soft); }
+  .centre { display: flex; flex-direction: column; border-right: var(--bw) solid var(--line); }
+  .centre .body { padding: 8px 40px 24px; max-width: 700px; }
+  .centre .hd { padding: 22px 40px 10px; max-width: 700px; }
+  .side-panel { padding: 22px 20px; background: var(--panel-bg); display: flex; flex-direction: column; gap: 6px; }
+  .side-panel h4 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+
+  /* demo pieces inside change cards use .kicker, .go, .choice, .tag, .card, .fig from above */
+  .demo { width: 100%; }
+  .demo .kicker { margin: 0 0 6px; }
+  .demo .mini-h { font: 800 20px/1.15 var(--font-display); }
+  .demo .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .demo .okline { font: 600 16px var(--font-body); color: var(--ok); }
+  .demo .box { padding: 14px 16px; border-radius: var(--rad); }
+  .demo .choice { max-width: 320px; }
+  .stage.t-dark, .stage.t-light { border: 0; }
+
+  /* also-checked */
+  .chk { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 12px; }
+  .chk div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--line-faint); border-radius: 4px; background: var(--card); font-size: 13px; }
+  .chk code { font: 13px var(--font-mono); }
+  .chk .r { font: 600 13px var(--font-mono); display: inline-flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  .chk .ok { color: #2a7043; } .chk .no { color: #b4400c; font-weight: 800; }
+  .chk-h { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin-top: 22px; }
+  .foot { margin-top: 48px; border-top: 1.5px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--muted); max-width: 90ch; }
+  .foot p + p { margin-top: 6px; }
+</style>
+</head>
+<body data-tv="both" data-sv="both">
+<div class="page" id="page">
+  <header class="page-head">
+    <div class="eyebrow">Design system, Task 1, Step 1</div>
+    <h1>Six contrast fixes, for your approval</h1>
+    <p class="lede">The approved mockups use a few color pairs that fall short of WCAG AA. This page shows each one as real UI: the mockup value on the left, the proposed value on the right, with the computed ratio against what it sits on. Text needs 4.5:1. Outlines, focus rings, and other non-text parts need 3:1.</p>
+    <p class="sub">Nothing is hidden: if a proposed value still falls short, it is marked as failing. Approve or reject each numbered change.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="View filters">
+    <div class="seg" id="seg-t"><span>Theme</span>
+      <button data-v="both" aria-pressed="true">Both</button><button data-v="light" aria-pressed="false">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" id="seg-s"><span>Frame</span>
+      <button data-v="both" aria-pressed="true">Both</button><button data-v="phone" aria-pressed="false">Phone</button><button data-v="desktop" aria-pressed="false">Desktop</button></div>
+  </div>
+
+  <h2>The verdict at a glance</h2>
+  <div class="tally" id="tally"></div>
+  <div class="tablewrap"><table id="summary"></table></div>
+
+  <h2>Each change in context</h2>
+  <p class="sub">Every demo uses the real component styling from the lesson mockup with only the one token swapped.</p>
+  <div class="cards" id="cards"></div>
+
+  <h2>Whole screens: phone and desktop</h2>
+  <p class="frames-note">The lesson step from <code>06-lesson.html</code>, shown once with the mockup values and once with the new values. The numbered pins mark where each change appears. The board composes several states at once (a focus ring, a right answer, and the feedback sheet) so every changed token is visible in one view. In dark, only change 5 applies, so only pin 5 is shown there.</p>
+  <div data-s="phone">
+    <div class="groups" id="phone-groups"></div>
+  </div>
+  <div data-s="desktop">
+    <div class="groups" id="desktop-groups"></div>
+  </div>
+
+  <h2>Everything else, unchanged and still checked</h2>
+  <p class="sub">The remaining text and non-text pairs from the Task 1 test list, measured against the proposed token values. In dark, a pair on <code>--bg</code> reports its weakest gradient stop.</p>
+  <div id="others"></div>
+
+  <footer class="foot">
+    <p>Fonts: this page makes no network requests, so it uses system fallbacks. The app uses Bricolage Grotesque, IBM Plex Sans, and IBM Plex Mono, so glyph widths will differ slightly. Size and color are unaffected.</p>
+    <p>Ratios are WCAG 2 relative luminance, computed in this page by the same formula the unit tests will use. Translucent colors are composited over their background before measuring. Swek is left out on purpose; this page is about color only.</p>
+  </footer>
+</div>
+
+<script>
+/* ---------- WCAG math ---------- */
+const rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const lum = h => { const [r, g, b] = rgb(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const composite = (fg, bg) => {
+  const a = parseInt(fg.slice(7, 9) || 'ff', 16) / 255, f = rgb(fg.slice(0, 7)), b = rgb(bg);
+  return '#' + f.map((c, i) => Math.round(c * a + b[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+};
+const fmt = n => n.toFixed(2);
+const need = k => k === 'text' ? 4.5 : 3;
+
+/* ---------- token values ---------- */
+const BASE = {
+  light: { '--bg': '#f4f1e8', '--ink': '#1b2a8f', '--muted': '#4a558f', '--card': '#fffdf8', '--code-bg': '#f6f3ea', '--soft': '#1b2a8f14',
+    '--line': '#1b2a8f', '--line-faint': '#1b2a8f55', '--line-control': '#1b2a8f', '--accent': '#ff6a1a', '--accent-ink': '#0e1866',
+    '--accent-text': '#a94409', '--focus': '#a94409', '--ok': '#2a7043', '--ok-bg': '#e6f2e9', '--bad': '#b4400c', '--bad-bg': '#fbe9df',
+    '--progress-fill': '#1b2a8f', '--bar-bg': '#f4f1e8ee', '--fig-label': '#a94409' },
+  dark: { '--bg': '#17111d', '--ink': '#efdcbf', '--muted': '#b9a486', '--card': '#2a1e18', '--code-bg': '#1d1511', '--soft': '#f2b23e14',
+    '--line': '#5a4434', '--line-faint': '#5a4434', '--line-control': '#927660', '--accent': '#f2b23e', '--accent-ink': '#1b130f',
+    '--accent-text': '#f2b23e', '--focus': '#f2b23e', '--ok': '#9ad66a', '--ok-bg': '#22301a', '--bad': '#f08a5a', '--bad-bg': '#3a1f14',
+    '--progress-fill': '#86c95a', '--bar-bg': '#160f0cee', '--fig-label': '#f2b23e' }
+};
+const OLD = {
+  light: { '--accent-ink': '#ffffff', '--accent-text': '#c24e10', '--ok': '#2f7d4a', '--focus': '#ff6a1a', '--fig-label': '#ff6a1a' },
+  dark: { '--line-control': '#5a4434' }
+};
+const DARK_STOPS = ['#0c0912', '#17111d', '#261819', '#34201a'];
+const vars = (theme, variant) => {
+  const o = Object.assign({}, BASE[theme], variant === 'old' ? OLD[theme] : {});
+  return Object.entries(o).map(([k, v]) => `${k}:${v}`).join(';');
+};
+/* weakest dark --bg stop for a given outline colour */
+const worstStop = c => DARK_STOPS.reduce((w, s) => ratio(c, s) < ratio(c, w) ? s : w, DARK_STOPS[0]);
+
+/* ---------- the changes ---------- */
+const lcNew = BASE.dark['--line-control'], lcOld = OLD.dark['--line-control'];
+const ws = worstStop(lcNew);
+const CARDS = [
+  { n: 1, token: '--accent-text', theme: 'light', kind: 'text', demo: 'kicker', oldName: '--accent-text', old: '#c24e10', neu: '#a94409',
+    title: 'Kickers and accent labels', why: 'The old orange-brown is 4.23:1 on paper, just under 4.5. A slightly deeper value clears it. Used for kickers, hint labels, accent words in code, and the primary text in the feedback button.',
+    on: [['--bg (paper)', '#f4f1e8'], ['--card', '#fffdf8']] },
+  { n: 2, token: '--accent-ink', theme: 'light', kind: 'text', demo: 'button', oldName: '--accent-ink', old: '#ffffff', neu: '#0e1866',
+    title: 'Text on the orange button', why: 'White on the orange fill is 2.87:1. The ink-blue family from the Blueprint palette reads clearly on orange and stays inside the approved look.',
+    on: [['--accent (button fill)', '#ff6a1a']] },
+  { n: 3, token: '--ok', theme: 'light', kind: 'text', demo: 'ok', oldName: '--ok', old: '#2f7d4a', neu: '#2a7043',
+    title: 'Right-answer green', why: 'The old green is 4.39:1 on its tinted background. A slightly darker green passes on both the tint and the card.',
+    on: [['--ok-bg (right-answer tint)', '#e6f2e9'], ['--card (feedback sheet)', '#fffdf8']] },
+  { n: 4, token: '--focus', theme: 'light', kind: 'ui', demo: 'focus', oldName: '--accent (used as the ring)', old: '#ff6a1a', neu: '#a94409',
+    title: 'Focus ring', why: 'The mockups ring focused controls in the orange accent, which is 2.54:1 on paper. A new --focus token reuses the deeper accent-text value. Dark keeps the amber accent, which already passes.',
+    on: [['--bg (paper)', '#f4f1e8'], ['--card', '#fffdf8']] },
+  { n: 5, token: '--line-control', theme: 'dark', kind: 'ui', demo: 'outline', oldName: '--line', old: lcOld, neu: lcNew,
+    title: 'Control outlines in dark', why: 'Choices, secondary buttons, tabs, and hint cards used the card divider color, which is only 1.78:1 on a card. A lighter new token is used for controls only. Dividers and card borders keep --line. In light the control outline is the same ink blue as before.',
+    on: [['--card', '#2a1e18'], ['--bg, weakest gradient stop (' + ws + ')', ws]] },
+  { n: 6, token: '--accent-text', theme: 'light', kind: 'text', demo: 'fig', oldName: '--accent (orange as figure text)', old: '#ff6a1a', neu: '#a94409',
+    title: 'Figure labels in the accent tone', why: 'Labels inside diagrams used the orange fill color. Orange on a card is 2.7:1. Figure text in the accent tone now uses --accent-text, never the orange. Strokes and fills in figures stay orange.',
+    on: [['--card (figure halo)', '#fffdf8']] }
+];
+CARDS.forEach(c => c.m = c.on.map(([label, bg]) => ({ label, bg, o: ratio(c.old, bg), nw: ratio(c.neu, bg) })));
+const PINS = { light: [1, 2, 3, 4, 6], dark: [5] };
+const pin = (theme, n, cls = '') => PINS[theme].includes(n) ? `<span class="pin ${cls}" aria-label="Change ${n}">${n}</span>` : '';
+
+/* ---------- demos ---------- */
+const figSvg = () => `<svg class="fig" viewBox="0 0 354 120" role="img" aria-label="Four buckets, one holding a chain of two keys">
+  <g fill="none" stroke="var(--ink)" stroke-width="1.5">
+    <rect x="14" y="52" width="62" height="44" rx="3"/><rect x="96" y="52" width="62" height="44" rx="3"/>
+    <rect x="178" y="52" width="62" height="44" rx="3"/><rect x="260" y="52" width="62" height="44" rx="3"/></g>
+  <g fill="var(--accent)" stroke="var(--ink)" stroke-width="1.5"><rect x="190" y="60" width="38" height="12" rx="2"/><rect x="190" y="76" width="38" height="12" rx="2"/></g>
+  <path d="M209 52 L209 38" stroke="var(--accent)" stroke-width="2"/>
+  <text x="209" y="22" text-anchor="middle" font-family="var(--font-mono)" font-weight="600" font-size="12.5" letter-spacing=".5" fill="var(--fig-label)" stroke="var(--card)" stroke-width="4" paint-order="stroke">CHAIN OF 2</text>
+  <text x="45" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--muted)">0</text>
+  <text x="127" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--muted)">1</text>
+  <text x="209" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--muted)">2</text>
+  <text x="291" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--muted)">3</text></svg>`;
+
+function demo(c, bg) {
+  switch (c.demo) {
+    case 'kicker': return `<div class="demo"><div class="box" style="background:${bg}"><div class="kicker">Collisions</div><div class="mini-h">Two keys, one bucket</div></div></div>`;
+    case 'button': return `<div class="demo"><div class="row"><span class="go">Check</span></div></div>`;
+    case 'ok': return `<div class="demo"><div class="box" style="background:${bg}"><span class="okline">Right. A long chain makes lookup linear.</span></div></div>`;
+    case 'focus': return `<div class="demo"><div class="box" style="background:${bg};padding:20px 22px"><div class="choice focus" style="${bg === BASE.light['--card'] ? 'background:transparent' : ''}">Linear in the chain length</div></div></div>`;
+    case 'outline': return `<div class="demo"><div class="box" style="background:${bg};padding:18px 20px"><div class="choice" ${bg === BASE.dark['--card'] ? 'style="background:transparent"' : ''}>Constant time</div></div></div>`;
+    case 'fig': return `<div class="demo"><div class="box" style="background:${bg};padding:10px">${figSvg()}</div></div>`;
+  }
+}
+
+/* ---------- summary table and cards ---------- */
+const sw = h => `<span class="sw"><i style="background:${h}"></i>${h}</span>`;
+const badge = (r, k) => r >= need(k) ? `<span class="badge pass">Pass</span>` : `<span class="badge fail">Fail</span>`;
+let rows = '', total = 0, newFail = 0, oldFail = 0;
+CARDS.forEach(c => c.m.forEach(m => {
+  total++; if (m.nw < need(c.kind)) newFail++; if (m.o < need(c.kind)) oldFail++;
+  rows += `<tr data-t="${c.theme}"><td><span class="num-dot" style="width:22px;height:22px;font-size:12px">${c.n}</span></td><td class="tok">${c.token}</td><td>${c.theme}</td>
+    <td>${sw(c.old)}</td><td>${sw(c.neu)}</td><td class="num">${m.label.replace(/ \(.*$/, '')} ${sw(m.bg)}</td>
+    <td class="num">${need(c.kind)}:1</td><td class="num">${fmt(m.o)}:1 ${badge(m.o, c.kind)}</td><td class="num">${fmt(m.nw)}:1 ${badge(m.nw, c.kind)}</td></tr>`;
+}));
+document.getElementById('summary').innerHTML = `<thead><tr><th>#</th><th>Token</th><th>Theme</th><th>Mockup</th><th>New</th><th>Measured on</th><th>Needs</th><th>Mockup ratio</th><th>New ratio</th></tr></thead><tbody>${rows}</tbody>`;
+document.getElementById('tally').innerHTML =
+  `<div class="tl"><b>${CARDS.length}</b><span>changes proposed</span></div><div class="tl"><b>${total}</b><span>measurements</span></div>
+   <div class="tl"><b>${oldFail}</b><span>of ${total} fail with the mockup values</span></div>
+   <div class="tl ${newFail ? 'bad' : ''}"><b>${newFail}</b><span>of ${total} fail with the new values${newFail ? ' (see the rows marked Fail)' : ''}</span></div>`;
+
+document.getElementById('cards').innerHTML = CARDS.map(c => {
+  const meas = c.m.map(m => {
+    const side = (variant, val, r, name) => `<div class="side ${variant}">
+      <div class="lab"><span>${variant === 'old' ? 'Mockup value' : 'New value'}</span>${badge(r, c.kind)}</div>
+      <div class="stage t-${c.theme}" style="${vars(c.theme, variant)}">${demo(c, m.bg)}</div>
+      <div class="meta"><span class="ratio">${fmt(r)}:1</span><span class="need">needs ${need(c.kind)}:1 ${c.kind === 'text' ? '(text)' : '(non-text)'}</span>
+        <span style="flex-basis:100%"><code>${name}</code> ${sw(val)}</span></div></div>`;
+    return `<div class="measure"><div class="measure-h">On ${m.label} ${'<span class="sw" style="margin-left:6px"><i style="background:' + m.bg + '"></i>' + m.bg + '</span>'}</div>
+      <div class="vs">${side('old', c.old, m.o, c.oldName)}${side('new', c.neu, m.nw, c.token)}</div></div>`;
+  }).join('');
+  const extra = c.n === 5 ? `<p class="sub" style="margin-top:12px">All four <code>--bg</code> gradient stops, new value: ${DARK_STOPS.map(s => `<span class="sw"><i style="background:${s}"></i>${s} ${fmt(ratio(lcNew, s))}:1</span>`).join(' &nbsp; ')}. Old value: ${DARK_STOPS.map(s => fmt(ratio(lcOld, s)) + ':1').join(', ')}.</p>` : '';
+  return `<article class="cc" data-t="${c.theme}"><div class="cc-head"><span class="num-dot">${c.n}</span><h3>${c.title}</h3><code class="tokname">${c.token}</code><span class="tpill">${c.theme} only</span></div>
+    <p class="why">${c.why}</p>${meas}${extra}</article>`;
+}).join('');
+
+/* ---------- whole-screen frames ---------- */
+function lessonParts(theme) {
+  const P = (n, cls) => pin(theme, n, cls);
+  const hd = `<div class="hd"><span class="x" aria-hidden="true">×</span><div class="bar"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div><span class="streak">7 day streak</span></div>`;
+  const head = `<div class="kicker">Collisions ${P(1)}</div><h1>Two keys, one bucket</h1><p>When two keys land in the same bucket, the table keeps both in a short chain and walks it on lookup.</p>`;
+  const fig = `<div class="card" style="padding:12px 10px">${figSvg()}<div class="figcap" style="padding:0 6px">Label in the accent tone ${P(6)}</div></div>`;
+  const hint = `<div class="card dashed"><div class="k">Hint 1 ${P(1)}</div><p class="sm">Count how many keys share the bucket you land in.</p></div>`;
+  const q = `<div class="q">What does a lookup cost when every key lands in one bucket?</div>`;
+  const choices = `<div class="choices">
+      <div class="choice">Constant time ${P(5)}</div>
+      <div class="choice focus">Linear in the chain length ${P(4)}</div>
+      <div class="choice right"><span>Logarithmic in the table size</span><span class="tag">Correct ${P(3)}</span></div></div>`;
+  const sheet = `<div class="sheet"><div class="st">Right. ${P(3)}</div><p class="sm">A long chain makes lookup walk every key in it.</p></div>`;
+  const ft = `<div class="ft"><span class="ghost">Skip ${P(5)}</span><span class="go">Check ${P(2, 'onacc')}</span></div>`;
+  return { hd, head, fig, hint, q, choices, sheet, ft };
+}
+function frame(theme, variant, size) {
+  const p = lessonParts(theme);
+  const inner = size === 'phone'
+    ? `${p.hd}<div class="body">${p.head}${p.fig}${p.hint}${p.q}${p.choices}${p.sheet}</div>${p.ft}`
+    : `<nav class="nav"><div class="brand">SWEKrunch</div><a>Path</a><a class="on">Lesson</a><a>Review</a><a>Daily quiz</a><a>Settings</a></nav>
+       <div class="centre">${p.hd}<div class="body">${p.head}${p.fig}${p.q}${p.choices}</div>${p.ft}</div>
+       <aside class="side-panel"><h4>Side panel</h4>${p.hint}${p.sheet}</aside>`;
+  return `<div class="frame ${size} t-${theme}" style="${vars(theme, variant)}">${inner}</div>`;
+}
+const fwrap = (theme, variant, size) => `<div class="fwrap"><div class="fcap">${size} · ${theme} · ${variant === 'old' ? 'mockup values' : 'new values'}</div>${size === 'desktop' ? '<div class="scroll-x">' : ''}${frame(theme, variant, size)}${size === 'desktop' ? '</div>' : ''}</div>`;
+['phone', 'desktop'].forEach(size => {
+  document.getElementById(size + '-groups').innerHTML = ['light', 'dark'].map(theme =>
+    `<div class="group" data-t="${theme}"><h3>${size === 'phone' ? 'Phone, 390 wide' : 'Desktop, 1280 wide'}, ${theme}</h3>
+     <div class="pairrow ${size === 'desktop' ? 'stack' : ''}">${fwrap(theme, 'old', size)}${fwrap(theme, 'new', size)}</div></div>`).join('');
+});
+
+/* ---------- unchanged pairs, checked ---------- */
+function others() {
+  let html = '';
+  ['light', 'dark'].forEach(theme => {
+    const T = BASE[theme];
+    const bgs = theme === 'dark' ? DARK_STOPS : [T['--bg']];
+    const worst = fg => bgs.reduce((w, b) => Math.min(w, ratio(fg, b)), 99);
+    const softOn = composite(T['--soft'], T['--card']);
+    const list = [];
+    ['--ink', '--muted', '--accent-text'].forEach(t => {
+      list.push([`${t} on --bg`, worst(T[t]), 4.5]);
+      list.push([`${t} on --card`, ratio(T[t], T['--card']), 4.5]);
+      list.push([`${t} on --code-bg`, ratio(T[t], T['--code-bg']), 4.5]);
+      list.push([`${t} on --soft over --card`, ratio(T[t], softOn), 4.5]);
+    });
+    list.push(['--accent-ink on --accent', ratio(T['--accent-ink'], T['--accent']), 4.5]);
+    list.push(['--ok on --ok-bg', ratio(T['--ok'], T['--ok-bg']), 4.5]);
+    list.push(['--ok on --card', ratio(T['--ok'], T['--card']), 4.5]);
+    list.push(['--bad on --bad-bg', ratio(T['--bad'], T['--bad-bg']), 4.5]);
+    list.push(['--bad on --card', ratio(T['--bad'], T['--card']), 4.5]);
+    list.push(['--focus on --bg (ring)', worst(T['--focus']), 3]);
+    list.push(['--focus on --card (ring)', ratio(T['--focus'], T['--card']), 3]);
+    list.push(['--line-control on --bg (outline)', worst(T['--line-control']), 3]);
+    list.push(['--line-control on --card (outline)', ratio(T['--line-control'], T['--card']), 3]);
+    const fails = list.filter(([, r, n]) => r < n).length;
+    html += `<div data-t="${theme}"><div class="chk-h">${theme}: ${list.length - fails} of ${list.length} pass${fails ? ', ' + fails + ' fail' : ''}</div><div class="chk">` +
+      list.map(([l, r, n]) => `<div><code>${l}</code><span class="r ${r >= n ? 'ok' : 'no'}">${fmt(r)}:1 ${r >= n ? '✓' : '✕ needs ' + n}</span></div>`).join('') + `</div></div>`;
+  });
+  return html;
+}
+document.getElementById('others').innerHTML = others();
+
+/* ---------- filters ---------- */
+[['seg-t', 'tv'], ['seg-s', 'sv']].forEach(([id, key]) => {
+  const seg = document.getElementById(id);
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.body.dataset[key] = b.dataset.v;
+  });
+});
+
+/* page chrome uses the light theme with the new values */
+document.body.classList.add('t-light'); document.body.setAttribute('style', vars('light', 'new'));
+</script>
+</body>
+</html>

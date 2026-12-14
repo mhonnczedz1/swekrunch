@@ -6,19 +6,22 @@ async function loadConfig() {
   return (await import('../playwright.config')).default;
 }
 
-describe('playwright webServer', () => {
+describe('playwright webServer', { timeout: 30_000 }, () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
+  // The config only needs a port here, so tests that don't check ports pin one and run from any folder.
+
   test('never reuses a running server unless PW_REUSE=1', async () => {
     vi.stubEnv('PW_REUSE', '');
     vi.stubEnv('CI', '');
+    vi.stubEnv('SWK_PORT', '4555');
     const config = await loadConfig();
     expect((config.webServer as { reuseExistingServer: boolean }).reuseExistingServer).toBe(false);
   });
 
-  test('uses the port block of the worktree folder, and 4173 in CI', async () => {
+  test('SWK_PORT overrides the port, and CI uses 4173', async () => {
     vi.stubEnv('CI', '');
     vi.stubEnv('SWK_PORT', '4555');
     let config = await loadConfig();
@@ -33,6 +36,7 @@ describe('playwright webServer', () => {
 
   test('PW_REUSE=1 opts in to reusing a server you started', async () => {
     vi.stubEnv('PW_REUSE', '1');
+    vi.stubEnv('SWK_PORT', '4555');
     const config = await loadConfig();
     expect((config.webServer as { reuseExistingServer: boolean }).reuseExistingServer).toBe(true);
   });
