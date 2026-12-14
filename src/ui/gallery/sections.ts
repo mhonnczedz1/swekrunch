@@ -8,6 +8,7 @@ export const GALLERY_SECTIONS = [
   { id: 'tabs', title: 'Tabs' },
   { id: 'progress', title: 'Step progress and progress bar' },
   { id: 'hints', title: 'Hint control' },
+  { id: 'cards', title: 'Cards, resume bar, and tab bar' },
 ] as const;
 
 export type GallerySectionId = (typeof GALLERY_SECTIONS)[number]['id'];

@@ -3,6 +3,7 @@
 import type { ComponentType } from 'react';
 import type { GallerySectionId } from './sections';
 import { ButtonsSection } from './buttons-section';
+import { CardsSection } from './cards-section';
 import { DialogSection } from './dialog-section';
 import { HintSection } from './hint-section';
 import { PopoverSection } from './popover-section';
@@ -19,4 +20,5 @@ export const GALLERY_DEMOS: Record<GallerySectionId, ComponentType> = {
   tabs: TabsSection,
   progress: ProgressSection,
   hints: HintSection,
+  cards: CardsSection,
 };
