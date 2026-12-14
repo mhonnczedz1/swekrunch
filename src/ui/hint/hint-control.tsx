@@ -8,6 +8,7 @@ import styles from './hint.module.css';
 
 export type { HintLevel } from './copy';
 
+/** If `hidden` is set while the button has focus, focus drops to the body; the caller owns that. */
 export function HintControl({
   hints,
   level,
@@ -22,8 +23,11 @@ export function HintControl({
   hidden?: boolean;
 }) {
   const answerRef = useRef<HTMLDivElement>(null);
+  const prevLevel = useRef(level);
   useEffect(() => {
-    if (level === 3) answerRef.current?.focus();
+    // Focus only on a real transition into level 3, not when mounted at 3.
+    if (level === 3 && prevLevel.current !== 3) answerRef.current?.focus();
+    prevLevel.current = level;
   }, [level]);
 
   const label = hintButtonLabel(level);

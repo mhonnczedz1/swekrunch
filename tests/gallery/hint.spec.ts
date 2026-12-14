@@ -42,4 +42,19 @@ test.describe('hints', () => {
     await expect(s.getByRole('button', { name: 'Another hint' })).toHaveCount(0);
     await expect(s.getByText('Hint 1')).toBeVisible();
   });
+
+  test('card text is 16px and uses the --ink color', async ({ page }) => {
+    await press(page, 'Need a hint?');
+    const text = section(page).locator('[data-hint-card="1"] p');
+    const got = await text.evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ink)';
+      document.body.appendChild(probe);
+      const ink = getComputedStyle(probe).color;
+      probe.remove();
+      return { size: getComputedStyle(el).fontSize, color: getComputedStyle(el).color, ink };
+    });
+    expect(got.size).toBe('16px');
+    expect(got.color).toBe(got.ink);
+  });
 });

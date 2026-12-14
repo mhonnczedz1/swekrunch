@@ -8,7 +8,9 @@
   padding: 12px 14px;
   border: var(--border-w) dashed var(--line-control);
   border-radius: var(--radius-card);
-  color: var(--text-body);
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: var(--text-body-lh);
 }
 
 .card:focus-visible {
@@ -18,7 +20,9 @@
 
 .text {
   margin: 4px 0 0;
-  color: var(--text-body);
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: var(--text-body-lh);
 }
 
 .action {
