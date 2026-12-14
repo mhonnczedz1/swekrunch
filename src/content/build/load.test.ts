@@ -877,6 +877,10 @@ describe('extractShown', () => {
     expect(extractShown('a\n# region show\nb\nc\n# endregion\nd\n')).toBe('b\nc');
   });
 
+  it('drops blank lines just before the closing marker', () => {
+    expect(extractShown('// region show\nb\n}\n\n  \n// endregion\n')).toBe('b\n}');
+  });
+
   it('keeps the whole file when there is no region', () => {
     expect(extractShown('a\nb\n')).toBe('a\nb\n');
   });

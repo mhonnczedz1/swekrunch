@@ -25,15 +25,18 @@ const LANGUAGES = ['python', 'javascript', 'go'] as const;
 
 /**
  * The text the code tabs show: the lines strictly between a line containing `region show` and the
- * next line containing `endregion`, or the whole file when there is no region. A region that is
- * never closed runs to the end of the file (the build reports it).
+ * next line containing `endregion` (minus any blank lines just before it), or the whole file when there
+ * is no region. A region that is never closed runs to the end of the file (the build reports it).
  */
 export function extractShown(source: string): string {
   const lines = source.split(/\r?\n/);
   const start = lines.findIndex((line) => line.includes('region show'));
   if (start < 0) return source;
   const end = lines.findIndex((line, i) => i > start && line.includes('endregion'));
-  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
+  const shown = lines.slice(start + 1, end < 0 ? undefined : end);
+  // gofmt puts a blank line before a closing marker that follows a Go func, so blank lines at the end of a closed region are dropped.
+  if (end >= 0) while (shown.length > 0 && shown[shown.length - 1]?.trim() === '') shown.pop();
+  return shown.join('\n');
 }
 
 /**

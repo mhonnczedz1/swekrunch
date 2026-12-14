@@ -48,9 +48,7 @@ describe('the Hash Maps lookup reference example', () => {
 
   test.each(LANGUAGES)('%s shows exactly the mockup tab', (language) => {
     const source = readFileSync(join(root, REFERENCE, EXAMPLE_FILES[language][0]), 'utf8');
-    // gofmt always puts a blank line between a func's closing brace and the next comment, so the
-    // Go region ends with one extra newline after the mockup's last line.
-    const trailing = language === 'go' ? '\n' : '';
-    expect(extractShown(source)).toBe(SHOWN[language] + trailing);
+    // gofmt puts a blank line before the Go file's closing marker; extractShown drops it.
+    expect(extractShown(source)).toBe(SHOWN[language]);
   });
 });
