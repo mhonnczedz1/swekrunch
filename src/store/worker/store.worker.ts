@@ -1,11 +1,11 @@
 // The worker entry: wires ownership, the backend, the core and the handlers to postMessage.
 import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import type { StoreErrorCode } from '../errors';
+import { listLessonParams } from '../../content/catalog';
 import { toWireError } from '../rpc';
 import type { PageToWorker, WorkerToPage } from '../rpc';
 import { openBackend } from './backend';
 import { StoreCore } from './core';
-import { listLessonParams } from '../../content/catalog';
 import { VIEWS } from '../views';
 import { createHandlers } from './handlers';
 import { createViewCache } from './view-cache';

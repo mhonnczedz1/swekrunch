@@ -28,7 +28,7 @@ export function useView<K extends ViewName>(name: K): ViewResult<K> | undefined 
         (value) => {
           if (alive && mine === latest) setState({ name, value });
         },
-        () => undefined, // the store's status carries the failure; keep the last result
+        () => undefined, // a failing view (view-failed) is not in the store status; useView keeps its last value, or undefined
       );
     };
     refresh();

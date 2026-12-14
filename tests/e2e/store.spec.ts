@@ -178,3 +178,18 @@ test('data survives a browser restart', async ({}, testInfo) => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the lessons view resumes on a stepped lesson', async ({ page }, testInfo) => {
+  const problems: string[] = [];
+  watch(page, problems, testInfo);
+  await open(page);
+  await page.evaluate(() =>
+    window.__swkStore!.append({
+      type: 'lesson.step',
+      payload: { lesson: 'collisions-and-load-factor', stepId: 's1', stepKind: 'read' },
+    }),
+  );
+  const lessons = await page.evaluate(() => window.__swkStore!.query('lessons'));
+  expect(lessons.upNext).toEqual({ lesson: 'collisions-and-load-factor', reason: 'resume' });
+  expect(problems).toEqual([]);
+});

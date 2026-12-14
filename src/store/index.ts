@@ -3,12 +3,11 @@ import type { AppendableType, NewEvent, StoredEvent, WireEvent } from './events'
 import type { StoreChange, StoreStatus } from './rpc';
 import type { ViewName, ViewResult } from './views';
 
-export { useStoreStatus } from './hooks';
+export { useStoreStatus, useView } from './hooks';
 export type { StoreStatus, StoreChange } from './rpc';
 export { StoreError, ImportError } from './errors';
 export type { StoreErrorCode, ImportErrorReason } from './errors';
 export * from './events';
-export { useView } from './hooks';
 export type { ViewName, ViewResult } from './views';
 
 /** Starts the worker. `<StoreBoot />` calls it on mount; any call below starts it too. */
