@@ -4,9 +4,10 @@ import type { StoreErrorCode } from './errors';
 import type { StoredEvent, WireEvent } from './events';
 import type { BackendKind } from './worker/backend';
 import type { PendingEvent } from './worker/core';
+import type { ViewName } from './views';
 
 export interface CallMap {
-  // Tasks 7 and 9 add their methods here.
+  // Task 9 adds its methods here.
   append: { args: [event: PendingEvent]; result: StoredEvent };
   setSignedIn: { args: [signedIn: boolean, accountId?: string]; result: void };
   deviceId: { args: []; result: string };
@@ -16,6 +17,8 @@ export interface CallMap {
   mergeEvents: { args: [events: readonly unknown[]]; result: { added: number; rejected: number } };
   getMeta: { args: [key: `ext.${string}`]; result: string | null };
   setMeta: { args: [key: `ext.${string}`, value: string]; result: void };
+  query: { args: [name: ViewName]; result: unknown };
+  viewTimings: { args: []; result: Record<string, number | null> };
 }
 export type Method = keyof CallMap;
 export type Args<M extends Method> = CallMap[M]['args'];

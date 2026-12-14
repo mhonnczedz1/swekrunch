@@ -4,10 +4,11 @@ import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { newEventId } from '../events';
 import type { WireEvent } from '../events';
 import type { StoreChange } from '../rpc';
-import { ev, resetFixtures } from '../testing/fixtures';
+import { FIXTURE_CATALOG, ev, resetFixtures } from '../testing/fixtures';
 import { StoreCore } from './core';
 import type { PendingEvent } from './core';
 import { createHandlers } from './handlers';
+import { createViewCache } from './view-cache';
 
 let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>;
 beforeAll(async () => {
@@ -20,7 +21,8 @@ const T = 1767268800000;
 function setup() {
   const core = StoreCore.open(new sqlite3.oo1.DB(':memory:'));
   const changes: StoreChange[] = [];
-  const handlers = createHandlers({ core, emit: (c) => changes.push(c), now: () => T });
+  const cache = createViewCache({ core, views: [], catalog: FIXTURE_CATALOG, now: () => T });
+  const handlers = createHandlers({ core, cache, emit: (c) => changes.push(c), now: () => T });
   return { core, changes, handlers };
 }
 

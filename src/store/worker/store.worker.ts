@@ -5,7 +5,10 @@ import { toWireError } from '../rpc';
 import type { PageToWorker, WorkerToPage } from '../rpc';
 import { openBackend } from './backend';
 import { StoreCore } from './core';
+import { listLessonParams } from '../../content/catalog';
+import { VIEWS } from '../views';
 import { createHandlers } from './handlers';
+import { createViewCache } from './view-cache';
 import { startOwnership } from './tabs';
 import type { OwnerHandle, Tabs } from './tabs';
 
@@ -34,7 +37,13 @@ function start(force: PageToWorker & { type: 'init' }): Tabs {
       const backend = await openBackend(sqlite3, force.force ? { force: force.force } : {});
       try {
         const core = StoreCore.open(backend.db, { afterWrite: () => backend.afterWrite() });
-        const handlers = createHandlers({ core, emit, now: () => Date.now() });
+        const cache = createViewCache({
+          core,
+          views: VIEWS,
+          catalog: { lessons: listLessonParams() },
+          now: () => Date.now(),
+        });
+        const handlers = createHandlers({ core, cache, emit, now: () => Date.now() });
         let lastError: StoreErrorCode | null = null; // 'quota' stays until a call succeeds
         return {
           async call(method, args) {

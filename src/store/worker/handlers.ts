@@ -1,15 +1,17 @@
 import type { Args, Method, Result, StoreChange } from '../rpc';
 import type { StoreCore } from './core';
+import type { ViewCache } from './view-cache';
 
 export type Handlers = { [M in Method]: (...args: Args<M>) => Promise<Result<M>> };
 
-/** One function per call-map method. Task 7 adds the view cache to `deps`; Task 9 adds export, import, reset and clear. */
+/** One function per call-map method. Task 9 adds export, import, reset and clear. */
 export function createHandlers(deps: {
   core: StoreCore;
+  cache: ViewCache;
   emit(change: StoreChange): void; // tabs passes it to every page
   now(): number;
 }): Handlers {
-  const { core, emit } = deps;
+  const { core, cache, emit } = deps;
   return {
     async append(event) {
       const stored = await core.append(event);
@@ -53,6 +55,12 @@ export function createHandlers(deps: {
     },
     async setMeta(key, value) {
       await core.setMeta(key, value);
+    },
+    async query(name) {
+      return cache.query(name);
+    },
+    async viewTimings() {
+      return cache.timings();
     },
   };
 }

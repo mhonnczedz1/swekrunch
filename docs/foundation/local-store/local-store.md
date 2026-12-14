@@ -831,7 +831,7 @@ export { exportFileName };
 - [x] Task 4: Storage backends and fallback
 - [x] Task 5: Tab ownership
 - [x] Task 6: Worker entry and client API (Step 8, the iPhone and Android check, at the MVP)
-- [ ] Task 7: View extension point
+- [x] Task 7: View extension point
 - [ ] Task 8: Lessons and prefs views
 - [ ] Task 9: Export, import, reset, and clear
 - [ ] Task 10: Performance check

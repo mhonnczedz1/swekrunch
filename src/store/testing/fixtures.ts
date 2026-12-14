@@ -1,7 +1,8 @@
 import { v7 } from 'uuid';
 import { localDay } from '../day';
 import type { EventType, PayloadOf, StoredEvent, WireEvent } from '../events';
-import type { CatalogIndex } from '../views/define';
+import { visibleEvents } from '../log';
+import type { CatalogIndex, ViewContext, ViewDef } from '../views/define';
 
 const BASE_AT = 1767268800000; // 2026-01-01 12:00 UTC
 const STEP_MS = 60_000;
@@ -140,3 +141,20 @@ export const FIXTURE_CATALOG: CatalogIndex = {
     { course: 'data-structures', unit: 'linked-lists', lesson: 'll-2' },
   ],
 };
+
+/** Runs a view over events with the same filtering and sorting the worker uses. */
+export function runView<R>(
+  def: ViewDef<string, R>,
+  events: readonly WireEvent[],
+  ctx: Partial<{ now: number; today: string; catalog: CatalogIndex }> = {},
+): R {
+  const now = ctx.now ?? 1767355200000; // 2026-01-02 12:00 UTC
+  const visible = visibleEvents(events);
+  const full: ViewContext = {
+    now,
+    today: ctx.today ?? localDay(now, 'UTC'),
+    catalog: ctx.catalog ?? FIXTURE_CATALOG,
+    view: <T>(other: ViewDef<string, T>): T => other.compute(visible, full),
+  };
+  return def.compute(visible, full);
+}

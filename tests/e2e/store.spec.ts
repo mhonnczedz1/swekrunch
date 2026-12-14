@@ -111,6 +111,21 @@ test('two tabs share one database', async ({ context }, testInfo) => {
   expect(problems).toEqual([]);
 });
 
+test('a view queried in one tab sees the other tab\'s append', async ({ context }, testInfo) => {
+  chromiumOnly(testInfo);
+  const problems: string[] = [];
+  const a = await context.newPage();
+  const b = await context.newPage();
+  watch(a, problems, testInfo);
+  watch(b, problems, testInfo);
+  await open(a);
+  await open(b);
+  await appendStep(a, 1);
+  const summary = await b.evaluate(() => window.__swkStore!.query('summary'));
+  expect(summary.events).toBe(1);
+  expect(problems).toEqual([]);
+});
+
 test('a hidden owner hands over to a visible tab', async ({ context }, testInfo) => {
   chromiumOnly(testInfo);
   const problems: string[] = [];

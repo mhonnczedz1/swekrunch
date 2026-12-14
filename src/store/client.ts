@@ -3,6 +3,7 @@ import { StoreError } from './errors';
 import { LIST_UNSYNCED_DEFAULT, newEventId } from './events';
 import type { AppendableType, NewEvent, StoredEvent, WireEvent } from './events';
 import { fromWireError } from './rpc';
+import type { ViewName, ViewResult } from './views';
 import type { Args, Method, PageToWorker, Result, StoreChange, StoreStatus, WorkerToPage } from './rpc';
 
 export interface WorkerLike {
@@ -38,6 +39,8 @@ export interface StoreClient {
   mergeEvents(events: readonly unknown[]): Promise<{ added: number; rejected: number }>;
   getMeta(key: `ext.${string}`): Promise<string | null>;
   setMeta(key: `ext.${string}`, value: string): Promise<void>;
+  query<K extends ViewName>(name: K): Promise<ViewResult<K>>;
+  viewTimings(): Promise<Record<ViewName, number | null>>;
 }
 
 interface Waiting {
@@ -189,6 +192,8 @@ export function createClient(deps: {
     mergeEvents: (events) => call('mergeEvents', [events]),
     getMeta: (key) => call('getMeta', [key]),
     setMeta: (key, value) => call('setMeta', [key, value]),
+    query: async (name) => (await call('query', [name])) as never,
+    viewTimings: async () => (await call('viewTimings', [])) as Record<ViewName, number | null>,
   };
 }
 
