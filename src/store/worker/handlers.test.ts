@@ -82,4 +82,21 @@ describe('handlers', () => {
     expect(await handlers.deviceId()).toBe(core.deviceId);
     expect(await handlers.listUnsynced(500)).toHaveLength(1);
   });
+
+  test('getMeta and setMeta only take ext. keys', async () => {
+    const { handlers, core } = setup();
+    const device = core.deviceId;
+    for (const call of [
+      () => handlers.setMeta('device' as never, 'x'),
+      () => handlers.setMeta('last_seq' as never, '99'),
+      () => handlers.getMeta('device' as never),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ name: 'StoreError', code: 'invalid-event' });
+    }
+    await handlers.setMeta('ext.foo', 'bar');
+    expect(await handlers.getMeta('ext.foo')).toBe('bar');
+    expect(await handlers.deviceId()).toBe(device);
+    expect(core.getMeta('device')).toBe(device);
+    expect(core.getMeta('last_seq')).not.toBe('99');
+  });
 });

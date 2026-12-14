@@ -1,4 +1,4 @@
-import { PAYLOAD_MAX_BYTES, checkPayload, parseWire } from '../events';
+import { PAYLOAD_MAX_BYTES, checkEnvelope, checkPayload, parseWire } from '../events';
 import type { AppendableType, StoredEvent, ViewEvent, WireEvent } from '../events';
 import { StoreError } from '../errors';
 import { compareEvents, effectiveCutoff, isHidden, visibleEvents } from '../log';
@@ -150,6 +150,7 @@ export class StoreCore {
   }
 
   async append(e: PendingEvent): Promise<StoredEvent> {
+    checkEnvelope(e);
     const payload = checkPayload(e.type, e.payload);
     const existing = this.rowById(e.id);
     if (existing) return toWire(existing) as StoredEvent;

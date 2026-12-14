@@ -155,6 +155,9 @@ export function checkPayload<T extends AppendableType>(type: T, payload: unknown
   if (textEncoder.encode(json).byteLength > PAYLOAD_MAX_BYTES) {
     throw new StoreError('payload-too-large', `${type}: payload is over ${PAYLOAD_MAX_BYTES} bytes`);
   }
+  if (!Object.hasOwn(PAYLOADS, type) || (type as string) === 'reset') {
+    throw new StoreError('invalid-event', `${type}: not an appendable event type`);
+  }
   const schema: z.ZodType = PAYLOADS[type];
   const result = schema.safeParse(payload);
   if (!result.success) {
@@ -182,6 +185,16 @@ const ENVELOPE = z.object({
   at: z.number().int().min(0),
   day: REAL_DAY,
 });
+
+const APPEND_ENVELOPE = ENVELOPE.pick({ id: true, type: true, at: true, day: true });
+
+/** Checks the envelope fields of an event a caller wants to append, with the rules `parseWire` uses. */
+export function checkEnvelope(e: { id: unknown; type: unknown; at: unknown; day: unknown }): void {
+  const result = APPEND_ENVELOPE.safeParse(e);
+  if (!result.success) {
+    throw new StoreError('invalid-event', `envelope: ${describeIssue(result.error)}`);
+  }
+}
 
 /** Validates one event from the wire or an import file. Unknown types pass with `known: false`. */
 export function parseWire(

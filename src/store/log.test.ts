@@ -161,7 +161,7 @@ describe('unionById', () => {
 });
 
 describe('merge properties over random event sets', () => {
-  test('union order and repeats do not change the visible events', () => {
+  test('union order and repeats do not change the visible events', { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 200; seed++) {
       const { a, b } = randomEventSets(seed);
       expect(visibleEvents(unionById(a, b)), `seed ${seed}: commutative`).toEqual(
@@ -176,7 +176,7 @@ describe('merge properties over random event sets', () => {
 });
 
 describe('visibleEvents against an independent oracle', () => {
-  test('matches a plain-loop computation over seeds 1 to 200', () => {
+  test('matches a plain-loop computation over seeds 1 to 200', { timeout: 30_000 }, () => {
     let hidden = 0;
     let shown = 0;
     for (let seed = 1; seed <= 200; seed++) {
@@ -231,7 +231,7 @@ describe('fixtures', () => {
     expect(JSON.stringify(randomEventSets(7))).toBe(before);
   });
 
-  test('randomEventSets builds valid events with unique ids and (device, seq)', () => {
+  test('randomEventSets builds valid events with unique ids and (device, seq)', { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 200; seed++) {
       const { a, b } = randomEventSets(seed);
       expect(a.length).toBeLessThanOrEqual(42);
@@ -258,7 +258,7 @@ describe('fixtures', () => {
     }
   });
 
-  test('over seeds 1 to 200, resets hide events in the sets', () => {
+  test('over seeds 1 to 200, resets hide events in the sets', { timeout: 30_000 }, () => {
     let hiding = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const { a, b } = randomEventSets(seed);

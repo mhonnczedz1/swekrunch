@@ -661,7 +661,7 @@ export function runView<R>(def: ViewDef<string, R>, events: readonly WireEvent[]
 
 - The worker builds `catalog` once as `{ lessons: listLessonParams() }` and makes one view cache over `VIEWS`. A result is cached per view until `core.version()` changes or `localDay(now(), timeZone)` changes, and is computed on its first query after that. `ctx.view` shares the cache. A throwing `compute`, or an unknown name, rejects that query with `StoreError('view-failed')`, with the view name in the message, and leaves other views and writes working.
 
-- [ ] **Step 1: Write the failing tests** in `view-cache.test.ts` (node environment, a core over in-memory SQLite, and a `now` the test controls):
+- [x] **Step 1: Write the failing tests** in `view-cache.test.ts` (node environment, a core over in-memory SQLite, and a `now` the test controls):
   - A spy view queried twice computes once. After an append, the next query computes again (2 calls).
   - With `timeZone: 'UTC'` and `now` moved from 2026-01-01 23:59 to 2026-01-02 00:01, the spy computes again and sees `ctx.today === '2026-01-02'`.
   - View B uses `ctx.view(A)`. Querying B, then A, computes A once.
@@ -677,11 +677,11 @@ export function runView<R>(def: ViewDef<string, R>, events: readonly WireEvent[]
   - `expectTypeOf<ReturnType<typeof query<'summary'>>>().toEqualTypeOf<Promise<SummaryView>>()`.
   - `expectTypeOf<ReturnType<typeof useView<'summary'>>>().toEqualTypeOf<SummaryView | undefined>()`.
   - `expectTypeOf<'summary'>().toExtend<ViewName>()` and `expectTypeOf<'nope'>().not.toExtend<ViewName>()`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
-- [ ] **Step 3:** implement the files, add `query` and `viewTimings` to the call map and the handlers, and wire the view cache into the worker entry.
-- [ ] **Step 4:** add to `store.spec.ts` (Chromium): after tab A appends, `query('summary')` in tab B returns `events: 1`.
-- [ ] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
-- [ ] **Step 6 (controller):** commit message `feat(store): view extension point with lazy cached views`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
+- [x] **Step 3:** implement the files, add `query` and `viewTimings` to the call map and the handlers, and wire the view cache into the worker entry.
+- [x] **Step 4:** add to `store.spec.ts` (Chromium): after tab A appends, `query('summary')` in tab B returns `events: 1`.
+- [x] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
+- [x] **Step 6 (controller):** commit message `feat(store): view extension point with lazy cached views`.
 
 ### Task 8: Lessons and prefs views
 
@@ -720,7 +720,7 @@ export const prefsView: ViewDef<'prefs', PrefsView>;
 - Events for lessons not in the catalog are ignored.
 - `prefs.exampleLang` is the latest `pref.example_lang` by `(at, id)`, or `'pseudo'` if there is none.
 
-- [ ] **Step 1: Write the failing tests** in `lessons.test.ts`, with `FIXTURE_CATALOG` and `runView`:
+- [x] **Step 1: Write the failing tests** in `lessons.test.ts`, with `FIXTURE_CATALOG` and `runView`:
   - No events: every lesson is `'not-started'`. `units['data-structures/hash-maps']` is `{ built: 0, total: 3, next: 'hm-1' }`, `courses['data-structures']` is `{ built: 0, total: 5, next: 'hm-1' }`, and `upNext` is `{ lesson: 'hm-1', reason: 'next' }`.
   - Steps `s1`, `s2`, `s1` on `hm-1`: `'in-progress'`, `lastStepId: 's1'`, `stepsSeen: ['s1', 's2']`, and `upNext` is `{ lesson: 'hm-1', reason: 'resume' }`.
   - Adding `lesson.done` for `hm-1`: `'built'` with `builtBy: 'lesson'`. The unit is `{ built: 1, total: 3, next: 'hm-2' }`, the course has `built: 1`, and `upNext` is `{ lesson: 'hm-2', reason: 'next' }`.
@@ -733,11 +733,11 @@ export const prefsView: ViewDef<'prefs', PrefsView>;
   - `dev-a` finishes `hm-1` and `dev-b` finishes `hm-2`: both are built, and the course has `built: 2`.
 
   In `basics.test.ts`: `prefs` with no events is `'pseudo'`. `python` then `go` gives `'go'`. `go` at t2 from `dev-b` and `python` at t1 from `dev-a` gives `'go'`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views`. Expected: FAIL.
-- [ ] **Step 3:** implement both views in one pass over the events each, and register them.
-- [ ] **Step 4:** add to `store.spec.ts`: after a `lesson.step` on the stub lesson, `query('lessons')` gives `upNext` `{ lesson: 'collisions-and-load-factor', reason: 'resume' }`.
-- [ ] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
-- [ ] **Step 6 (controller):** commit message `feat(store): lessons and prefs views`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views`. Expected: FAIL.
+- [x] **Step 3:** implement both views in one pass over the events each, and register them.
+- [x] **Step 4:** add to `store.spec.ts`: after a `lesson.step` on the stub lesson, `query('lessons')` gives `upNext` `{ lesson: 'collisions-and-load-factor', reason: 'resume' }`.
+- [x] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
+- [x] **Step 6 (controller):** commit message `feat(store): lessons and prefs views`.
 
 ### Task 9: Export, import, reset, and clear
 

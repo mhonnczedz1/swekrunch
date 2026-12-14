@@ -1,8 +1,16 @@
+import { StoreError } from '../errors';
 import type { Args, Method, Result, StoreChange } from '../rpc';
 import type { StoreCore } from './core';
 import type { ViewCache } from './view-cache';
 
 export type Handlers = { [M in Method]: (...args: Args<M>) => Promise<Result<M>> };
+
+/** The type says `ext.` only, but forwarded calls are untyped, so the worker checks too. */
+function requireExtKey(key: unknown): void {
+  if (typeof key !== 'string' || !key.startsWith('ext.')) {
+    throw new StoreError('invalid-event', 'meta keys from callers must start with "ext."');
+  }
+}
 
 /** One function per call-map method. Task 9 adds export, import, reset and clear. */
 export function createHandlers(deps: {
@@ -51,9 +59,11 @@ export function createHandlers(deps: {
       return result;
     },
     async getMeta(key) {
+      requireExtKey(key);
       return core.getMeta(key);
     },
     async setMeta(key, value) {
+      requireExtKey(key);
       await core.setMeta(key, value);
     },
     async query(name) {

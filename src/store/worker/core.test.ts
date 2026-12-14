@@ -68,6 +68,42 @@ describe('append', () => {
     expect(core.allRows()).toHaveLength(1);
   });
 
+  describe('envelope checks', () => {
+    const cases: [string, Partial<Omit<PendingEvent, 'type'>> & { type?: string }][] = [
+      ['a bad day', { day: 'nope' }],
+      ['a day that is not a real date', { day: '2026-02-30' }],
+      ['a non-integer at', { at: T + 0.5 }],
+      ['a negative at', { at: -1 }],
+      ['an id that is not a v7 UUID', { id: 'abc' }],
+      ['type reset from a caller', { type: 'reset', payload: { cutoff: {} } }],
+      ['type constructor', { type: 'constructor' }],
+      ['type __proto__', { type: '__proto__' }],
+      ['type toString', { type: 'toString' }],
+    ];
+    for (const [name, patch] of cases) {
+      test(`${name} rejects with invalid-event, stores nothing, and seq does not advance`, async () => {
+        const db = newDb();
+        const core = StoreCore.open(db);
+        const bad = { ...pending(T), ...patch } as unknown as PendingEvent;
+        const error = await rejection(core.append(bad));
+        expect(error).toBeInstanceOf(StoreError);
+        expect(error.code).toBe('invalid-event');
+        expect(rowCount(db)).toBe(0);
+        expect(core.allRows()).toHaveLength(0);
+        expect((await core.append(pending(T + 1))).seq).toBe(1);
+      });
+    }
+
+    test('an accepted event is still there after the database is reopened', async () => {
+      const db = newDb();
+      const core = StoreCore.open(db);
+      const stored = await core.append(pending(T));
+      const reopened = StoreCore.open(db);
+      expect(reopened.allRows().map((r) => r.id)).toEqual([stored.id]);
+      expect(visibleEvents(reopened.allRows()).map((e) => e.id)).toEqual([stored.id]);
+    });
+  });
+
   test('an invalid payload rejects with invalid-event and stores nothing', async () => {
     const core = StoreCore.open(newDb());
     const error = await rejection(

@@ -12,7 +12,12 @@ export interface CatalogIndex {
 }
 
 export interface ViewContext {
-  readonly now: number; // fixed for one computation
+  /**
+   * Fixed when the view is computed. A result is recomputed only when the store version or the local
+   * day changes, so a view must not depend on elapsed time within a day (for example, "active in the
+   * last hour").
+   */
+  readonly now: number;
   readonly today: string; // localDay(now)
   readonly catalog: CatalogIndex;
   /** Another view's result for the same events. A cycle throws. */
