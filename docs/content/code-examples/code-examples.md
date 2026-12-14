@@ -207,7 +207,7 @@ function formatSummary(examples: number, failures: Failure[]): string;
   - Tool output is captured and passed to `log` under its header. The CLI prints `formatSummary` last and exits 1 when there's any failure.
 - `formatSummary`: with no failures, `examples: 1 example, all tests passed in python, javascript, and go.` (`2 examples` when plural). Otherwise `examples: 1 failure` (or `2 failures`) followed by one line per failure, `  ${(language ?? 'examples').padEnd(11)}${text}`.
 
-- [ ] **Step 1: Write the failing tests and the tools-suite config.**
+- [x] **Step 1: Write the failing tests and the tools-suite config.**
   - `vitest.examples.config.ts`: a standalone `defineConfig` with `environment: 'node'`, `include: ['scripts/examples/**/*.tools.test.ts']`, and `testTimeout: 60_000`. In `vitest.config.ts`, add `'scripts/examples/**/*.tools.test.ts'` to `exclude`.
   - `run.test.ts` (node environment, unit tests only, no toolchains, never the repo's `.venv`):
     - `goFailures` (pure): given `FAIL\tm/courses/c1/u1/l1/examples/go [build failed]\nok  \tm/courses/c1/u1/l2/examples/go\t0.1s\nFAIL\n` and module `m`, returns `['content/courses/c1/u1/l1/examples/go']`.
@@ -223,10 +223,10 @@ function formatSummary(examples: number, failures: Failure[]): string;
     - `PATH` set to only `dirname(process.execPath)`: exits 1 with the Go not-found message, and the python and javascript headers still print.
     - `--venv` pointing at a missing folder gives the python missing message, and the javascript and go tests still run. Appending `# changed` to the temp repo's `requirements-dev.txt` gives the stale message.
     - A test file with only two tests exits 1 with Task 2's count message, and the tools still run.
-- [ ] **Step 2:** `npx vitest run scripts/examples/run.test.ts` and `npx vitest run --config vitest.examples.config.ts`. Expected: both FAIL. `npx vitest list --filesOnly` does not list `run.tools.test.ts`.
-- [ ] **Step 3:** write `fixture.ts`, add `toolchainProblems`, and implement `run.ts`. The `examples:test` npm script waits for Task 4, so `verify` doesn't fail on "No examples found" in between.
-- [ ] **Step 4:** run both again. Expected: PASS. Then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm test`. Expected: PASS, with `run.test.ts` collected and `run.tools.test.ts` not.
-- [ ] **Step 5:** `git status --short`: only `run.ts`, `fixture.ts`, `run.test.ts`, `run.tools.test.ts`, and `vitest.examples.config.ts` new, and `toolchains.ts` and `vitest.config.ts` modified. Commit: `feat(examples): run every example in Python, JavaScript, and Go`.
+- [x] **Step 2:** `npx vitest run scripts/examples/run.test.ts` and `npx vitest run --config vitest.examples.config.ts`. Expected: both FAIL. `npx vitest list --filesOnly` does not list `run.tools.test.ts`.
+- [x] **Step 3:** write `fixture.ts`, add `toolchainProblems`, and implement `run.ts`. The `examples:test` npm script waits for Task 4, so `verify` doesn't fail on "No examples found" in between.
+- [x] **Step 4:** run both again. Expected: PASS. Then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm test`. Expected: PASS, with `run.test.ts` collected and `run.tools.test.ts` not.
+- [x] **Step 5:** `git status --short`: only `run.ts`, `fixture.ts`, `run.test.ts`, `run.tools.test.ts`, and `vitest.examples.config.ts` new, and `toolchains.ts` and `vitest.config.ts` modified. Commit: `feat(examples): run every example in Python, JavaScript, and Go`.
 
 ### Task 4: Port the Hash Maps `lookup` example
 
@@ -305,7 +305,7 @@ function formatSummary(examples: number, failures: Failure[]): string;
 
 - [x] Task 1: Version pins and the pytest environment
 - [x] Task 2: Finding examples and static checks
-- [ ] Task 3: The runner
+- [x] Task 3: The runner
 - [ ] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
 - [ ] Task 5: Flag an examples folder without an example step
 - [ ] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)
