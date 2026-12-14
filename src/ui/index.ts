@@ -11,3 +11,5 @@ export { FeedbackDialog } from './feedback-dialog/feedback-dialog';
 export { Popover, PopoverTitle, PopoverBody } from './popover/popover';
 export type { PopoverCloseReason } from './popover/popover';
 export { placePopover } from './popover/place';
+export { Tabs } from './tabs/tabs';
+export { nextTabIndex } from './tabs/keys';

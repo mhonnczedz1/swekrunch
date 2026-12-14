@@ -1,0 +1,35 @@
+.tabs {
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: var(--border-w) solid var(--line-control);
+}
+
+.tab {
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  margin: 0 0 calc(-1 * var(--border-w));
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  font-family: var(--font-mono, inherit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.selected {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.panel {
+  padding-top: 12px;
+}
