@@ -497,16 +497,13 @@ function parentIndent(loaded: Loaded<unknown>, path: YamlPath, loc: { line: numb
 }
 
 /**
- * Where a markdown error lands: exactly inside a `|` block, at the value's line for other scalars. A `>` folded
- * block joins its lines, so its errors stay on the field's first line (the one holding the key and the `>`).
+ * Where a markdown error lands: exactly inside a `|` block, at the value's first text line for other scalars. A `>`
+ * folded block joins its lines, so its errors land on its first text line (the line after the `>`).
  */
 function placeMdError(loaded: Loaded<unknown>, path: YamlPath, error: MdError): { line: number; column: number } {
   const loc = loaded.doc.locate(path);
   const isLiteral = loaded.lines[loc.line - 1]?.[loc.column - 1] === '|' && loc.contentLine > loc.line;
-  if (!isLiteral) {
-    const folded = loaded.lines[loc.line - 1]?.[loc.column - 1] === '>' && loc.contentLine > loc.line;
-    return { line: folded ? loc.line : loc.contentLine, column: loc.column };
-  }
+  if (!isLiteral) return { line: loc.contentLine, column: loc.column };
   const header = (loaded.lines[loc.line - 1] ?? '').slice(loc.column - 1);
   const explicit = /^\|(?:[+-]?([1-9])|([1-9])[+-]?)?(?:\s|$)/.exec(header);
   const digit = Number(explicit?.[1] ?? explicit?.[2] ?? 0);

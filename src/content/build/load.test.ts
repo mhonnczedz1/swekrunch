@@ -629,7 +629,7 @@ describe('check 8: markdown', () => {
     ]);
   });
 
-  it('keeps an error in a `>` folded block on the field line, since folding joins the lines', () => {
+  it('places an error in a `>` folded block on its first text line, since folding joins the lines', () => {
     const doc = lessonFixture();
     (doc.steps[0] as Doc).body = 'BODYMARK';
     const lines = stringify(doc).split('\n');
@@ -639,7 +639,7 @@ describe('check 8: markdown', () => {
     const { issues } = load((files) => {
       files[LESSON] = lines.join('\n');
     });
-    expect(real(issues)).toEqual([issue('error', LESSON_FILE, at + 1, "Raw HTML isn't allowed. Use **bold** or *italic*.", expect.any(Number))]);
+    expect(real(issues)).toEqual([issue('error', LESSON_FILE, at + 2, "Raw HTML isn't allowed. Use **bold** or *italic*.", expect.any(Number))]);
   });
 
   it('places an inline field error at the value', () => {

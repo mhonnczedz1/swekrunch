@@ -15,7 +15,7 @@ export type YamlLocation = {
    * First line of a scalar's text. For a `|` or `>` block scalar that is the line after the
    * indicator; for everything else it equals `line`. Only a `|` literal block keeps its line
    * breaks, so only there do markdown errors get an exact line (a `>` folded block joins its lines, so
-   * its errors are reported on `line`, the field's first line, not on `contentLine`).
+   * its errors are reported on `contentLine`, the first text line).
    */
   contentLine: number;
 };
