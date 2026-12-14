@@ -1,0 +1,39 @@
+/* The UA popover styles (inset, margin, border, padding) are reset here. Left and top are set inline by placePopover. */
+.pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: 250px;
+  padding: 14px 16px;
+  overflow: visible;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pop);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-body, inherit);
+}
+
+.pop:focus {
+  outline: none;
+}
+
+@media (width < 900px) {
+  .pop {
+    width: min(270px, calc(100vw - 40px));
+  }
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: var(--text-h3);
+  line-height: var(--text-h3-lh);
+  font-weight: var(--text-h3-weight);
+}
+
+.body {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

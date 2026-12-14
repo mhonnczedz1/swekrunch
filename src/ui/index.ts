@@ -8,3 +8,6 @@ export { Sheet } from './sheet/sheet';
 export type { SheetTone } from './sheet/sheet';
 export { keyboardInset } from './sheet/keyboard-inset';
 export { FeedbackDialog } from './feedback-dialog/feedback-dialog';
+export { Popover, PopoverTitle, PopoverBody } from './popover/popover';
+export type { PopoverCloseReason } from './popover/popover';
+export { placePopover } from './popover/place';
