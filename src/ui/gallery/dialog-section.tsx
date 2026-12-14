@@ -30,8 +30,7 @@ export function DialogSection() {
         {removeCheck && advanced > 0 ? null : (
           <Button
             variant="secondary"
-            onClick={(e) => {
-              e.currentTarget.focus(); // Safari does not focus a button on click
+            onClick={() => {
               setOpen(true);
             }}
           >
@@ -40,8 +39,7 @@ export function DialogSection() {
         )}
         <Button
           variant="secondary"
-          onClick={(e) => {
-            e.currentTarget.focus();
+          onClick={() => {
             setSheetOpen(true);
           }}
         >

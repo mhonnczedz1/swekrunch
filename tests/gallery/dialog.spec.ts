@@ -136,4 +136,32 @@ test.describe('feedback dialog and sheet', () => {
     await openIt(page);
     await expect(dialog(page).locator('[data-art]')).toHaveAttribute('aria-hidden', 'true');
   });
+
+  test('focus returns to an opener that never took focus (Safari-style click)', async ({ page }) => {
+    // Pointer events on a blurred button: nothing focuses it, as in Safari.
+    await check(page).evaluate((el) => {
+      el.addEventListener('mousedown', (e) => e.preventDefault()); // no focus on press
+    });
+    await check(page).scrollIntoViewIfNeeded();
+    const box = (await check(page).boundingBox())!;
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await expect(check(page)).toBeFocused();
+  });
+
+  test('an unfocused opener that is then removed falls back to main', async ({ page }) => {
+    await section(page).getByRole('checkbox', { name: /remove check/i }).check();
+    await check(page).evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault()));
+    await check(page).scrollIntoViewIfNeeded();
+    const box = (await check(page).boundingBox())!;
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(dialog(page)).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Try again' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(page.locator('main')).toBeFocused();
+  });
 });
