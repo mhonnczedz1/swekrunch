@@ -257,12 +257,14 @@ function formatSummary(examples: number, failures: Failure[]): string;
 | get misses a key not in the chain | size 1; put cat 1, dog 2 | get owl is missing |
 | put replaces an existing key | size 8; put cat 1, then cat 5 | get cat is 5, and all buckets together hold 1 entry |
 
-- [ ] **Step 1: Write the failing tests:** the three test files per the table, and `reference.test.ts` (node environment): `findExamples(repoRoot)` includes `content/courses/data-structures/hash-maps/collisions-and-load-factor`, `checkExample` on it gives `[]`, and `extractShown` of each solution equals that language's mockup tab text exactly (the expected strings inline in the test).
-- [ ] **Step 2:** `node scripts/examples/run.ts`. Expected: exit 1, with the three missing solution files listed. `npx vitest run scripts/examples/reference.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** write the three solutions per the API table, with the shown region verbatim from the mockup.
-- [ ] **Step 4:** add `"examples:test": "node scripts/examples/run.ts && vitest run --config vitest.examples.config.ts"` to `package.json` (the runner over the real examples first, then the tools suite). Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test` and `npx vitest run scripts/examples/reference.test.ts`. Expected: `examples: 1 example, all tests passed in python, javascript, and go.`, then the tools suite passes, and `reference.test.ts` passes (it spawns nothing, so it stays in `npm test`).
-- [ ] **Step 5: Break it.** One language at a time, change `get` to return the first entry of the bucket regardless of key, run `npm run examples:test` (prefixed), and confirm exit 1 with `get walks a chain` failing and the summary naming that language's folder. Revert each, and record the result under the tracker.
-- [ ] **Step 6:** `git status --short`: the six example files, `reference.test.ts`, and `package.json` only (no `__pycache__`). Commit: `content: port the Hash Maps lookup example in Python, JavaScript, and Go`.
+- [x] **Step 1: Write the failing tests:** the three test files per the table, and `reference.test.ts` (node environment): `findExamples(repoRoot)` includes `content/courses/data-structures/hash-maps/collisions-and-load-factor`, `checkExample` on it gives `[]`, and `extractShown` of each solution equals that language's mockup tab text exactly (the expected strings inline in the test).
+- [x] **Step 2:** `node scripts/examples/run.ts`. Expected: exit 1, with the three missing solution files listed. `npx vitest run scripts/examples/reference.test.ts`. Expected: FAIL.
+- [x] **Step 3:** write the three solutions per the API table, with the shown region verbatim from the mockup.
+- [x] **Step 4:** add `"examples:test": "node scripts/examples/run.ts && vitest run --config vitest.examples.config.ts"` to `package.json` (the runner over the real examples first, then the tools suite). Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test` and `npx vitest run scripts/examples/reference.test.ts`. Expected: `examples: 1 example, all tests passed in python, javascript, and go.`, then the tools suite passes, and `reference.test.ts` passes (it spawns nothing, so it stays in `npm test`).
+- [x] **Step 5: Break it.** One language at a time, change `get` to return the first entry of the bucket regardless of key, run `npm run examples:test` (prefixed), and confirm exit 1 with `get walks a chain` failing and the summary naming that language's folder. Revert each, and record the result under the tracker.
+- [x] **Step 6:** `git status --short`: the six example files, `reference.test.ts`, and `package.json` only (no `__pycache__`). Commit: `content: port the Hash Maps lookup example in Python, JavaScript, and Go`.
+  - **Result (Task 4):** Step 2 failed as expected (the runner listed the three missing solutions, `reference.test.ts` failed 4 of 4). Step 4 passes: `examples: 1 example, all tests passed in python, javascript, and go.`, the tools suite 11 of 11, and `reference.test.ts` 4 of 4. Break it: making `get` return the first entry of the bucket regardless of key exits 1 in each language, with `get walks a chain` failing (Python `assert 1 == 3`, JavaScript `✖ get walks a chain`, Go `--- FAIL: TestGetWalksAChain`) and exactly one summary line naming that language's `examples/<lang>` folder. Each change was reverted byte for byte.
+  - **Deviation (Go shown text):** gofmt forces a blank line between `Get`'s closing brace and the `// endregion` comment, so the Go shown block ends with one extra newline after the mockup's last line. Everything else matches the mockup exactly. `reference.test.ts` expects that single trailing newline for Go only.
 
 ### Task 5: Flag an examples folder without an example step
 
@@ -308,6 +310,6 @@ function formatSummary(examples: number, failures: Failure[]): string;
 - [x] Task 1: Version pins and the pytest environment
 - [x] Task 2: Finding examples and static checks
 - [x] Task 3: The runner
-- [ ] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
+- [x] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
 - [ ] Task 5: Flag an examples folder without an example step
 - [ ] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)

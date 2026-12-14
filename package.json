@@ -19,6 +19,7 @@
     "content:build": "node scripts/content/build.ts",
     "content:lock": "node scripts/content/build.ts --lock",
     "examples:setup": "node scripts/examples/setup.ts",
+    "examples:test": "node scripts/examples/run.ts && vitest run --config vitest.examples.config.ts",
     "lockfile:check": "node scripts/check-lockfile.mjs",
     "verify": "node scripts/verify.mjs"
   },
