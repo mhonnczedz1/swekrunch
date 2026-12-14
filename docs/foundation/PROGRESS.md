@@ -26,7 +26,7 @@ Build order for the Foundation orchestrator. Each line links to a task in the sp
 ## Hand-offs other features wait on
 
 - [x] app-shell Task 1 on `main`: Content starts
-- [ ] local-store Tasks 1 to 8 on `main`: needed by Lessons and Path home
+- [x] local-store Tasks 1 to 8 on `main`: needed by Lessons and Path home
 - [ ] design-system Tasks 3 to 10 on `main`: needed by Lessons, Path home, and content-format Task 9
 - [ ] voxel-engine Task 6 on `main`: needed by content-format Task 9 and Path home
 - [ ] voxel-engine Tasks 7 and 8 on `main`: needed by Path home
