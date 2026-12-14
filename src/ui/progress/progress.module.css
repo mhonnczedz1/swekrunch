@@ -17,6 +17,7 @@
 }
 
 .seg {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -39,8 +40,8 @@
 }
 
 .hit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
 }
 
 .bar {

@@ -51,4 +51,26 @@ test.describe('progress', () => {
     }));
     expect(Math.abs(fill - track * (8 / 14))).toBeLessThanOrEqual(1);
   });
+
+  test('keyboard focus shows the 3px --focus ring on a segment', async ({ page }) => {
+    const seg = buttons(page).nth(1);
+    // A key press first, so the programmatic focus matches :focus-visible (Safari does not focus on click or Tab).
+    await page.keyboard.press('Shift');
+    await seg.focus();
+    await expect(seg).toBeFocused();
+    const focus = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--focus)';
+      document.body.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    const s = await seg.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { w: parseFloat(c.outlineWidth), color: c.outlineColor };
+    });
+    expect(s.w).toBeGreaterThanOrEqual(3);
+    expect(s.color).toBe(focus);
+  });
 });
