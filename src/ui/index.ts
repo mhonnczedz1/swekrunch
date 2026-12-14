@@ -17,3 +17,6 @@ export { StepProgress } from './progress/step-progress';
 export type { StepState } from './progress/step-progress';
 export { ProgressBar } from './progress/progress-bar';
 export { clampRatio } from './progress/ratio';
+export { HintControl } from './hint/hint-control';
+export { hintButtonLabel } from './hint/copy';
+export type { HintLevel } from './hint/copy';

@@ -1,0 +1,26 @@
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  padding: 12px 14px;
+  border: var(--border-w) dashed var(--line-control);
+  border-radius: var(--radius-card);
+  color: var(--text-body);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.text {
+  margin: 4px 0 0;
+  color: var(--text-body);
+}
+
+.action {
+  margin-top: 14px;
+}
