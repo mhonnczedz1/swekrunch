@@ -1,0 +1,56 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 6px;
+}
+
+.art {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+.titleOk {
+  color: var(--ok);
+}
+
+.titleBad {
+  color: var(--bad);
+}
+
+.message {
+  margin: 6px 0 0;
+  font-size: var(--text-body);
+  line-height: var(--text-body-lh);
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  color: var(--muted);
+}
+
+.action {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .row {
+    padding: 0;
+  }
+}

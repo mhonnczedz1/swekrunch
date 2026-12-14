@@ -4,3 +4,7 @@ export { Button, ButtonLink } from './button/button';
 export type { ButtonVariant, ButtonSize } from './button/button';
 export { Kicker } from './kicker/kicker';
 export { Choice } from './choice/choice';
+export { Sheet } from './sheet/sheet';
+export type { SheetTone } from './sheet/sheet';
+export { keyboardInset } from './sheet/keyboard-inset';
+export { FeedbackDialog } from './feedback-dialog/feedback-dialog';

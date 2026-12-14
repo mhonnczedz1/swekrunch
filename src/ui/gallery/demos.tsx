@@ -3,10 +3,12 @@
 import type { ComponentType } from 'react';
 import type { GallerySectionId } from './sections';
 import { ButtonsSection } from './buttons-section';
+import { DialogSection } from './dialog-section';
 import { TokensSection } from './tokens-section';
 
 /** One Demo per section id. The type makes a missing or extra demo a type error. */
 export const GALLERY_DEMOS: Record<GallerySectionId, ComponentType> = {
   tokens: TokensSection,
   buttons: ButtonsSection,
+  'feedback-dialog': DialogSection,
 };
