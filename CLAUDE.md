@@ -97,7 +97,7 @@ When two or more hand-offs are waiting, the lead can ask the user to start extra
 
 ## Licenses
 
-Code is MIT. Everything under `content/` is CC BY 4.0.
+Code is MIT, including the code examples under `content/**/examples/`. Everything else under `content/` is CC BY 4.0.
 
 ## Commits
 

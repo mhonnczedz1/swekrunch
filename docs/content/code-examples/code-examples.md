@@ -313,4 +313,8 @@ function formatSummary(examples: number, failures: Failure[]): string;
 - [x] Task 3: The runner
 - [x] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
 - [x] Task 5: Flag an examples folder without an example step
-- [ ] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)
+- [x] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)
+  - **Result (Task 6, Steps 1 to 9):** Step 2 failed all 3 new tests in `ci.test.ts`; Step 4 passes them. Step 5: `verify` passed every step; `examples:test` ran (1 example, all tests passed in python, javascript, and go), `content:check` was skipped, `test` 557 of 557, e2e 234 of 234. Step 6 boundaries:
+    - `npx vitest list --filesOnly` lists nothing under the top-level `content/` and no `*.tools.test.ts`. `lint` and `typecheck` are clean.
+    - Node-only PATH (a temp folder with symlinks for `node` and `/bin/sh`, since npm cannot spawn scripts without `sh`; `go` is not in it): `node /opt/homebrew/lib/node_modules/npm/bin/npm-cli.js run examples:test` exits 1 with `Go isn't installed or isn't on PATH. Install Go 1.27 or newer (see content/go.mod), then rerun.`, and the python and javascript headers still print.
+    - No toolchains: a detached worktree at `/tmp/swk-no-tools` (no `.venv`; `go`, `pytest`, and `python3` not found on its PATH), `npm ci`, then `npm test` with PATH holding only `node`, `sh`, and `git` (several tests drive `git`, which is not a toolchain from this plan). 554 of 554 pass with `SWK_PORT=4999`. Without it, 2 tests in `scripts/playwright-config.test.ts` fail only because the folder name `swk-no-tools` has no port block in `scripts/ports.mjs` (the known folder-name issue in the Foundation resume list), not because of a missing toolchain. The worktree was removed and `git worktree list` is back to normal.
