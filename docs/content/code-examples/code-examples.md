@@ -168,14 +168,14 @@ function checkExample(example: Example): Failure[];
   - `<rel>/examples: test names differ between languages. Missing in javascript: "get walks a chain". Missing in go: "put replaces an existing key".` (for each language, the names some other language has and it doesn't, quoted, comma-separated; reported once with `language` set to the first language that is missing a name)
   - `<rel>/examples/javascript/solution.js:2: imports "zod". Examples use only the standard library ("node:" modules) and files in their own folder ("./").` (static `import ... from`, `export ... from`, bare `import '...'`, `import('...')`, and `require('...')`; allowed specifiers start with `node:` or `./`)
 
-- [ ] **Step 1: Write the failing tests** in `checks.test.ts` (node environment), with example files written to temp folders:
+- [x] **Step 1: Write the failing tests** in `checks.test.ts` (node environment), with example files written to temp folders:
   - `findExamples` returns only lesson-depth folders (an `examples/` at unit depth is ignored), sorted, skips `.hidden` lessons, and gives `[]` for a root with no `content/courses`.
   - `listTests` gives the normalized names above for each language, ignores an indented `    def test_x` and a `test(` that isn't at column 0, and gives `[]` for an empty file.
   - `checkExample` on a complete example with three matching tests per language gives `[]`; with two files deleted it lists both; with two Python tests it gives the count message; with a Go test renamed it gives the names message; with `import { z } from 'zod';` on line 2 of `solution.js` it gives the import message at line 2; `import x from '../other.js'` is flagged; `import assert from 'node:assert/strict'` and `import { get } from './solution.js'` are not.
-- [ ] **Step 2:** `npx vitest run scripts/examples/checks.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `checks.ts`.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(examples): find examples and check their files, tests, and imports`.
+- [x] **Step 2:** `npx vitest run scripts/examples/checks.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `checks.ts`.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(examples): find examples and check their files, tests, and imports`.
 
 ### Task 3: The runner
 
@@ -304,7 +304,7 @@ function formatSummary(examples: number, failures: Failure[]): string;
 ## Tracker
 
 - [x] Task 1: Version pins and the pytest environment
-- [ ] Task 2: Finding examples and static checks
+- [x] Task 2: Finding examples and static checks
 - [ ] Task 3: The runner
 - [ ] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
 - [ ] Task 5: Flag an examples folder without an example step
