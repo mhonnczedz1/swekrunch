@@ -1,0 +1,31 @@
+.figure {
+  box-sizing: border-box;
+  margin: 14px auto 12px 0;
+  width: 100%;
+}
+
+.mini {
+  margin: 10px 0 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.caption {
+  margin-top: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-lh);
+  letter-spacing: var(--text-caption-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mini .caption {
+  text-transform: none;
+  letter-spacing: 0;
+}
