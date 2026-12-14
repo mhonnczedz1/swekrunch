@@ -89,6 +89,11 @@ describe('listTests', () => {
     ]);
   });
 
+  test('javascript: an escaped quote stays inside the name, and empty names are dropped', () => {
+    expect(listTests('javascript', "test('it\\'s ok', () => {});\ntest('', () => {});\n")).toEqual(['it s ok']);
+    expect(listTests('python', 'def test_():\n    pass\n')).toEqual([]);
+  });
+
   test('javascript ignores indented or nested test( calls and other callees', () => {
     expect(listTests('javascript', "describe('x', () => {\n  test('inner', () => {});\n});\n// test('c')\nxtest('y', () => {});\n")).toEqual([]);
   });
@@ -170,6 +175,10 @@ describe('checkExample', () => {
       const ex = makeExample({ [file]: source });
       return checkExample(ex).map((f) => f.text.replace(`${ex.rel}/`, ''));
     };
+    test('an unterminated quote does not throw the line count off', () => {
+      expect(flagged("const r = /'/;\nimport x from 'zod';\n")).toEqual([message(jsFile, 2, 'zod')]);
+    });
+
     const message = (file: string, line: number, spec: string) =>
       `${file}:${line}: imports "${spec}". Examples use only the standard library ("node:" modules) and files in their own folder ("./").`;
 

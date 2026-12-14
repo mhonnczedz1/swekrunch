@@ -57,7 +57,7 @@ export function listTests(language: Language, source: string): string[] {
       const m = /^def test_(\w*)\(/.exec(line);
       if (m) names.push(words((m[1] ?? '').replaceAll('_', ' ')).toLowerCase());
     } else if (language === 'javascript') {
-      const m = /^test\((['"])(.*?)\1/.exec(line);
+      const m = /^test\((['"])((?:\\.|(?!\1).)*)\1/.exec(line);
       if (m) names.push(words((m[2] ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')));
     } else {
       const m = /^func Test(\w*)\(t \*testing\.T\)/.exec(line);
@@ -67,7 +67,7 @@ export function listTests(language: Language, source: string): string[] {
       }
     }
   }
-  return names;
+  return names.filter((name) => name !== '');
 }
 
 /**
@@ -113,7 +113,7 @@ export function findImports(source: string): { specifier: string; line: number }
         text += source.charAt(i);
         i++;
       }
-      i++;
+      if (source.charAt(i) === ch) i++; // an unterminated quote stops at the line break, which the main loop counts
       // A template literal is skipped, never read as a specifier.
       tokens.push({ kind: ch === '`' ? 'punct' : 'string', text, line: start });
     } else if (/[\w$]/.test(ch)) {
@@ -198,9 +198,9 @@ export function checkExample(example: Example): Failure[] {
     }
   }
 
-  for (const name of EXAMPLE_FILES.javascript) {
-    const source = name === EXAMPLE_FILES.javascript[0] ? sources.javascript?.solution : sources.javascript?.tests;
-    if (source === undefined) continue;
+  const js = sources.javascript;
+  const [jsSolution, jsTests] = EXAMPLE_FILES.javascript;
+  for (const [name, source] of js === undefined ? [] : [[jsSolution, js.solution], [jsTests, js.tests]] as const) {
     for (const { specifier, line } of findImports(source)) {
       if (allowedImport(specifier)) continue;
       failures.push({
