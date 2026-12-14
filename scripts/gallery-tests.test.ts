@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { resolve } from 'node:path';
 import { planGalleryRun } from './gallery-tests.mjs';
 import { portsFor } from './ports.mjs';
 
@@ -52,8 +53,21 @@ describe('gallery playwright config', { timeout: 30_000 }, () => {
     config = await loadConfig();
     expect(config.use?.baseURL).toBe('http://127.0.0.1:4556');
     vi.stubEnv('SWK_PORT', '');
-    config = await loadConfig();
-    expect(config.use?.baseURL).toBe(`http://127.0.0.1:${portsFor(process.cwd(), {}).gallery}`);
+    // The config reads its own folder, so a checkout in a folder with no port block (a verify
+    // worktree, say) must fail loudly instead of guessing a port. Both outcomes are asserted.
+    const repoRoot = resolve(import.meta.dirname, '..');
+    let expected: number | null = null;
+    try {
+      expected = portsFor(repoRoot, {}).gallery;
+    } catch {
+      expected = null;
+    }
+    if (expected === null) {
+      await expect(loadConfig()).rejects.toThrow(/No port block/);
+    } else {
+      config = await loadConfig();
+      expect(config.use?.baseURL).toBe(`http://127.0.0.1:${expected}`);
+    }
   });
 
   test('never reuses a running server unless PW_REUSE=1', async () => {
