@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { readPins, venvState, writeStamp } from './toolchains.ts';
+import { expectedStamp, readPins, venvState, writeStamp } from './toolchains.ts';
 
 function fail(message: string): number {
   console.error(`examples:setup: ${message}`);
@@ -18,12 +18,15 @@ function run(command: string, args: string[], cwd: string): number {
 
 function main(argv: string[]): number {
   const rootFlag = argv.indexOf('--root');
-  const root = resolve(rootFlag >= 0 && argv[rootFlag + 1] !== undefined ? (argv[rootFlag + 1] as string) : join(import.meta.dirname, '../..'));
+  if (rootFlag >= 0 && argv[rootFlag + 1] === undefined) return fail('--root needs a path.');
+  const root = resolve(rootFlag >= 0 ? (argv[rootFlag + 1] as string) : join(import.meta.dirname, '../..'));
   const venv = join(root, '.venv');
 
+  // Read every pin file before touching .venv, so a missing file can't leave it wiped.
   let pins;
   try {
     pins = readPins(root);
+    expectedStamp(root);
   } catch (error) {
     return fail((error as Error).message);
   }

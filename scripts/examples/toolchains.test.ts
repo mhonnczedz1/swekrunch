@@ -46,6 +46,20 @@ describe('readPins', () => {
   });
 });
 
+describe('readPins edge cases', () => {
+  test('a go line with a trailing comment or a patch version still parses', () => {
+    const root = makeRoot();
+    writeFileSync(join(root, 'content/go.mod'), 'module m\r\n\r\ngo 1.27.4 // pinned\r\n');
+    expect(readPins(root)).toMatchObject({ go: '1.27.4', goModule: 'm' });
+  });
+
+  test('expectedStamp says which pin file is missing', () => {
+    const root = makeRoot();
+    rmSync(join(root, 'requirements-dev.txt'));
+    expect(() => expectedStamp(root)).toThrow('Missing requirements-dev.txt.');
+  });
+});
+
 describe('venvState', () => {
   function makeVenv(root: string): string {
     const venv = join(root, '.venv');
@@ -78,6 +92,22 @@ describe('venvState', () => {
     writeStamp(root, venv);
     appendFileSync(join(root, 'requirements-dev.txt'), '# changed\n');
     expect(venvState(root, venv)).toBe('stale');
+  });
+
+  test('a malformed stamp is stale', () => {
+    const root = makeRoot();
+    const venv = makeVenv(root);
+    writeFileSync(join(venv, 'swekrunch-stamp.json'), '{not json');
+    expect(venvState(root, venv)).toBe('stale');
+    writeFileSync(join(venv, 'swekrunch-stamp.json'), 'null');
+    expect(venvState(root, venv)).toBe('stale');
+  });
+
+  test('a folder where bin/python should be is missing', () => {
+    const root = makeRoot();
+    const venv = join(root, '.venv');
+    mkdirSync(join(venv, 'bin/python'), { recursive: true });
+    expect(venvState(root, venv)).toBe('missing');
   });
 
   test('a changed .python-version makes it stale', () => {
