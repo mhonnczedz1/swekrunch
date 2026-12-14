@@ -111,7 +111,8 @@ export function listTests(language: Language, source: string): string[] {
  * and `a++ / 2` scan correctly.
  *
  * Known limits: a template literal with `${` is skipped (so a specifier built at run time, such as
- * import(`${name}`) or import(name), can't be seen), `${}` nesting inside templates isn't tracked,
+ * import(`${name}`) or import(name), can't be seen), code inside `${ }` is never scanned (so
+ * `${require('zod')}` is invisible), `${}` nesting inside templates isn't tracked,
  * and a regex the heuristic misjudges is still read as punctuation (for example one that starts a
  * statement right after a `}` or `)`, as in `if (x) /'/.test(s)`).
  */

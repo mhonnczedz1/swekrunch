@@ -33,6 +33,8 @@ export function exampleEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  * One tool run: the exit code (null when it never started or was killed) and its stdout and stderr together.
  * The tool leads its own process group, and the whole group is killed once the tool returns (or times out),
  * so a process a test left running (a Python `Popen(['sleep', '600'])`) does not outlive the run.
+ * Because the call is synchronous, Ctrl-C stops only the runner: a tool already running finishes or
+ * times out (at most 5 minutes) on its own.
  */
 export function runTool(
   command: string,
