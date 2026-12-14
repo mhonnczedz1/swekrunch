@@ -23,6 +23,8 @@ export default defineConfig([
     'docs/design/explorations/**',
     'src/content/generated/**',
     'next-env.d.ts',
+    '.venv/**',
+    'content/**/examples/**',
   ]),
   ...nextVitals,
   ...nextTypescript,

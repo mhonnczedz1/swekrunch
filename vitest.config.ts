@@ -8,6 +8,6 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**', '.next/**', '.superpowers/**'],
+    exclude: ['tests/e2e/**', 'scripts/examples/**/*.tools.test.ts', 'node_modules/**', '.next/**', '.superpowers/**'],
   },
 });

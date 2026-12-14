@@ -2,6 +2,8 @@ Lesson content in this folder (text, figures, problems, questions, and mocks) is
 Creative Commons Attribution 4.0 International License (CC BY 4.0).
 https://creativecommons.org/licenses/by/4.0/
 
+The code examples in the examples/ folders (content/courses/<course>/<unit>/<lesson>/examples/) are not covered by this license. They are licensed under the MIT License, like the app code: see ../LICENSE.
+
 Copyright (c) 2026 Mhonn Czedrick Ybañez
 
 Creative Commons Attribution 4.0 International

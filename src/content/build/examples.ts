@@ -14,6 +14,15 @@ export function isFile(path: string): boolean {
   }
 }
 
+/** True when `path` exists and is a folder. */
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** The six files an example step needs, relative to the lesson folder. Each language's first file is its solution. */
 export const EXAMPLE_FILES = {
   python: ['examples/python/solution.py', 'examples/python/test_solution.py'],
@@ -25,20 +34,23 @@ const LANGUAGES = ['python', 'javascript', 'go'] as const;
 
 /**
  * The text the code tabs show: the lines strictly between a line containing `region show` and the
- * next line containing `endregion`, or the whole file when there is no region. A region that is
- * never closed runs to the end of the file (the build reports it).
+ * next line containing `endregion` (minus any blank lines just before it), or the whole file when there
+ * is no region. A region that is never closed runs to the end of the file (the build reports it).
  */
 export function extractShown(source: string): string {
   const lines = source.split(/\r?\n/);
   const start = lines.findIndex((line) => line.includes('region show'));
   if (start < 0) return source;
   const end = lines.findIndex((line, i) => i > start && line.includes('endregion'));
-  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
+  const shown = lines.slice(start + 1, end < 0 ? undefined : end);
+  // gofmt puts a blank line before a closing marker that follows a Go func, so blank lines at the end of a closed region are dropped.
+  if (end >= 0) while (shown.length > 0 && shown[shown.length - 1]?.trim() === '') shown.pop();
+  return shown.join('\n');
 }
 
 /**
- * Check 10 for one lesson: at most one example step, with all six files present and at most one
- * `region show` block per solution. Reports through `report` and returns the code tabs, or null
+ * Check 10 for one lesson: an examples folder needs an example step, and an example step needs at most
+ * one copy, all six files, and at most one `region show` block per solution. Reports through `report` and returns the code tabs, or null
  * when there is no example step or something is wrong.
  */
 export function checkLessonExamples(
@@ -48,7 +60,15 @@ export function checkLessonExamples(
 ): ExampleCode | null {
   const indexes = lesson.steps.flatMap((step, i) => (step.kind === 'example' ? [i] : []));
   const [first, second] = indexes;
-  if (first === undefined) return null;
+  if (first === undefined) {
+    if (isDirectory(join(lessonDir, 'examples'))) {
+      report(
+        ['steps'],
+        'This lesson has an examples folder but no example step. Add an example step, or remove examples/.',
+      );
+    }
+    return null;
+  }
   if (second !== undefined) report(['steps', second, 'kind'], 'A lesson can have at most one example step.');
 
   const missing = LANGUAGES.flatMap((lang) => EXAMPLE_FILES[lang]).filter(

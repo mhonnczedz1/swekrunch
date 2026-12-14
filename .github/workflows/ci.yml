@@ -30,12 +30,12 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15'
+          python-version-file: .python-version
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27'
-          cache: false # no go.sum yet
+          go-version-file: content/go.mod
+          cache: false # stdlib only, so no go.sum
 
       # The content-format released-IDs check compares against main. A PR checkout is a detached merge commit
       # with no origin/main ref, and a push-to-main run has no remote-tracking ref either, so fetch it into one.
@@ -43,6 +43,9 @@ jobs:
         run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
 
       - run: npm ci
+
+      # Creates .venv and installs the hash-pinned pytest; examples:test (inside verify) needs it.
+      - run: npm run examples:setup
 
       - run: npx playwright install --with-deps chromium webkit
 

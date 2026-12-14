@@ -62,6 +62,7 @@ Test runner configuration, the folder for shared test helpers, and the syntax hi
 - `scripts/examples/` runs on Node 26 type stripping: relative imports with the `.ts` extension, `import type` for types, erasable syntax only.
 - Node-only tests start with `// @vitest-environment node`. Tests that spawn pytest, node, or Go go only in `*.tools.test.ts` files (run by `examples:test`, never by `npm test`) and use `{ timeout: 60_000 }`. Every other test file passes with no `.venv`, no pytest, and no Go, and never reads the repo's `.venv`.
 - macOS and Linux only (the venv's interpreter is `.venv/bin/python`).
+- Examples are trusted code. The runner passes them a minimal environment (an allowlist in `exampleEnv`) and runs Go offline, but it does not sandbox them: they can still write files and open sockets. Reviewers must read example code as code. A static-check failure (such as a symlink) does not stop that example's tests from running.
 - `.venv/`, `__pycache__/`, and `.pytest_cache/` are never committed. Check what is staged before every commit.
 
 ### Review focus
@@ -117,12 +118,12 @@ function writeStamp(root: string, venv: string): void;   // <venv>/swekrunch-sta
 const SETUP_HINT = 'Run: npm run examples:setup';
 ```
 
-- [ ] **Step 1: Write the failing tests** in `toolchains.test.ts` (node environment):
+- [x] **Step 1: Write the failing tests** in `toolchains.test.ts` (node environment):
   - `readPins` on a temp root with `.python-version` = `3.15\n` and `content/go.mod` = `module m\n\ngo 1.27\n` returns `{ python: '3.15', go: '1.27', goModule: 'm' }`. Each missing file throws its message.
   - `venvState`: no venv folder gives `missing`; a `bin/python` file with no stamp gives `stale`; after `writeStamp` it's `ready`; appending a comment to `requirements-dev.txt` makes it `stale`; changing `.python-version` to `3.14` makes it `stale`.
   - The repo's own files: `readPins(repoRoot)` is `{ python: '3.15', go: '1.27', goModule: 'swekrunch.build-with-mhonn.dev/content' }`. Every non-comment, non-blank line of `requirements-dev.txt` matches `^[a-z0-9-]+==\d+(\.\d+)+ --hash=sha256:[0-9a-f]{64}$`, the names are exactly pytest, iniconfig, packaging, pluggy, and pygments, and pytest is `9.2.0`.
-- [ ] **Step 2:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: FAIL (no module).
-- [ ] **Step 3:** write the pin files and `toolchains.ts`. `requirements-dev.txt` starts with a two-line comment (what it's for, that `examples:setup` installs it) and then:
+- [x] **Step 2:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: FAIL (no module).
+- [x] **Step 3:** write the pin files and `toolchains.ts`. `requirements-dev.txt` starts with a two-line comment (what it's for, that `examples:setup` installs it) and then:
 
 ```
 pytest==9.2.0 --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588
@@ -133,14 +134,14 @@ pygments==2.21.0 --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2
 ```
 
   These are the newest releases on pypi.org when this plan was written, and they install cleanly on Python 3.15.2 with the flags below. If a newer pytest is out at build time, pin it and its dependencies the same way (hashes from `https://pypi.org/pypi/<name>/<version>/json`) and note it here.
-- [ ] **Step 4:** write `setup.ts` (CLI, `--root` defaults to the repo root, the venv is `<root>/.venv`):
+- [x] **Step 4:** write `setup.ts` (CLI, `--root` defaults to the repo root, the venv is `<root>/.venv`):
   - `venvState` is `ready`: print `examples:setup: .venv is up to date.` and exit 0.
   - Check `python3` with `python3 -c "import sys; print('%d.%d' % sys.version_info[:2])"` run in the root. Not found: `Python 3.15 isn't installed or python3 isn't on PATH (see .python-version).` Wrong version: `python3 is 3.13, but .python-version pins 3.15.` Both exit 1.
   - `python3 -m venv --clear .venv`, then `.venv/bin/python -m pip install --isolated --disable-pip-version-check --no-input --index-url https://pypi.org/simple/ --require-hashes --only-binary :all: -r requirements-dev.txt`, then `writeStamp`, then print `examples:setup: pytest 9.2.0 ready in .venv/` (the version read from the pins).
   - Add `"examples:setup": "node scripts/examples/setup.ts"` to `package.json`. Add `.venv/`, `__pycache__/`, and `.pytest_cache/` to `.gitignore` (under "Dependencies and build output"). Add `.venv/**` and `content/**/examples/**` to ESLint's `globalIgnores` (the examples are guarded by their own tests and Task 2's checks; Next and React rules don't fit them, while `figures.tsx` under `content/` stays linted).
-- [ ] **Step 5:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: PASS.
-- [ ] **Step 6:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:setup`. Expected: `examples:setup: pytest 9.2.0 ready in .venv/`. Run it again. Expected: `examples:setup: .venv is up to date.` Then `.venv/bin/python -m pytest --version`. Expected: `pytest 9.2.0`.
-- [ ] **Step 7:** `git status --short`: no `.venv/`. Commit: `build(examples): pin Python, Go, and pytest; add examples:setup`.
+- [x] **Step 5:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: PASS.
+- [x] **Step 6:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:setup`. Expected: `examples:setup: pytest 9.2.0 ready in .venv/`. Run it again. Expected: `examples:setup: .venv is up to date.` Then `.venv/bin/python -m pytest --version`. Expected: `pytest 9.2.0`.
+- [x] **Step 7:** `git status --short`: no `.venv/`. Commit: `build(examples): pin Python, Go, and pytest; add examples:setup`.
 
 ### Task 2: Finding examples and static checks
 
@@ -168,14 +169,14 @@ function checkExample(example: Example): Failure[];
   - `<rel>/examples: test names differ between languages. Missing in javascript: "get walks a chain". Missing in go: "put replaces an existing key".` (for each language, the names some other language has and it doesn't, quoted, comma-separated; reported once with `language` set to the first language that is missing a name)
   - `<rel>/examples/javascript/solution.js:2: imports "zod". Examples use only the standard library ("node:" modules) and files in their own folder ("./").` (static `import ... from`, `export ... from`, bare `import '...'`, `import('...')`, and `require('...')`; allowed specifiers start with `node:` or `./`)
 
-- [ ] **Step 1: Write the failing tests** in `checks.test.ts` (node environment), with example files written to temp folders:
+- [x] **Step 1: Write the failing tests** in `checks.test.ts` (node environment), with example files written to temp folders:
   - `findExamples` returns only lesson-depth folders (an `examples/` at unit depth is ignored), sorted, skips `.hidden` lessons, and gives `[]` for a root with no `content/courses`.
   - `listTests` gives the normalized names above for each language, ignores an indented `    def test_x` and a `test(` that isn't at column 0, and gives `[]` for an empty file.
   - `checkExample` on a complete example with three matching tests per language gives `[]`; with two files deleted it lists both; with two Python tests it gives the count message; with a Go test renamed it gives the names message; with `import { z } from 'zod';` on line 2 of `solution.js` it gives the import message at line 2; `import x from '../other.js'` is flagged; `import assert from 'node:assert/strict'` and `import { get } from './solution.js'` are not.
-- [ ] **Step 2:** `npx vitest run scripts/examples/checks.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `checks.ts`.
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(examples): find examples and check their files, tests, and imports`.
+- [x] **Step 2:** `npx vitest run scripts/examples/checks.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `checks.ts`.
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** commit: `feat(examples): find examples and check their files, tests, and imports`.
 
 ### Task 3: The runner
 
@@ -207,7 +208,7 @@ function formatSummary(examples: number, failures: Failure[]): string;
   - Tool output is captured and passed to `log` under its header. The CLI prints `formatSummary` last and exits 1 when there's any failure.
 - `formatSummary`: with no failures, `examples: 1 example, all tests passed in python, javascript, and go.` (`2 examples` when plural). Otherwise `examples: 1 failure` (or `2 failures`) followed by one line per failure, `  ${(language ?? 'examples').padEnd(11)}${text}`.
 
-- [ ] **Step 1: Write the failing tests and the tools-suite config.**
+- [x] **Step 1: Write the failing tests and the tools-suite config.**
   - `vitest.examples.config.ts`: a standalone `defineConfig` with `environment: 'node'`, `include: ['scripts/examples/**/*.tools.test.ts']`, and `testTimeout: 60_000`. In `vitest.config.ts`, add `'scripts/examples/**/*.tools.test.ts'` to `exclude`.
   - `run.test.ts` (node environment, unit tests only, no toolchains, never the repo's `.venv`):
     - `goFailures` (pure): given `FAIL\tm/courses/c1/u1/l1/examples/go [build failed]\nok  \tm/courses/c1/u1/l2/examples/go\t0.1s\nFAIL\n` and module `m`, returns `['content/courses/c1/u1/l1/examples/go']`.
@@ -223,10 +224,12 @@ function formatSummary(examples: number, failures: Failure[]): string;
     - `PATH` set to only `dirname(process.execPath)`: exits 1 with the Go not-found message, and the python and javascript headers still print.
     - `--venv` pointing at a missing folder gives the python missing message, and the javascript and go tests still run. Appending `# changed` to the temp repo's `requirements-dev.txt` gives the stale message.
     - A test file with only two tests exits 1 with Task 2's count message, and the tools still run.
-- [ ] **Step 2:** `npx vitest run scripts/examples/run.test.ts` and `npx vitest run --config vitest.examples.config.ts`. Expected: both FAIL. `npx vitest list --filesOnly` does not list `run.tools.test.ts`.
-- [ ] **Step 3:** write `fixture.ts`, add `toolchainProblems`, and implement `run.ts`. The `examples:test` npm script waits for Task 4, so `verify` doesn't fail on "No examples found" in between.
-- [ ] **Step 4:** run both again. Expected: PASS. Then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm test`. Expected: PASS, with `run.test.ts` collected and `run.tools.test.ts` not.
-- [ ] **Step 5:** `git status --short`: only `run.ts`, `fixture.ts`, `run.test.ts`, `run.tools.test.ts`, and `vitest.examples.config.ts` new, and `toolchains.ts` and `vitest.config.ts` modified. Commit: `feat(examples): run every example in Python, JavaScript, and Go`.
+- [x] **Step 2:** `npx vitest run scripts/examples/run.test.ts` and `npx vitest run --config vitest.examples.config.ts`. Expected: both FAIL. `npx vitest list --filesOnly` does not list `run.tools.test.ts`.
+- [x] **Step 3:** write `fixture.ts`, add `toolchainProblems`, and implement `run.ts`. The `examples:test` npm script waits for Task 4, so `verify` doesn't fail on "No examples found" in between.
+- [x] **Step 4:** run both again. Expected: PASS. Then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm test`. Expected: PASS, with `run.test.ts` collected and `run.tools.test.ts` not.
+- [x] **Step 5:** `git status --short`: only `run.ts`, `fixture.ts`, `run.test.ts`, `run.tools.test.ts`, and `vitest.examples.config.ts` new, and `toolchains.ts` and `vitest.config.ts` modified. Commit: `feat(examples): run every example in Python, JavaScript, and Go`.
+  - **Result (Task 3):** the tools suite passes (11 tests, about 40s once Go's build cache is warm). The Go-missing tests can't use `PATH=dirname(process.execPath)`, because Homebrew puts `go` next to `node` (both in `/opt/homebrew/bin`). They build a temp folder holding only a `node` symlink and use it as `PATH`. Task 6 Step 6's no-toolchain boundary checks need the same trick on this machine.
+  - **Known limits (minor, accepted):** a lesson folder name with a space or `[` isn't supported by `go test` output mapping or `node --test` globbing (lesson slugs are kebab-case, so this never happens). A tool that hangs is stopped after 300 seconds, but a grandchild process holding a handle may linger.
 
 ### Task 4: Port the Hash Maps `lookup` example
 
@@ -255,12 +258,14 @@ function formatSummary(examples: number, failures: Failure[]): string;
 | get misses a key not in the chain | size 1; put cat 1, dog 2 | get owl is missing |
 | put replaces an existing key | size 8; put cat 1, then cat 5 | get cat is 5, and all buckets together hold 1 entry |
 
-- [ ] **Step 1: Write the failing tests:** the three test files per the table, and `reference.test.ts` (node environment): `findExamples(repoRoot)` includes `content/courses/data-structures/hash-maps/collisions-and-load-factor`, `checkExample` on it gives `[]`, and `extractShown` of each solution equals that language's mockup tab text exactly (the expected strings inline in the test).
-- [ ] **Step 2:** `node scripts/examples/run.ts`. Expected: exit 1, with the three missing solution files listed. `npx vitest run scripts/examples/reference.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** write the three solutions per the API table, with the shown region verbatim from the mockup.
-- [ ] **Step 4:** add `"examples:test": "node scripts/examples/run.ts && vitest run --config vitest.examples.config.ts"` to `package.json` (the runner over the real examples first, then the tools suite). Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test` and `npx vitest run scripts/examples/reference.test.ts`. Expected: `examples: 1 example, all tests passed in python, javascript, and go.`, then the tools suite passes, and `reference.test.ts` passes (it spawns nothing, so it stays in `npm test`).
-- [ ] **Step 5: Break it.** One language at a time, change `get` to return the first entry of the bucket regardless of key, run `npm run examples:test` (prefixed), and confirm exit 1 with `get walks a chain` failing and the summary naming that language's folder. Revert each, and record the result under the tracker.
-- [ ] **Step 6:** `git status --short`: the six example files, `reference.test.ts`, and `package.json` only (no `__pycache__`). Commit: `content: port the Hash Maps lookup example in Python, JavaScript, and Go`.
+- [x] **Step 1: Write the failing tests:** the three test files per the table, and `reference.test.ts` (node environment): `findExamples(repoRoot)` includes `content/courses/data-structures/hash-maps/collisions-and-load-factor`, `checkExample` on it gives `[]`, and `extractShown` of each solution equals that language's mockup tab text exactly (the expected strings inline in the test).
+- [x] **Step 2:** `node scripts/examples/run.ts`. Expected: exit 1, with the three missing solution files listed. `npx vitest run scripts/examples/reference.test.ts`. Expected: FAIL.
+- [x] **Step 3:** write the three solutions per the API table, with the shown region verbatim from the mockup.
+- [x] **Step 4:** add `"examples:test": "node scripts/examples/run.ts && vitest run --config vitest.examples.config.ts"` to `package.json` (the runner over the real examples first, then the tools suite). Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test` and `npx vitest run scripts/examples/reference.test.ts`. Expected: `examples: 1 example, all tests passed in python, javascript, and go.`, then the tools suite passes, and `reference.test.ts` passes (it spawns nothing, so it stays in `npm test`).
+- [x] **Step 5: Break it.** One language at a time, change `get` to return the first entry of the bucket regardless of key, run `npm run examples:test` (prefixed), and confirm exit 1 with `get walks a chain` failing and the summary naming that language's folder. Revert each, and record the result under the tracker.
+- [x] **Step 6:** `git status --short`: the six example files, `reference.test.ts`, and `package.json` only (no `__pycache__`). Commit: `content: port the Hash Maps lookup example in Python, JavaScript, and Go`.
+  - **Result (Task 4):** Step 2 failed as expected (the runner listed the three missing solutions, `reference.test.ts` failed 4 of 4). Step 4 passes: `examples: 1 example, all tests passed in python, javascript, and go.`, the tools suite 11 of 11, and `reference.test.ts` 4 of 4. Break it: making `get` return the first entry of the bucket regardless of key exits 1 in each language, with `get walks a chain` failing (Python `assert 1 == 3`, JavaScript `✖ get walks a chain`, Go `--- FAIL: TestGetWalksAChain`) and exactly one summary line naming that language's `examples/<lang>` folder. Each change was reverted byte for byte.
+  - **Fix (Go shown text):** gofmt forces a blank line between `Get`'s closing brace and the `// endregion` comment, so the Go region ended with an extra blank line. `extractShown` now drops blank lines just before a closing marker (content-format code, with a test in `load.test.ts`), and `reference.test.ts` expects the mockup tab text exactly for all three languages.
 
 ### Task 5: Flag an examples folder without an example step
 
@@ -269,11 +274,12 @@ function formatSummary(examples: number, failures: Failure[]): string;
 **Interfaces:**
 - Changes `checkLessonExamples`: when the lesson has no example step but `<lessonDir>/examples` is a folder, it reports at `['steps']`: `This lesson has an examples folder but no example step. Add an example step, or remove examples/.` It still returns null.
 
-- [ ] **Step 1: Write the failing test** in `load.test.ts`'s check 10 block: a fixture that filters the example step out of `l1`'s steps and keeps the six files gives exactly that error, in `LESSON_FILE`, at `lineOf(root, LESSON, 'steps:')`, and the bundle is null. A second fixture that also deletes the six files gives no issue.
-- [ ] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL on the new test only.
-- [ ] **Step 3:** implement it with `statSync(...).isDirectory()` in a try, like `isFile`.
-- [ ] **Step 4:** `npx vitest run src/content scripts/content`. Expected: PASS. If an existing test drops the example step but keeps the files, delete the files in that test's fixture, and note it here.
-- [ ] **Step 5:** commit: `feat(content): an examples folder needs an example step`.
+- [x] **Step 1: Write the failing test** in `load.test.ts`'s check 10 block: a fixture that filters the example step out of `l1`'s steps and keeps the six files gives exactly that error, in `LESSON_FILE`, at `lineOf(root, LESSON, 'steps:')`, and the bundle is null. A second fixture that also deletes the six files gives no issue.
+- [x] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL on the new test only.
+- [x] **Step 3:** implement it with `statSync(...).isDirectory()` in a try, like `isFile`.
+- [x] **Step 4:** `npx vitest run src/content scripts/content`. Expected: PASS. If an existing test drops the example step but keeps the files, delete the files in that test's fixture, and note it here.
+- [x] **Step 5:** commit: `feat(content): an examples folder needs an example step`.
+  - **Result (Task 5):** Step 2 failed on the two new tests only (the examples-folder-without-step case and its empty-folder twin); the no-folder and `examples`-is-a-file cases passed already. Step 4 passes (`src/content scripts/content` 435 of 435, `npm test` 554 of 554, lint and typecheck clean, `reference.test.ts` 4 of 4). No existing test dropped the example step while keeping the files, so none needed its fixture changed. A folder with no read permission still counts as a folder (stat works on it), so it gets the same error.
 
 ### Task 6: CI, verify, licenses, and hand-off
 
@@ -282,16 +288,16 @@ function formatSummary(examples: number, failures: Failure[]): string;
 **Interfaces:**
 - Consumes `npm run examples:setup` (Task 1) and `npm run examples:test` (Task 4). `scripts/verify.mjs` already lists `examples:test` after `content:check`, so it needs no change.
 
-- [ ] **Step 1: Write the failing test** `ci.test.ts` (node environment, parses `ci.yml` with `yaml`): the `actions/setup-python` step has `python-version-file: .python-version` and no `python-version`; the `actions/setup-go` step has `go-version-file: content/go.mod` and no `go-version`; a step runs `npm run examples:setup`, after `npm ci` and before `npm run verify`.
-- [ ] **Step 2:** `npx vitest run scripts/examples/ci.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** edit `ci.yml` to match (keep the pinned action SHAs, keep `cache: false` on setup-go, and change its comment to `# stdlib only, so no go.sum`).
-- [ ] **Step 4:** run it. Expected: PASS.
-- [ ] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: every step passes, `examples:test` runs (not skipped) and prints the summary line, and `content:check` is still skipped (content-format Task 10 adds it).
-- [ ] **Step 6: Boundaries.** `npx vitest list --filesOnly` lists nothing under `content/` and no `*.tools.test.ts`. `npm run lint` and `npm run typecheck` (prefixed) pass. With `PATH="$(dirname "$(which node)")"`, `npm run examples:test` exits 1 with the Go not-found message. **No toolchains:** `git worktree add --detach /tmp/swk-no-tools HEAD`, then in it `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm ci` and `PATH="$(dirname "$(which node)")" npm test` (no `.venv`, no pytest, no Go). Expected: PASS. Then `git worktree remove --force /tmp/swk-no-tools`. Record the results under the tracker.
-- [ ] **Step 7: Licenses (the user's decision).** In `CLAUDE.md`, change the "Licenses" section's line to: `Code is MIT, including the code examples under content/**/examples/. Everything else under content/ is CC BY 4.0.` (code spans around the paths). Touch nothing else in `CLAUDE.md`. In `content/LICENSE`, after the opening paragraph and its URL and before the copyright line, add: `The code examples in the examples/ folders (content/courses/<course>/<unit>/<lesson>/examples/) are not covered by this license. They are licensed under the MIT License, like the app code: see ../LICENSE.` Leave the CC BY 4.0 text itself unchanged. `git diff CLAUDE.md content/LICENSE`: only those two changes.
-- [ ] **Step 8:** tick this tracker. In `docs/content/PROGRESS.md`, set the Code examples row to `done`, the header's Next to `content-format Task 9`, and its Waiting on to `design-system Task 10 and voxel-engine Task 6 on main`, then copy the header into the root Status table. `npm run progress:check` (prefixed). Expected: PASS.
-- [ ] **Step 9:** `git status --short`: `CLAUDE.md` and `content/LICENSE` among the changes, and no `.venv/`, `__pycache__/`, or `.pytest_cache/` staged. Commit: `ci(examples): set up pytest, read version pins, and license the examples MIT; mark code-examples done`.
-- [ ] **Step 10:** rebase on `main`, rerun `verify`, and send the hand-off to the lead session (branch, commits, verify output, what changed, deviations, the hand-offs below including the shared `CLAUDE.md` change, and what to try to break: Review focus 1 to 6).
+- [x] **Step 1: Write the failing test** `ci.test.ts` (node environment, parses `ci.yml` with `yaml`): the `actions/setup-python` step has `python-version-file: .python-version` and no `python-version`; the `actions/setup-go` step has `go-version-file: content/go.mod` and no `go-version`; a step runs `npm run examples:setup`, after `npm ci` and before `npm run verify`.
+- [x] **Step 2:** `npx vitest run scripts/examples/ci.test.ts`. Expected: FAIL.
+- [x] **Step 3:** edit `ci.yml` to match (keep the pinned action SHAs, keep `cache: false` on setup-go, and change its comment to `# stdlib only, so no go.sum`).
+- [x] **Step 4:** run it. Expected: PASS.
+- [x] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: every step passes, `examples:test` runs (not skipped) and prints the summary line, and `content:check` is still skipped (content-format Task 10 adds it).
+- [x] **Step 6: Boundaries.** `npx vitest list --filesOnly` lists nothing under `content/` and no `*.tools.test.ts`. `npm run lint` and `npm run typecheck` (prefixed) pass. With `PATH` set to a temp folder holding only a `node` symlink (not `dirname "$(which node)"`, since Homebrew keeps `go` beside `node`), `npm run examples:test` exits 1 with the Go not-found message. **No toolchains:** `git worktree add --detach /tmp/swk-no-tools HEAD`, then in it `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm ci` and `PATH` set the same way `npm test` (no `.venv`, no pytest, no Go). Expected: PASS. Then `git worktree remove --force /tmp/swk-no-tools`. Record the results under the tracker.
+- [x] **Step 7: Licenses (the user's decision).** In `CLAUDE.md`, change the "Licenses" section's line to: `Code is MIT, including the code examples under content/**/examples/. Everything else under content/ is CC BY 4.0.` (code spans around the paths). Touch nothing else in `CLAUDE.md`. In `content/LICENSE`, after the opening paragraph and its URL and before the copyright line, add: `The code examples in the examples/ folders (content/courses/<course>/<unit>/<lesson>/examples/) are not covered by this license. They are licensed under the MIT License, like the app code: see ../LICENSE.` Leave the CC BY 4.0 text itself unchanged. `git diff CLAUDE.md content/LICENSE`: only those two changes.
+- [x] **Step 8:** tick this tracker. In `docs/content/PROGRESS.md`, set the Code examples row to `done`, the header's Next to `content-format Task 9`, and its Waiting on to `design-system Task 10 and voxel-engine Task 6 on main`, then copy the header into the root Status table. `npm run progress:check` (prefixed). Expected: PASS.
+- [x] **Step 9:** `git status --short`: `CLAUDE.md` and `content/LICENSE` among the changes, and no `.venv/`, `__pycache__/`, or `.pytest_cache/` staged. Commit: `ci(examples): set up pytest, read version pins, and license the examples MIT; mark code-examples done`.
+- [x] **Step 10:** rebase on `main`, rerun `verify`, and send the hand-off to the lead session (branch, commits, verify output, what changed, deviations, the hand-offs below including the shared `CLAUDE.md` change, and what to try to break: Review focus 1 to 6).
 
 ### Hand-offs
 
@@ -303,9 +309,14 @@ function formatSummary(examples: number, failures: Failure[]): string;
 
 ## Tracker
 
-- [ ] Task 1: Version pins and the pytest environment
-- [ ] Task 2: Finding examples and static checks
-- [ ] Task 3: The runner
-- [ ] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
-- [ ] Task 5: Flag an examples folder without an example step
-- [ ] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)
+- [x] Task 1: Version pins and the pytest environment
+- [x] Task 2: Finding examples and static checks
+- [x] Task 3: The runner
+- [x] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
+- [x] Task 5: Flag an examples folder without an example step
+- [x] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)
+  - **Result (Task 6, Steps 1 to 9):** Step 2 failed all 3 new tests in `ci.test.ts`; Step 4 passes them. Step 5: `verify` passed every step; `examples:test` ran (1 example, all tests passed in python, javascript, and go), `content:check` was skipped, `test` 557 of 557, e2e 234 of 234. Step 6 boundaries:
+    - `npx vitest list --filesOnly` lists nothing under the top-level `content/` and no `*.tools.test.ts`. `lint` and `typecheck` are clean.
+    - Node-only PATH (a temp folder with symlinks for `node` and `/bin/sh`, since npm cannot spawn scripts without `sh`; `go` is not in it): `node /opt/homebrew/lib/node_modules/npm/bin/npm-cli.js run examples:test` exits 1 with `Go isn't installed or isn't on PATH. Install Go 1.27 or newer (see content/go.mod), then rerun.`, and the python and javascript headers still print.
+    - No toolchains: a detached worktree at `/tmp/swk-no-tools` (no `.venv`; `go`, `pytest`, and `python3` not found on its PATH), `npm ci`, then `npm test` with PATH holding only `node`, `sh`, and `git` (several tests drive `git`, which is not a toolchain from this plan). 554 of 554 pass with `SWK_PORT=4999`. Without it, 2 tests in `scripts/playwright-config.test.ts` fail only because the folder name `swk-no-tools` has no port block in `scripts/ports.mjs` (the known folder-name issue in the Foundation resume list), not because of a missing toolchain. The worktree was removed and `git worktree list` is back to normal.
+  - **PR #15 review fixes:** (1) `exampleEnv` in `run.ts` passes example code only an allowlist (`PATH`, `HOME`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TMPDIR`, `TZ`, `TERM`, `GOROOT`, `GOPATH`, `GOCACHE`, `GOMODCACHE`, `GOENV`), applied to pytest, `node --test`, `gofmt`, `go test`, and the `go version` check; a tools test runs the CLI with `SWK_SECRET` set and each language's example asserts it is invisible. (2) `findImports` treats a template literal without `${` as a specifier and scans regex literals (a `/` where an expression may start); division after a word, number, string, `)`, `]`, or `++`/`--` is not a regex; the remaining limit is a regex the heuristic misjudges (such as one right after `)` or `}`) and run-time specifiers. (3) `runTool` runs each tool as its own process group leader and kills the group afterwards, with a timeout parameter (default 300 s); tools tests cover a leftover grandchild and a timeout. (4) `goFailures` keeps spaces in folder names. (5) `checkExample` flags any symlink in an examples folder (including the folder itself), walking with no link followed, so a loop can't hang it; `findExamples` also lists a lesson whose `examples` is a symlink.
