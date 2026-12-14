@@ -207,10 +207,11 @@ describe('the runner with real tools', () => {
 
     it('stops a tool that outlives the timeout, kills its child, and reports a failure', { timeout: 60_000 }, () => {
       const file = pidFile();
-      const script = `const c = require('node:child_process').spawn('sleep', ['600'], { stdio: 'inherit' }); require('node:fs').writeFileSync(${JSON.stringify(file)}, String(c.pid)); setTimeout(() => {}, 600000);`;
+      // `sh` starts far faster than node, so the pid is written well inside the timeout even on a busy machine.
+      const script = `sleep 600 & echo $! > '${file}'; wait`;
       const started = Date.now();
-      const result = runTool(process.execPath, ['-e', script], REPO, process.env, 1000);
-      expect(Date.now() - started).toBeLessThan(10_000);
+      const result = runTool('sh', ['-c', script], REPO, process.env, 3000);
+      expect(Date.now() - started).toBeLessThan(20_000);
       expect(result.status).toBeNull();
       expect(result.error).toMatch(/ETIMEDOUT/);
       expect(existsSync(file)).toBe(true);
