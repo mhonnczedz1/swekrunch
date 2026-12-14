@@ -6,6 +6,7 @@ export const GALLERY_SECTIONS = [
   { id: 'feedback-dialog', title: 'Sheet and feedback dialog' },
   { id: 'popover', title: 'Popover' },
   { id: 'tabs', title: 'Tabs' },
+  { id: 'progress', title: 'Step progress and progress bar' },
 ] as const;
 
 export type GallerySectionId = (typeof GALLERY_SECTIONS)[number]['id'];

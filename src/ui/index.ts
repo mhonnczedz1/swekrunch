@@ -13,3 +13,7 @@ export type { PopoverCloseReason } from './popover/popover';
 export { placePopover } from './popover/place';
 export { Tabs } from './tabs/tabs';
 export { nextTabIndex } from './tabs/keys';
+export { StepProgress } from './progress/step-progress';
+export type { StepState } from './progress/step-progress';
+export { ProgressBar } from './progress/progress-bar';
+export { clampRatio } from './progress/ratio';

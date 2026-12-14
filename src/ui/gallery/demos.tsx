@@ -5,6 +5,7 @@ import type { GallerySectionId } from './sections';
 import { ButtonsSection } from './buttons-section';
 import { DialogSection } from './dialog-section';
 import { PopoverSection } from './popover-section';
+import { ProgressSection } from './progress-section';
 import { TabsSection } from './tabs-section';
 import { TokensSection } from './tokens-section';
 
@@ -15,4 +16,5 @@ export const GALLERY_DEMOS: Record<GallerySectionId, ComponentType> = {
   'feedback-dialog': DialogSection,
   popover: PopoverSection,
   tabs: TabsSection,
+  progress: ProgressSection,
 };
