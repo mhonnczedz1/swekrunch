@@ -6,18 +6,10 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 
 ## Now
 
-**Stage 2, paused.** Foundation and Content are paused at a task boundary, with everything committed and pushed. No session is open.
-
-**To resume:** the user opens the Foundation and Content sessions (Sonnet 5.5, medium effort), and the lead sends each a short resume kickoff pointing here.
-- **Foundation** (`feature/foundation`, local-store Tasks 1 to 6 done, not yet in a PR):
-  1. make `scripts/playwright-config.test.ts` independent of the folder, and pick the port block from `import.meta.dirname`
-  2. local-store Tasks 7 and 8
-  3. rebase, `verify`, and open the "local-store Tasks 1 to 8" PR (the Lessons and Path home hand-off)
-  4. design-system Task 1. Before that, the user must allow `fonts.gstatic.com` in their sandbox.
-- **Content** (`feature/content`, PR #9 open with the review fixes on top):
-  1. revert the `>` folded-block error line to the first text line (the lead's ruling)
-  2. rebase, run the full `verify`, and hand PR #9 back for review
-  3. code-examples Task 1. Its plan is approved, and it's on the branch.
+**Stage 2, running.** Foundation and Content are both active.
+- **Foundation** (`feature/foundation`): local-store Tasks 1 to 8 are on `main` (PR #13). It is on design-system next, then voxel-engine. Local-store Tasks 9 and 10 follow. Carried into Task 9 and 10: `reset` is written through its own path, not `append`, and the OPFS fallback must not open an empty store when OPFS already held data. Merge cost through `allRows()` is checked against the Task 10 budget.
+- **Content** (`feature/content`): content-format Tasks 1 to 8 are on `main` (PR #9). It is on code-examples (Tasks 1 and 2 done on the branch) and opens one PR for that phase.
+- **Stage 3 waits on** the hand-offs in `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`: design-system Tasks 3 to 10, voxel-engine Tasks 6 to 8, and content-format Task 10 (the content API).
 
 ## Who can be active
 
