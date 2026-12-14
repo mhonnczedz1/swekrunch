@@ -273,11 +273,12 @@ function formatSummary(examples: number, failures: Failure[]): string;
 **Interfaces:**
 - Changes `checkLessonExamples`: when the lesson has no example step but `<lessonDir>/examples` is a folder, it reports at `['steps']`: `This lesson has an examples folder but no example step. Add an example step, or remove examples/.` It still returns null.
 
-- [ ] **Step 1: Write the failing test** in `load.test.ts`'s check 10 block: a fixture that filters the example step out of `l1`'s steps and keeps the six files gives exactly that error, in `LESSON_FILE`, at `lineOf(root, LESSON, 'steps:')`, and the bundle is null. A second fixture that also deletes the six files gives no issue.
-- [ ] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL on the new test only.
-- [ ] **Step 3:** implement it with `statSync(...).isDirectory()` in a try, like `isFile`.
-- [ ] **Step 4:** `npx vitest run src/content scripts/content`. Expected: PASS. If an existing test drops the example step but keeps the files, delete the files in that test's fixture, and note it here.
-- [ ] **Step 5:** commit: `feat(content): an examples folder needs an example step`.
+- [x] **Step 1: Write the failing test** in `load.test.ts`'s check 10 block: a fixture that filters the example step out of `l1`'s steps and keeps the six files gives exactly that error, in `LESSON_FILE`, at `lineOf(root, LESSON, 'steps:')`, and the bundle is null. A second fixture that also deletes the six files gives no issue.
+- [x] **Step 2:** `npx vitest run src/content/build/load.test.ts`. Expected: FAIL on the new test only.
+- [x] **Step 3:** implement it with `statSync(...).isDirectory()` in a try, like `isFile`.
+- [x] **Step 4:** `npx vitest run src/content scripts/content`. Expected: PASS. If an existing test drops the example step but keeps the files, delete the files in that test's fixture, and note it here.
+- [x] **Step 5:** commit: `feat(content): an examples folder needs an example step`.
+  - **Result (Task 5):** Step 2 failed on the two new tests only (the examples-folder-without-step case and its empty-folder twin); the no-folder and `examples`-is-a-file cases passed already. Step 4 passes (`src/content scripts/content` 435 of 435, `npm test` 554 of 554, lint and typecheck clean, `reference.test.ts` 4 of 4). No existing test dropped the example step while keeping the files, so none needed its fixture changed. A folder with no read permission still counts as a folder (stat works on it), so it gets the same error.
 
 ### Task 6: CI, verify, licenses, and hand-off
 
@@ -311,5 +312,5 @@ function formatSummary(examples: number, failures: Failure[]): string;
 - [x] Task 2: Finding examples and static checks
 - [x] Task 3: The runner
 - [x] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)
-- [ ] Task 5: Flag an examples folder without an example step
+- [x] Task 5: Flag an examples folder without an example step
 - [ ] Task 6: CI, verify, licenses, and hand-off (boundary results recorded here)

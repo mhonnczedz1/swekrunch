@@ -867,6 +867,56 @@ describe('check 10: example files', () => {
     ]);
   });
 
+  const dropExampleStep = (files: Record<string, unknown>) => {
+    const l = lesson(files);
+    l.steps = l.steps.filter((step: Doc) => step.kind !== 'example');
+  };
+
+  it('flags an examples folder with no example step', () => {
+    const { issues, root, bundle } = load(dropExampleStep);
+    expect(bundle).toBeNull();
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        LESSON_FILE,
+        lineOf(root, LESSON, 'steps:'),
+        'This lesson has an examples folder but no example step. Add an example step, or remove examples/.',
+      ),
+    ]);
+  });
+
+  it('flags an empty examples folder with no example step', () => {
+    const root = makeContentTree((files) => {
+      dropExampleStep(files);
+      for (const name of Object.values(EXAMPLE_FILES).flat()) delete files[`courses/c1/u1/l1/${name}`];
+    });
+    mkdirSync(join(root, 'courses/c1/u1/l1/examples'), { recursive: true });
+    const { issues, bundle } = loadContent(root);
+    expect(bundle).toBeNull();
+    expect(real(issues).map((i) => i.message)).toEqual([
+      'This lesson has an examples folder but no example step. Add an example step, or remove examples/.',
+    ]);
+  });
+
+  it('accepts a lesson with no example step and no examples folder', () => {
+    const { issues, bundle } = load((files) => {
+      dropExampleStep(files);
+      for (const name of Object.values(EXAMPLE_FILES).flat()) delete files[`courses/c1/u1/l1/${name}`];
+    });
+    expect(bundle).not.toBeNull();
+    expect(real(issues)).toEqual([]);
+  });
+
+  it('does not flag an examples that is a file, not a folder', () => {
+    const { issues, bundle } = load((files) => {
+      dropExampleStep(files);
+      for (const name of Object.values(EXAMPLE_FILES).flat()) delete files[`courses/c1/u1/l1/${name}`];
+      files['courses/c1/u1/l1/examples'] = 'not a folder';
+    });
+    expect(bundle).not.toBeNull();
+    expect(real(issues)).toEqual([]);
+  });
+
   it('knows the six example files', () => {
     expect(Object.values(EXAMPLE_FILES).flat()).toHaveLength(6);
   });

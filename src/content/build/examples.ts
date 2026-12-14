@@ -14,6 +14,15 @@ export function isFile(path: string): boolean {
   }
 }
 
+/** True when `path` exists and is a folder. */
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** The six files an example step needs, relative to the lesson folder. Each language's first file is its solution. */
 export const EXAMPLE_FILES = {
   python: ['examples/python/solution.py', 'examples/python/test_solution.py'],
@@ -40,8 +49,8 @@ export function extractShown(source: string): string {
 }
 
 /**
- * Check 10 for one lesson: at most one example step, with all six files present and at most one
- * `region show` block per solution. Reports through `report` and returns the code tabs, or null
+ * Check 10 for one lesson: an examples folder needs an example step, and an example step needs at most
+ * one copy, all six files, and at most one `region show` block per solution. Reports through `report` and returns the code tabs, or null
  * when there is no example step or something is wrong.
  */
 export function checkLessonExamples(
@@ -51,7 +60,15 @@ export function checkLessonExamples(
 ): ExampleCode | null {
   const indexes = lesson.steps.flatMap((step, i) => (step.kind === 'example' ? [i] : []));
   const [first, second] = indexes;
-  if (first === undefined) return null;
+  if (first === undefined) {
+    if (isDirectory(join(lessonDir, 'examples'))) {
+      report(
+        ['steps'],
+        'This lesson has an examples folder but no example step. Add an example step, or remove examples/.',
+      );
+    }
+    return null;
+  }
   if (second !== undefined) report(['steps', second, 'kind'], 'A lesson can have at most one example step.');
 
   const missing = LANGUAGES.flatMap((lang) => EXAMPLE_FILES[lang]).filter(
