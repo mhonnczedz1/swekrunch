@@ -16,6 +16,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "progress:check": "node scripts/check-progress.mjs",
+    "content:build": "node scripts/content/build.ts",
+    "content:lock": "node scripts/content/build.ts --lock",
     "lockfile:check": "node scripts/check-lockfile.mjs",
     "verify": "node scripts/verify.mjs"
   },

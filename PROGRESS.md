@@ -89,7 +89,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
 | [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | local-store, design-system, and voxel-engine Tasks (build order step 4) | nothing |
-| [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | content-format Task 4 | nothing |
+| [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | code-examples Task 1 | nothing |
 | [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |

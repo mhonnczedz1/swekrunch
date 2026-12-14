@@ -139,6 +139,10 @@ export function checkOrder(puzzle: PuzzleShape, placed: readonly string[]): Orde
  * Authoring-time check the content build runs on every puzzle. Returns plain messages
  * (rules numbered from 1), or [] when valid. Never throws on bad authored data: the answer
  * and reverse checks only run when the blocks, rules, and answer are structurally sound.
+ *
+ * Contract: expects a puzzle that already passed `PuzzleSchema` (the loader runs Zod first).
+ * Schema-invalid input (an unknown rule type, a missing `rules` array) is outside the contract
+ * and may throw.
  */
 export function validatePuzzle(puzzle: Puzzle): string[] {
   const messages: string[] = [];
@@ -163,7 +167,8 @@ export function validatePuzzle(puzzle: Puzzle): string[] {
   const named = new Set<string>();
   rules.forEach((rule, i) => {
     const n = i + 1;
-    for (const id of namedBlocks(rule)) {
+    // A rule that names the same bad block twice (`before q q`) reports it once.
+    for (const id of new Set(namedBlocks(rule))) {
       const block = byId.get(id);
       if (block === undefined) {
         rulesSound = false;
@@ -199,12 +204,13 @@ export function validatePuzzle(puzzle: Puzzle): string[] {
     const block = byId.get(id);
     if (block?.distractor !== undefined) {
       answerSound = false;
-      messages.push(`The answer includes distractor "${id}".`);
+      if (!inAnswer.has(id)) messages.push(`The answer includes distractor "${id}".`);
     }
     if (block === undefined) {
       answerSound = false;
       messages.push(`The answer must use every other block exactly once (unknown block "${id}").`);
-    } else if (inAnswer.has(id) && !repeated.has(id)) {
+    } else if (block.distractor === undefined && inAnswer.has(id) && !repeated.has(id)) {
+      // A repeated distractor is already reported as a distractor, once.
       repeated.add(id);
       answerSound = false;
       messages.push(`The answer must use every other block exactly once ("${id}" is repeated).`);

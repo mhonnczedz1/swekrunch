@@ -19,7 +19,7 @@ export const MockExerciseSchema = z.discriminatedUnion('type', [
     .strictObject({
       type: z.literal('choice'),
       prompt: InlineSchema,
-      options: z.array(OptionSchema),
+      options: z.array(OptionSchema).min(2),
       answer: z.string(),
     })
     .check(checkChoice),
@@ -34,6 +34,14 @@ export const MockExerciseSchema = z.discriminatedUnion('type', [
     .check(checkUniqueOptionIds)
     .check((ctx) => {
       const { min, max, options } = ctx.value;
+      if (!options.some((option) => option.correct)) {
+        ctx.issues.push({
+          code: 'custom',
+          input: options,
+          path: ['options'],
+          message: 'at least one option must have correct: true',
+        });
+      }
       const fail = (field: 'min' | 'max', message: string) =>
         ctx.issues.push({ code: 'custom', input: ctx.value[field], path: [field], message });
       if (min < 1) fail('min', 'min must be at least 1');

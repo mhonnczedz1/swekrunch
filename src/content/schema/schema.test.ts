@@ -5,6 +5,8 @@ import { LessonSchema, PoolQuestionSchema, WorkshopStepSchema } from './lesson.t
 import { UnitSchema } from './structure.ts';
 import { MockExerciseSchema } from './mock.ts';
 import { RetiredSchema } from './meta.ts';
+import { SourceSchema } from './common.ts';
+import { STEP_KINDS, StepSchema } from './lesson.ts';
 
 const fig = { name: 'coats', caption: 'Fig. 1 · Coats on pegs.' };
 const opt = (id: string) => ({ id, text: `Option ${id}`, why: `Because ${id}.` });
@@ -220,9 +222,70 @@ describe('mock and meta', () => {
   });
 
   it('fails a retired entry with an unknown ledger kind', () => {
-    expect(RetiredSchema.safeParse({ retired: [{ id: 'widget:x' }] }).success).toBe(false);
+    const r = RetiredSchema.safeParse({ retired: [{ id: 'widget:x', reason: 'x' }] });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toMatch(/unknown ledger kind "widget"/);
     expect(RetiredSchema.safeParse({ retired: [{ id: 'lesson:x', reason: 'Merged.' }] }).success).toBe(true);
     expect(RetiredSchema.parse({})).toEqual({ retired: [] });
+  });
+
+  it('fails retired step keys with a missing or unexpected #', () => {
+    const noHash = RetiredSchema.safeParse({ retired: [{ id: 'step:abc', reason: 'x' }] });
+    expect(noHash.success).toBe(false);
+    expect(noHash.error?.issues[0]?.message).toMatch(/step:<parentId>#<id>/);
+    const extraHash = RetiredSchema.safeParse({ retired: [{ id: 'lesson:a#b', reason: 'x' }] });
+    expect(extraHash.success).toBe(false);
+    expect(extraHash.error?.issues[0]?.message).toMatch(/no #/);
+    expect(RetiredSchema.safeParse({ retired: [{ id: 'step:abc#def', reason: 'x' }] }).success).toBe(true);
+  });
+
+  it('reads a YAML-null retired as an empty list', () => {
+    expect(RetiredSchema.parse({ retired: null })).toEqual({ retired: [] });
+  });
+
+  it('requires a lowercase https:// source URL', () => {
+    const ok = (url: string) => SourceSchema.safeParse({ title: 'T', url }).success;
+    expect(ok('https://example.com/a')).toBe(true);
+    expect(ok('HTTPS://example.com/a')).toBe(false);
+    expect(ok('http://example.com/a')).toBe(false);
+  });
+
+  it('requires a correct option in a pick exercise', () => {
+    const pick = {
+      type: 'pick',
+      prompt: 'Pick.',
+      options: ['a', 'b', 'c'].map((id) => ({ ...opt(id), correct: false })),
+      min: 1,
+      max: 2,
+    };
+    const r = MockExerciseSchema.safeParse(pick);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.message).join()).toMatch(/at least one option/);
+    const fixed = { ...pick, options: pick.options.map((o, i) => ({ ...o, correct: i === 0 })) };
+    expect(MockExerciseSchema.safeParse(fixed).success).toBe(true);
+  });
+
+  it('requires at least two options in a choice exercise', () => {
+    const choice = { type: 'choice', prompt: 'Which?', options: [opt('a')], answer: 'a' };
+    expect(MockExerciseSchema.safeParse(choice).success).toBe(false);
+    expect(MockExerciseSchema.safeParse({ ...choice, options: [opt('a'), opt('b')] }).success).toBe(true);
+  });
+});
+
+describe('figures record keys and step kinds', () => {
+  const withFigures = (key: string) => ({ ...explain, figures: { [key]: fig } });
+
+  it('accepts only keys that [[figure:key]] accepts', () => {
+    expect(StepSchema.safeParse(withFigures('coats-1')).success).toBe(true);
+    expect(StepSchema.safeParse(withFigures('Coats_1')).success).toBe(true);
+    for (const bad of ['', '-x', 'a b', 'a.b', 'a/b']) {
+      const r = StepSchema.safeParse(withFigures(bad));
+      expect(r.success, bad).toBe(false);
+    }
+  });
+
+  it('lists each step kind once', () => {
+    expect(new Set(STEP_KINDS).size).toBe(STEP_KINDS.length);
   });
 });
 

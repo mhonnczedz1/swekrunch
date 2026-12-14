@@ -12,6 +12,7 @@ import {
   TextSchema,
   checkChoice,
 } from './common.ts';
+import { FIGURE_KEY } from '../markdown.ts';
 
 export const STEP_KINDS = [
   'hook',
@@ -139,7 +140,10 @@ export type PoolQuestion = z.infer<typeof PoolQuestionSchema>;
 // Steps
 // ---------------------------------------------------------------------------
 
-const FiguresSchema = z.record(z.string(), FigureRefSchema);
+const FigureKeySchema = z
+  .string()
+  .regex(FIGURE_KEY, 'must be a figure key: letters, digits, hyphens, and underscores, starting with a letter or digit');
+const FiguresSchema = z.record(FigureKeySchema, FigureRefSchema);
 
 export const HookStepSchema = z.strictObject({
   id: IdSchema,
@@ -265,6 +269,11 @@ export const StepSchema = z.discriminatedUnion('kind', [
 ]);
 export type Step = z.infer<typeof StepSchema>;
 export type StepKind = Step['kind'];
+
+// Fails to compile when STEP_KINDS and the step union drift apart, in either direction.
+type KindsMatch<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const stepKindsMatch: KindsMatch<(typeof STEP_KINDS)[number], StepKind> = true;
+void stepKindsMatch;
 
 // ---------------------------------------------------------------------------
 // Lesson

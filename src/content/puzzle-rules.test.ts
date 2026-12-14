@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Puzzle, PuzzleBlock, PuzzleRule } from './schema/index.ts';
+import { PuzzleSchema } from './schema/index.ts';
 import { checkOrder, validatePuzzle } from './puzzle-rules.ts';
 
 const X_WHY =
@@ -323,5 +324,27 @@ describe('validatePuzzle', () => {
       `${ALL_ONCE} ("a" is repeated).`,
       ...['b', 'c', 'd', 'e', 'g', 'f'].map((id) => `${ALL_ONCE} (missing "${id}").`),
     ]);
+  });
+  it('reports a distractor listed twice in the answer once', () => {
+    const answer = ['a', 'x', 'b', 'c', 'd', 'x', 'e', 'g', 'f'];
+    expect(validatePuzzle(puzzle({ answer }))).toEqual(['The answer includes distractor "x".']);
+  });
+
+  it('reports a rule naming the same bad block twice once', () => {
+    const unknown = [...RULES, { type: 'before', a: 'q', b: 'q', why: 'w' } as PuzzleRule];
+    expect(validatePuzzle(puzzle({ rules: unknown }))).toEqual(['Rule 8 names unknown block "q".']);
+    const distractor = [...RULES, { type: 'before', a: 'x', b: 'x', why: 'w' } as PuzzleRule];
+    expect(validatePuzzle(puzzle({ rules: distractor }))).toEqual([
+      'Rule 8 names distractor "x". Rules can only name blocks that belong in the answer.',
+    ]);
+  });
+
+  it('is only defined for puzzles that already passed PuzzleSchema', () => {
+    // The loader runs Zod first, so validatePuzzle is never called on schema-invalid input
+    // (an unknown rule type, a missing rules array). Such input is outside its contract.
+    const bad = { prompt: 'p', blocks: BLOCKS, answer: ANSWER, hints: [] };
+    expect(PuzzleSchema.safeParse(bad).success).toBe(false);
+    const unknownRule = { ...bad, rules: [{ type: 'sideways', a: 'a', b: 'b', why: 'w' }] };
+    expect(PuzzleSchema.safeParse(unknownRule).success).toBe(false);
   });
 });
