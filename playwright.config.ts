@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 import { portsFor } from './scripts/ports.mjs';
 
-const { app: port } = portsFor(process.cwd());
+const { app: port } = portsFor(import.meta.dirname);
 const baseURL = `http://127.0.0.1:${port}`;
 
 const devicesByName = {
