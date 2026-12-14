@@ -5,7 +5,7 @@ import { GALLERY_SECTIONS } from './sections';
 
 export function Gallery() {
   return (
-    <main>
+    <div>
       <h1 style={{ paddingInline: 'var(--page-pad)' }}>Component gallery</h1>
       {GALLERY_SECTIONS.map(({ id, title }) => {
         const Demo = GALLERY_DEMOS[id];
@@ -16,6 +16,6 @@ export function Gallery() {
           </section>
         );
       })}
-    </main>
+    </div>
   );
 }

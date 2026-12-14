@@ -1,5 +1,8 @@
 // The gallery's section list. No components and no imports, so Playwright specs can import it.
 // Each component task appends one entry here and one Demo in demos.tsx.
-export const GALLERY_SECTIONS = [{ id: 'tokens', title: 'Color tokens' }] as const;
+export const GALLERY_SECTIONS = [
+  { id: 'tokens', title: 'Color tokens' },
+  { id: 'buttons', title: 'Buttons, kicker, and choices' },
+] as const;
 
 export type GallerySectionId = (typeof GALLERY_SECTIONS)[number]['id'];
