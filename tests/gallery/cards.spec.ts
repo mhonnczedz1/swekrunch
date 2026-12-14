@@ -84,4 +84,13 @@ test.describe('cards', () => {
     expect(an.left).toBe('5px');
     await expect(s.locator('[data-card="default"]')).toBeVisible();
   });
+
+  test('tab bar count badge is at least 11px', async ({ page }) => {
+    const nav = section(page).getByRole('navigation', { name: 'Tabs demo' });
+    const size = await nav.evaluate((el) => {
+      const badge = [...el.querySelectorAll('span')].find((s) => s.children.length === 0 && s.textContent === '7');
+      return badge ? parseFloat(getComputedStyle(badge).fontSize) : 0;
+    });
+    expect(size).toBeGreaterThanOrEqual(11);
+  });
 });

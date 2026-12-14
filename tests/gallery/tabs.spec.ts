@@ -65,4 +65,43 @@ test.describe('tabs', () => {
     await tab(page, 'JavaScript').click();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
+
+  test('Alt, Meta, Ctrl, and Shift with an arrow leave the tab alone and are not prevented', async ({ page }) => {
+    await tab(page, 'Go').click();
+    for (const mod of ['Alt', 'Meta', 'Control', 'Shift']) {
+      const prevented = await tab(page, 'Go').evaluate((el, m) => {
+        const e = new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          bubbles: true,
+          cancelable: true,
+          altKey: m === 'Alt',
+          metaKey: m === 'Meta',
+          ctrlKey: m === 'Control',
+          shiftKey: m === 'Shift',
+        });
+        el.dispatchEvent(e);
+        return e.defaultPrevented;
+      }, mod);
+      expect(prevented).toBe(false);
+      await expect(tab(page, 'Go')).toHaveAttribute('aria-selected', 'true');
+    }
+    await tab(page, 'Go').focus();
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(tab(page, 'Go')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('under dir=rtl ArrowRight moves to the previous tab and ArrowLeft to the next', async ({ page }) => {
+    await section(page).evaluate((el) => el.setAttribute('dir', 'rtl'));
+    await tab(page, 'Python').click();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'Pseudo')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a 200-character tab label does not widen the page at 360px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await tab(page, 'Go').evaluate((el) => (el.textContent = 'x'.repeat(200)));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });

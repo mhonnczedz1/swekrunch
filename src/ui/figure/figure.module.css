@@ -23,6 +23,8 @@
   letter-spacing: var(--text-caption-tracking);
   text-transform: uppercase;
   color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mini .caption {

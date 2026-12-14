@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { placePopover } from './place';
 import styles from './popover.module.css';
 
-export type PopoverCloseReason = 'escape' | 'outside' | 'scroll' | 'focusout';
+/** Why it closed. `anchor` means the anchor left the document while it was open. */
+export type PopoverCloseReason = 'escape' | 'outside' | 'scroll' | 'focusout' | 'anchor';
 
 const FOCUSABLE = 'button:not([disabled]), a[href]';
 const SCROLL_CLOSE = 40;
@@ -45,6 +46,10 @@ export function Popover({
     const el = ref.current;
     if (!el) return;
     if (open) {
+      if (anchor && !anchor.isConnected) {
+        latest.current.onClose('anchor');
+        return;
+      }
       if (!el.matches(':popover-open')) el.showPopover();
       place(el, anchor);
       if (!wasOpen.current) {
@@ -89,9 +94,14 @@ export function Popover({
     };
     const onScroll = () => {
       if (Math.abs(position() - start) > SCROLL_CLOSE) close('scroll');
-      else place(el, latest.current.anchor);
+      else replace();
     };
-    const onResize = () => place(el, latest.current.anchor);
+    const replace = () => {
+      const a = latest.current.anchor;
+      if (a && !a.isConnected) close('anchor');
+      else place(el, a);
+    };
+    const onResize = replace;
 
     const scrollTarget: EventTarget = scroller ?? window;
     document.addEventListener('keydown', onKey);

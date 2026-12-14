@@ -78,4 +78,20 @@ test.describe('popover', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(w - 12 + 0.5);
     expect(box.x).toBeGreaterThanOrEqual(12 - 0.5);
   });
+
+  test('removing the anchor and resizing closes it with reason anchor', async ({ page }) => {
+    await openIt(page);
+    await anchor(page).evaluate((el) => el.remove());
+    await page.setViewportSize({ width: 500, height: 700 });
+    await expect(pop(page)).toBeHidden();
+    await expect(reason(page)).toHaveAttribute('data-close-reason', 'anchor');
+    expect(await section(page).locator('[popover]').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  });
+
+  test('a 200-character kicker does not widen the page at 360px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openIt(page);
+    await pop(page).locator('[data-kicker]').evaluate((el) => (el.textContent = 'x'.repeat(200)));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });

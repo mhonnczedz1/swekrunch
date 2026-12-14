@@ -28,7 +28,8 @@ export function Tabs<T extends string>({ label, options, value, onChange, childr
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const to = nextTabIndex(e.key, index, options.length);
+    const dir = getComputedStyle(e.currentTarget.parentElement ?? e.currentTarget).direction === 'rtl' ? 'rtl' : 'ltr';
+    const to = nextTabIndex(e.key, index, options.length, dir, e);
     if (to === null) return;
     e.preventDefault();
     tabRefs.current[to]?.focus();

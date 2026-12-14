@@ -1038,6 +1038,34 @@ The preset table below is the starting mapping. Replace it with the approved one
 - [ ] **Step 5 (at the MVP): Check on real devices.** Open the gallery on an iPhone and an Android phone, in both themes and with reduced motion on. Record the result here.
 - [ ] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
 
+## Open questions for the user
+
+These came out of the PR 16 review. None is changed yet.
+
+**(a) Orange `--accent` as a non-text indicator is under 3:1 in light mode.** WCAG 1.4.11 asks 3:1 for UI indicators. `--accent` (#ff6a1a light, #f2b23e dark) is used as one in these places:
+- `src/ui/tabs/tabs.module.css`: the selected tab underline.
+- `src/ui/card/card.module.css`: the Hot card border, the Analogy 5px left border, and the resume bar border.
+- `src/ui/progress/progress.module.css`: the current step segment (`.now`).
+- `src/ui/figure/tones.ts`, `tree.tsx`, `gauge.tsx`: accent strokes and fills in figures (hot node outline, gauge fill above the threshold, accent arrowheads).
+- `src/ui/card/card.module.css` (count badge, resume action) and `src/ui/button/button.module.css` (primary): a fill behind `--accent-ink` text, where the text contrast counts, not the fill. Hard shadows (`--shadow-hot`, `--shadow-resume`) are decoration.
+
+Measured with `contrastRatio` from `src/ui/tokens/contrast.ts`:
+
+| Theme | Surface | `--accent` | `--focus` |
+| --- | --- | --- | --- |
+| light | paper (`--bg`) | 2.54 | 5.29 |
+| light | card | 2.82 | 5.87 |
+| dark | paper (`--bg`) | 9.89 | 9.89 |
+| dark | card | 8.64 | 8.64 |
+
+Dark mode passes. Light mode fails on both surfaces. This is the approved look, so it needs the user's answer and an approved mockup before any change. One passing option: use `--focus` (#a94409) for the indicator in light mode and keep amber in dark. In light mode the tab underline, Hot border, and current step segment would turn from orange to rust. Another is to keep the orange and add a second cue (a heavier or darker edge) next to it.
+
+**(b) Log: only the `latin` font subset is loaded.** Non-Latin text (for example Arabic) falls back to system fonts. With such fallbacks the Choice glyph and `.resumeAction` can overflow by 18 to 90px at 360px. Not an MVP concern.
+
+**(c) Note for the Lessons feature:** a Popover inside a Sheet puts two Esc listeners on `document`. Decide there which one handles Esc first.
+
+**(d) Tidy later:** a few px and rem values in `card.module.css`, `tabs.module.css`, and the Sheet padding are not tokens.
+
 ## Tracker
 
 - [x] Pre-step: safe-area insets on the app frame (app-shell follow-up)

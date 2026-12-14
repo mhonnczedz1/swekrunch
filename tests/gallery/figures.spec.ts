@@ -80,4 +80,10 @@ test.describe('figures', () => {
     expect(got.capSize).toBe('11px');
     expect(got.capTransform).toBe('uppercase');
   });
+
+  test('a 200-character caption does not widen the page at 360px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await section(page).locator('figcaption').first().evaluate((el) => (el.textContent = 'x'.repeat(200)));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });

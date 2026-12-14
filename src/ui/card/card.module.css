@@ -130,7 +130,7 @@
   border-radius: 8px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.65625rem;
+  font-size: var(--text-label);
   line-height: 16px;
   text-align: center;
 }

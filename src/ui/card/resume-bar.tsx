@@ -13,6 +13,7 @@ export function ResumeBar({
   kicker: string;
   title: string;
   actionLabel?: string;
+  /** Replaces the visible text as the link's accessible name (WCAG 2.5.3), so include the visible words and the action. */
   ariaLabel: string;
 }) {
   return (

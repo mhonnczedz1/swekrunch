@@ -14,6 +14,7 @@ type Props = {
 
 export function StepProgress({ steps, label, onJump, size = 'header' }: Props) {
   const n = steps.length;
+  if (n === 0) return null;
   return (
     <ol
       aria-label={label}
