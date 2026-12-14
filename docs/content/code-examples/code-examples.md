@@ -117,12 +117,12 @@ function writeStamp(root: string, venv: string): void;   // <venv>/swekrunch-sta
 const SETUP_HINT = 'Run: npm run examples:setup';
 ```
 
-- [ ] **Step 1: Write the failing tests** in `toolchains.test.ts` (node environment):
+- [x] **Step 1: Write the failing tests** in `toolchains.test.ts` (node environment):
   - `readPins` on a temp root with `.python-version` = `3.15\n` and `content/go.mod` = `module m\n\ngo 1.27\n` returns `{ python: '3.15', go: '1.27', goModule: 'm' }`. Each missing file throws its message.
   - `venvState`: no venv folder gives `missing`; a `bin/python` file with no stamp gives `stale`; after `writeStamp` it's `ready`; appending a comment to `requirements-dev.txt` makes it `stale`; changing `.python-version` to `3.14` makes it `stale`.
   - The repo's own files: `readPins(repoRoot)` is `{ python: '3.15', go: '1.27', goModule: 'swekrunch.build-with-mhonn.dev/content' }`. Every non-comment, non-blank line of `requirements-dev.txt` matches `^[a-z0-9-]+==\d+(\.\d+)+ --hash=sha256:[0-9a-f]{64}$`, the names are exactly pytest, iniconfig, packaging, pluggy, and pygments, and pytest is `9.2.0`.
-- [ ] **Step 2:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: FAIL (no module).
-- [ ] **Step 3:** write the pin files and `toolchains.ts`. `requirements-dev.txt` starts with a two-line comment (what it's for, that `examples:setup` installs it) and then:
+- [x] **Step 2:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: FAIL (no module).
+- [x] **Step 3:** write the pin files and `toolchains.ts`. `requirements-dev.txt` starts with a two-line comment (what it's for, that `examples:setup` installs it) and then:
 
 ```
 pytest==9.2.0 --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588
@@ -133,14 +133,14 @@ pygments==2.21.0 --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2
 ```
 
   These are the newest releases on pypi.org when this plan was written, and they install cleanly on Python 3.15.2 with the flags below. If a newer pytest is out at build time, pin it and its dependencies the same way (hashes from `https://pypi.org/pypi/<name>/<version>/json`) and note it here.
-- [ ] **Step 4:** write `setup.ts` (CLI, `--root` defaults to the repo root, the venv is `<root>/.venv`):
+- [x] **Step 4:** write `setup.ts` (CLI, `--root` defaults to the repo root, the venv is `<root>/.venv`):
   - `venvState` is `ready`: print `examples:setup: .venv is up to date.` and exit 0.
   - Check `python3` with `python3 -c "import sys; print('%d.%d' % sys.version_info[:2])"` run in the root. Not found: `Python 3.15 isn't installed or python3 isn't on PATH (see .python-version).` Wrong version: `python3 is 3.13, but .python-version pins 3.15.` Both exit 1.
   - `python3 -m venv --clear .venv`, then `.venv/bin/python -m pip install --isolated --disable-pip-version-check --no-input --index-url https://pypi.org/simple/ --require-hashes --only-binary :all: -r requirements-dev.txt`, then `writeStamp`, then print `examples:setup: pytest 9.2.0 ready in .venv/` (the version read from the pins).
   - Add `"examples:setup": "node scripts/examples/setup.ts"` to `package.json`. Add `.venv/`, `__pycache__/`, and `.pytest_cache/` to `.gitignore` (under "Dependencies and build output"). Add `.venv/**` and `content/**/examples/**` to ESLint's `globalIgnores` (the examples are guarded by their own tests and Task 2's checks; Next and React rules don't fit them, while `figures.tsx` under `content/` stays linted).
-- [ ] **Step 5:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: PASS.
-- [ ] **Step 6:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:setup`. Expected: `examples:setup: pytest 9.2.0 ready in .venv/`. Run it again. Expected: `examples:setup: .venv is up to date.` Then `.venv/bin/python -m pytest --version`. Expected: `pytest 9.2.0`.
-- [ ] **Step 7:** `git status --short`: no `.venv/`. Commit: `build(examples): pin Python, Go, and pytest; add examples:setup`.
+- [x] **Step 5:** `npx vitest run scripts/examples/toolchains.test.ts`. Expected: PASS.
+- [x] **Step 6:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:setup`. Expected: `examples:setup: pytest 9.2.0 ready in .venv/`. Run it again. Expected: `examples:setup: .venv is up to date.` Then `.venv/bin/python -m pytest --version`. Expected: `pytest 9.2.0`.
+- [x] **Step 7:** `git status --short`: no `.venv/`. Commit: `build(examples): pin Python, Go, and pytest; add examples:setup`.
 
 ### Task 2: Finding examples and static checks
 
@@ -303,7 +303,7 @@ function formatSummary(examples: number, failures: Failure[]): string;
 
 ## Tracker
 
-- [ ] Task 1: Version pins and the pytest environment
+- [x] Task 1: Version pins and the pytest environment
 - [ ] Task 2: Finding examples and static checks
 - [ ] Task 3: The runner
 - [ ] Task 4: Port the Hash Maps `lookup` example (break-it results recorded here)

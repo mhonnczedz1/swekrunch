@@ -13,6 +13,9 @@ public/sqlite/
 next-env.d.ts
 /AGENTS.md
 *.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
 
 # Test output
 test-results/
