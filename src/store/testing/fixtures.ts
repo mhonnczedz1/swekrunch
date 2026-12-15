@@ -158,3 +158,62 @@ export function runView<R>(
   };
   return def.compute(visible, full);
 }
+
+/** Course `perf` with units of 5 lessons: `u1` holds `l1` to `l5`, `u2` holds `l6` to `l10`, and so on. */
+export function makeCatalog(lessonCount: number): CatalogIndex {
+  return {
+    lessons: Array.from({ length: lessonCount }, (_, i) => ({
+      course: 'perf',
+      unit: `u${Math.floor(i / 5) + 1}`,
+      lesson: `l${i + 1}`,
+    })),
+  };
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * A deterministic load for the performance checks: 2 devices, `at` spread over 120 days, mostly
+ * lesson steps, lessons cycling over the catalog plus 30 IDs that are not in it, and one `reset` at
+ * the midpoint covering the first 10% of `dev-a`.
+ */
+export function makeLoad(count: number, seed: number, catalog: CatalogIndex = FIXTURE_CATALOG): WireEvent[] {
+  const random = mulberry32(seed);
+  const lessons = [...catalog.lessons.map((l) => l.lesson), ...Array.from({ length: 30 }, (_, i) => `ghost-${i}`)];
+  const devices = ['dev-a', 'dev-b'] as const;
+  const seqs: Record<string, number> = { 'dev-a': 0, 'dev-b': 0 };
+  const midpoint = Math.floor(count / 2);
+  const events: WireEvent[] = [];
+  let devAAtMidpoint = 0;
+  for (let i = 0; i < midpoint; i++) if (i % 2 === 0) devAAtMidpoint++;
+  for (let i = 0; i < count; i++) {
+    const device = devices[i % 2]!;
+    seqs[device] = seqs[device]! + 1;
+    const at = BASE_AT + Math.floor((i / count) * 120 * DAY_MS) + Math.floor(random() * 1000);
+    const base = { id: fixtureId(at, i + 1), device, seq: seqs[device]!, at, day: localDay(at, 'UTC') };
+    const lesson = lessons[i % lessons.length]!;
+    if (i === midpoint) {
+      events.push({ ...base, type: 'reset', payload: { cutoff: { 'dev-a': Math.max(0, Math.floor(devAAtMidpoint / 10)) } } });
+      continue;
+    }
+    const r = random();
+    const n = i % 7;
+    if (r < 0.6) events.push({ ...base, type: 'lesson.step', payload: { lesson, stepId: `s${n}`, stepKind: 'read' } });
+    else if (r < 0.75) events.push({ ...base, type: 'active', payload: { where: 'lesson', itemId: lesson, seconds: 1 + (i % 60) } });
+    else if (r < 0.85) {
+      events.push({ ...base, type: 'lesson.check', payload: { lesson, checkId: `c${n}`, correct: i % 3 !== 0, attempt: 1, again: false } });
+    } else if (r < 0.9) {
+      events.push({ ...base, type: 'review.item', payload: { lesson, itemId: `c${n}`, result: i % 4 === 0 ? 'again' : 'good', hintsUsed: 0, revealed: false } });
+    } else if (r < 0.95) {
+      events.push({ ...base, type: 'quiz.answer', payload: { quizId: `q${i % 20}`, questionId: `qq${n}`, lesson, response: true, correct: i % 2 === 0 } });
+    } else {
+      const k = i % 4;
+      if (k === 0) events.push({ ...base, type: 'lesson.done', payload: { lesson } });
+      else if (k === 1) {
+        events.push({ ...base, type: 'lesson.puzzle', payload: { lesson, puzzleId: `p${n}`, correct: true, attempt: 1, hintsUsed: 0, revealed: false } });
+      } else if (k === 2) events.push({ ...base, type: 'lesson.probe', payload: { lesson, probeId: `pr${n}`, rating: 'nailed' } });
+      else events.push({ ...base, type: 'heuristic.saved', payload: { lesson, ruleId: `r${n}` } });
+    }
+  }
+  return events;
+}

@@ -811,17 +811,17 @@ export { exportFileName };
 
 **What the limits mean.** The spec's target is 50 ms on a mid-range phone, and only the manual check in Step 6 measures a phone. The automated checks run at the speed of the machine running them: Playwright's `phone` project emulates the screen and touch, not the CPU, and CDP CPU throttling isn't used, because it isn't known to slow a dedicated worker, where the views run. So both checks time the whole path from one append until every view is fresh (not only `compute`), with tighter limits that act as tripwires. A round that rebuilds `visible()` on append (re-checking and re-sorting 10,000 events) or a view that makes extra passes should go over them, and Step 4 confirms that.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `makeLoad(10000, 1)` has 10,000 events, and calling it twice gives the same JSON. `makeCatalog(200).lessons` has 200 entries in 40 units.
   - `perf.test.ts` (node environment): merge `makeLoad(10000, 1, makeCatalog(200))` into a core on in-memory SQLite, and make a view cache over `VIEWS` with `makeCatalog(200)` and a fixed `now`. Run one warm-up round, then 9 rounds. A round is `performance.now()`, `await core.append(...)` of one `lesson.step`, `cache.query(name)` for every view in `VIEWS`, and `performance.now()`. Expect the median round under 10 ms, with `JSON.stringify(cache.timings())` as the failure message. 10 ms stands for the 50 ms phone target on a machine about 5 times faster than a mid-range phone.
   - `store-perf.spec.ts` (`phone` only): in Node, build `JSON.stringify(buildExport(makeLoad(10000, 1, { lessons: listLessonParams() }), 'perf', now))`, using the app's real catalog so the `lessons` view sees what the app has, and pass the text into the page. There, import it with `importMerge`, run one warm-up round, then 5 rounds of `performance.now()`, `await append(...)`, `await query(name)` for every key of `await viewTimings()`, and `performance.now()`. Expect the median round under 25 ms (the node budget plus the worker round trips, structured cloning, and an OPFS commit), with the `viewTimings()` result in the failure message. It iterates over every registered view, so views that Lessons adds later are covered too.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/perf.test.ts`. Expected: FAIL, `makeLoad` missing.
-- [ ] **Step 3:** implement `makeLoad` and `makeCatalog`. If a limit fails, profile the slowest view first (`cache.timings()`).
-- [ ] **Step 4: Check that the limit can fail.** Temporarily make `append` in `core.ts` rebuild `visible()` with `visibleEvents(this.allRows())`, run `perf.test.ts`, and expect FAIL. Revert the change. If it passes anyway, record the measured median here and ask the user before changing the limit.
-- [ ] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store-perf.spec.ts --project=phone`. Expected: PASS.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/worker/perf.test.ts`. Expected: FAIL, `makeLoad` missing.
+- [x] **Step 3:** implement `makeLoad` and `makeCatalog`. If a limit fails, profile the slowest view first (`cache.timings()`).
+- [x] **Step 4: Check that the limit can fail.** Temporarily make `append` in `core.ts` rebuild `visible()` with `visibleEvents(this.allRows())`, run `perf.test.ts`, and expect FAIL. Revert the change. If it passes anyway, record the measured median here and ask the user before changing the limit.
+- [x] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store-perf.spec.ts --project=phone`. Expected: PASS.
 - [ ] **Step 6 (at the MVP, once a Vercel preview exists):** manual check on a mid-range Android phone (about 4 GB of RAM, 2021 or newer): from remote devtools, run the same import and 5 rounds through `window.__swkStore` 3 times, and record the median here. If it's over 50 ms, record it and ask the user before changing the target or the code.
 - [ ] **Step 7:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS. Nothing in this plan needs the service worker, so this passes before app-shell Task 5.
-- [ ] **Step 8 (controller):** commit message `test(store): 10,000-event performance check`.
+- [x] **Step 8 (controller):** commit message `test(store): 10,000-event performance check`.
 
 ## Tracker
 
@@ -834,4 +834,4 @@ export { exportFileName };
 - [x] Task 7: View extension point
 - [x] Task 8: Lessons and prefs views
 - [x] Task 9: Export, import, reset, and clear
-- [ ] Task 10: Performance check
+- [x] Task 10: Performance check (Step 6 at the MVP; Step 7, `verify`, is the lead's run)
