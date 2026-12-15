@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
-import type { Item, Point, Rng, ThemeName } from '../core/types.ts';
+import type { Item, Point, RobotColors, Rng, ThemeName, Tracker } from '../core/types.ts';
 
 type RefMaps = Record<'top' | 'left' | 'right', (s: number, t: number) => Point>;
 
@@ -18,17 +18,17 @@ export interface Reference {
   WAVE(m: RefMaps['top'], t: number, r: Rng, attrs: string): string;
   rng(x: number, y: number, z: number): Rng;
   depthKey(x: number, y: number, z: number): number;
-  robot: (...args: unknown[]) => string;
+  robot(it: { x: number; y: number; z: number }, u: number, c: RobotColors, track: Tracker): string;
   placeActor: (...args: unknown[]) => void;
-  render: (...args: unknown[]) => void;
-  LIGHT: unknown;
-  DARK: unknown;
+  render(svg: object, items: Item[], th: object, u: number, o?: object): void;
+  LIGHT: object;
+  DARK: object;
   sky: (...args: unknown[]) => string;
   skyline: (...args: unknown[]) => string;
   /** The `<svg>` of defs the reference inserts into the page, captured. */
   defs: string;
   /** Renders a deep copy of `items` into a stub element. */
-  renderStrings(items: readonly Item[], theme: ThemeName | unknown, u: number, o?: object): { viewBox: string; markup: string };
+  renderStrings(items: readonly Item[], theme: ThemeName | object, u: number, o?: object): { viewBox: string; markup: string };
 }
 
 let cached: Reference | undefined;
@@ -48,7 +48,7 @@ export function loadReference(): Reference {
       },
     },
   });
-  new vm.Script(src).runInContext(ctx);
+  new vm.Script(src).runInContext(ctx, { timeout: 5000 });
   const ref = (ctx as { __ref: Omit<Reference, 'defs' | 'renderStrings'> }).__ref;
   cached = {
     ...ref,

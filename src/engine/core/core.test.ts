@@ -11,7 +11,7 @@ const U = [18, 30, 58];
 
 const EXPORTS = [
   'ACTOR_BIAS', 'SPECIAL_KEYS', 'STYLE_KEYS', 'actorKey', 'actorSlot', 'depthKey', 'dot', 'edge', 'faceMaps',
-  'fmt', 'line', 'points', 'project', 'quad', 'rng', 'sortByDepth', 'wave',
+  'cachedRender', 'escapeXml', 'fmt', 'line', 'points', 'project', 'quad', 'render', 'rng', 'robot', 'sortByDepth', 'wave',
 ].sort();
 
 describe('projection and geometry parity with the reference', () => {

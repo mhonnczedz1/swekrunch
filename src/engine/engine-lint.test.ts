@@ -20,9 +20,11 @@ const NODE = "import { readFileSync } from 'node:fs';\nexport { readFileSync };\
 
 // The first lintText call loads the whole config, which is slow on a cold run.
 describe('engine lint rules', { timeout: 60_000 }, () => {
-  it('blocks DOM globals in the core and themes', async () => {
+  it('blocks DOM globals in the core, themes, backdrop, and index', async () => {
     expect(await restricted('src/engine/core/x.ts', DOC)).toEqual(['no-restricted-globals']);
     expect(await restricted('src/engine/themes/x.ts', WIN)).toEqual(['no-restricted-globals']);
+    expect(await restricted('src/engine/backdrop/x.ts', DOC)).toEqual(['no-restricted-globals']);
+    expect(await restricted('src/engine/index.ts', WIN)).toEqual(['no-restricted-globals']);
   });
 
   it.each([

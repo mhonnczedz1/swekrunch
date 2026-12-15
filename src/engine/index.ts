@@ -6,3 +6,5 @@ export { SPECIAL_KEYS, STYLE_KEYS } from './core/types.ts';
 export { dot, edge, faceMaps, fmt, line, points, project, quad, wave } from './core/project.ts';
 export { rng } from './core/rng.ts';
 export { ACTOR_BIAS, actorKey, actorSlot, depthKey, sortByDepth } from './core/depth.ts';
+export { robot } from './core/robot.ts';
+export { cachedRender, escapeXml, render } from './core/render.ts';
