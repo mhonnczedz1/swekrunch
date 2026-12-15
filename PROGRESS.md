@@ -118,5 +118,5 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 | [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | content-format Task 9 | design-system Task 10 and voxel-engine Task 6 on main |
 | [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
-| [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
+| [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | accounts Phase 1 in progress (Tasks 1 to 4 done), parked | no | accounts Phase 1 Task 5 (sessions and cookies) | the MVP |
 | [Mock interviews](docs/mock-interviews/PROGRESS.md) | spec only | no | write its detailed plans | Lessons: the hint control, puzzles, and quiz runner |
