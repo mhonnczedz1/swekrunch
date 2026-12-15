@@ -68,11 +68,56 @@ test('a stale answer for an earlier id is ignored', async () => {
   expect(container.textContent).toBe('b1');
 });
 
-test('the same id twice calls the lookup once', async () => {
+test('one lookup per id across c1, c2, c1', async () => {
   const lookup = vi.fn<StepsLookup>(() => Promise.resolve(steps('x')));
   await act(async () => root.render(<Probe id="c1" lookup={lookup} />));
   await act(async () => root.render(<Probe id="c2" lookup={lookup} />));
   await act(async () => root.render(<Probe id="c1" lookup={lookup} />));
   expect(container.textContent).toBe('x');
+  expect(lookup.mock.calls.filter(([id]) => id === 'c1')).toHaveLength(1);
+});
+
+test('a rejected lookup is retried on a later mount', async () => {
+  const lookup = vi
+    .fn<StepsLookup>()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(steps('ok'));
+  await act(async () => root.render(<Probe id="rt1" lookup={lookup} />));
+  expect(container.textContent).toBe('none');
+  act(() => root.unmount());
+  root = createRoot(container);
+  await act(async () => root.render(<Probe id="rt1" lookup={lookup} />));
+  expect(container.textContent).toBe('ok');
   expect(lookup).toHaveBeenCalledTimes(2);
+});
+
+test('a stable lookup does not re-render endlessly', async () => {
+  const lookup: StepsLookup = () => Promise.resolve(steps('s'));
+  await act(async () => root.render(<Probe id="st1" lookup={lookup} />));
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(container.textContent).toBe('s');
+  expect(seen.length).toBeLessThanOrEqual(4);
+});
+
+test('moving from an id with steps to null returns null and drops a late answer', async () => {
+  const d = deferred<readonly LessonStep[]>();
+  const lookup: StepsLookup = () => d.promise;
+  await act(async () => root.render(<Probe id="n1" lookup={lookup} />));
+  expect(container.textContent).toBe('loading');
+  await act(async () => root.render(<Probe id={null} lookup={lookup} />));
+  expect(container.textContent).toBe('none');
+  seen.length = 0;
+  await act(async () => d.resolve(steps('late')));
+  expect(container.textContent).toBe('none');
+  expect(seen.every((v) => v === null)).toBe(true);
+});
+
+test('from an id that already has steps to null returns null', async () => {
+  const lookup: StepsLookup = () => Promise.resolve(steps('h'));
+  await act(async () => root.render(<Probe id="n2" lookup={lookup} />));
+  expect(container.textContent).toBe('h');
+  await act(async () => root.render(<Probe id={null} lookup={lookup} />));
+  expect(container.textContent).toBe('none');
 });
