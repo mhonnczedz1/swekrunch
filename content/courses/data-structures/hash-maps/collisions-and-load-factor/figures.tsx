@@ -1,10 +1,11 @@
-// Figures for "Collisions and load factor". Flat, on the design-system primitives only; the Lessons player moves
-// between frames, so nothing here animates. `bucketScene` is a flat stand-in (same name, props, frames, and alt
-// text) until the voxel scene replaces its body. Every number matches lesson.yaml and the lesson's illustrative
+// Figures for "Collisions and load factor". Flat, on the design-system primitives only, except `bucketScene`, which
+// draws the voxel engine's scene inside the same Figure chrome (bucket-voxels.tsx). The Lessons player moves
+// between frames, so nothing here animates. Every number matches lesson.yaml and the lesson's illustrative
 // hashes (cat 7, dog 12, owl 3, elk 22, ant 9, bee 15, yak 4; mod 5 gives 2, 2, 3, 2, 4, 0, 4).
 import { z } from 'zod';
 import { defineFigures } from '@/content/figures.ts';
 import { Arrow, Box, Buckets, Figure, Gauge, Label, Line, Tree } from '@/ui';
+import { BucketVoxels, useBucketModel } from './bucket-voxels.tsx';
 
 const W = 360;
 const GAP = 6;
@@ -170,17 +171,15 @@ function LoadGauge({ value, threshold, label, alt, caption, number }: z.infer<ty
 }
 
 // ---------------------------------------------------------------------------
-// 6. bucketScene: a table filling up, one key at a time (flat stand-in for the voxel scene)
+// 6. bucketScene: a table filling up, one key at a time (voxel scene, static)
 // ---------------------------------------------------------------------------
 const bucketSceneProps = z.object({ size: z.number().int().min(1).default(5), items: z.array(pair).default([]), hot: hotProp });
 
 function BucketScene({ size, items, hot, alt, caption, number }: z.infer<typeof bucketSceneProps> & Common) {
-  const g = row(size, 36);
-  const load = r2(items.length / size);
+  const model = useBucketModel({ size, items, hot });
   return (
-    <Figure width={W} height={196} alt={alt} caption={caption} number={number}>
-      <Buckets x={g.x} y={30} count={size} size={g.size} gap={GAP} hot={hotList(hot)} items={group(items)} />
-      <Label x={180} y={186} tone={load > 0.75 ? 'accent' : 'muted'} weight={600}>{`load factor ${items.length} / ${size} = ${load}`}</Label>
+    <Figure width={W} height={model.height} alt={alt} caption={caption} number={number}>
+      <BucketVoxels model={model} frame={W} />
     </Figure>
   );
 }

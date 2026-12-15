@@ -1,10 +1,13 @@
-// @vitest-environment node
+// @vitest-environment happy-dom
 // The figures for the reference lesson "Collisions and load factor" (docs/content/content-format/content-format.md, Task 9).
 // Set SWK_FIGURE_DUMP to a folder under /tmp to also write every figure onto one page for a browser check.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { DEFS_SVG } from '@/engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 import figures from '../../content/courses/data-structures/hash-maps/collisions-and-load-factor/figures.tsx';
 import { loadIsolatedLessons } from './build/isolated-lessons.ts';
@@ -70,6 +73,23 @@ beforeAll(() => {
   }
 });
 
+/** Mounts a figure on the client in the given theme and returns its markup (the voxel scene draws only after mount). */
+async function renderLive(figure: FigureRef, frameProps: Record<string, unknown> | undefined, theme: 'light' | 'dark'): Promise<string> {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  document.documentElement.dataset.theme = theme;
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const def = lib[figure.name]!;
+  await act(async () => {
+    root.render(createElement(def.Component, { ...parse(figure, frameProps), alt: figure.alt ?? figure.caption, caption: figure.caption }));
+  });
+  const html = host.innerHTML;
+  await act(async () => root.unmount());
+  host.remove();
+  return html;
+}
+
 const first = (name: string) => sites.find((s) => s.figure.name === name)!;
 const frames = () => sites.filter((s) => s.where === 'frame' && s.figure.name === 'bucketScene');
 
@@ -106,6 +126,7 @@ describe('collisions-and-load-factor figures: rendering', () => {
       expect(label?.[1], `${site.figure.name} aria-label`).toBeTruthy();
       expect(markup.match(/<figcaption/g) ?? [], `${site.figure.name} figcaption`).toHaveLength(1);
       expect(markup).toContain('viewBox="0 0 360 ');
+      if (site.figure.name === 'bucketScene') continue; // its text is drawn on the client (bucket-scene-voxel.test.tsx)
       expect(texts(markup).length, `${site.figure.name} has text`).toBeGreaterThan(0);
     }
   });
@@ -126,7 +147,7 @@ describe('collisions-and-load-factor figures: rendering', () => {
   });
 
   it('keeps every label at 12.5 units or larger', () => {
-    for (const site of sites) {
+    for (const site of sites.filter((x) => x.figure.name !== 'bucketScene')) {
       const sizes = [...render(site.figure, site.frameProps).matchAll(/<text[^>]*font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
       expect(sizes.length).toBeGreaterThan(0);
       for (const s of sizes) expect(s, site.figure.name).toBeGreaterThanOrEqual(12.5);
@@ -184,24 +205,9 @@ describe('collisions-and-load-factor figures: numbers agree with the lesson', ()
     expect(parsed.map((p) => p.hot)).toEqual([undefined, undefined, 2, undefined, 2, undefined]);
     const alt = /aria-label="([^"]*)"/.exec(render(fs[0]!.figure, fs[0]!.frameProps));
     expect(alt?.[1]).toBe('Hash table buckets with stacked items');
-    for (const [i, f] of fs.entries()) {
-      const t = texts(render(f.figure, f.frameProps));
-      for (const [k] of parsed[i]!.items) expect(t, `frame ${i} draws ${k}`).toContain(k);
-      for (let b = 0; b < parsed[i]!.size; b++) expect(t, `frame ${i} bucket ${b}`).toContain(String(b));
-      expect(t, `frame ${i} has no extra bucket`).not.toContain(String(parsed[i]!.size));
-    }
   });
 
-  it('bucketScene: the frame with size 10 renders 10 buckets', () => {
-    const last = frames()[5]!;
-    const markup = render(last.figure, last.frameProps);
-    const t = texts(markup);
-    for (let b = 0; b < 10; b++) expect(t).toContain(String(b));
-    expect(t).not.toContain('10');
-    expect(t.join(' ')).toContain('4 / 10 = 0.4');
-    const five = frames()[4]!;
-    expect(texts(render(five.figure, five.frameProps)).join(' ')).toContain('4 / 5 = 0.8');
-  });
+  // The voxel scene's markup is drawn on the client; src/content/bucket-scene-voxel.test.tsx covers keys, bucket numbers, and the chrome.
 
   it('trace: the chain of cat, dog, elk is walked to elk in bucket 2', () => {
     const props = parse(first('trace').figure) as { bucket: number; chain: string[]; target: string };
@@ -260,7 +266,7 @@ describe('collisions-and-load-factor figures: the check sets up the question and
 
 describe('collisions-and-load-factor figures: page for the browser check', () => {
   const dir = process.env.SWK_FIGURE_DUMP;
-  it.skipIf(!dir)('writes every figure onto one page under SWK_FIGURE_DUMP', () => {
+  it.skipIf(!dir)('writes every figure onto one page under SWK_FIGURE_DUMP', async () => {
     expect(dir!.startsWith('/tmp/')).toBe(true);
     mkdirSync(dir!, { recursive: true });
     const css = ['tokens/scale.css', 'tokens/theme.css', 'base.css']
@@ -271,6 +277,14 @@ describe('collisions-and-load-factor figures: page for the browser check', () =>
       .replace(/\.figure\b/g, 'figure[data-figure]')
       .replace(/\.svg\b/g, 'figure[data-figure] svg')
       .replace(/\.caption\b/g, 'figure[data-figure] figcaption');
+    // The voxel figure draws only on the client, so mount it for each theme and keep both versions; CSS shows the live one.
+    const live = new Map<Site, string>();
+    for (const s of sites.filter((x) => x.figure.name === 'bucketScene')) {
+      const light = await renderLive(s.figure, s.frameProps, 'light');
+      const dark = await renderLive(s.figure, s.frameProps, 'dark');
+      live.set(s, `<div class="v-light">${light}</div><div class="v-dark">${dark}</div>`);
+    }
+    delete document.documentElement.dataset.theme;
     const cards = lesson.steps
       .map((step) => {
         const group = sites.filter((s) => s.stepId === step.id);
@@ -278,7 +292,7 @@ describe('collisions-and-load-factor figures: page for the browser check', () =>
         const body = group
           .map((s) => {
             const label = s.where === 'figure' ? 'figure' : s.where === 'frame' ? 'frame' : 'again';
-            return `<div class="item"><p class="meta">${label}${s.note ? `: ${s.note}` : ''}</p>${render(s.figure, s.frameProps)}</div>`;
+            return `<div class="item"><p class="meta">${label}${s.note ? `: ${s.note}` : ''}</p>${live.get(s) ?? render(s.figure, s.frameProps)}</div>`;
           })
           .join('\n');
         return `<section class="step"><h2>${step.id} <small>${(step as { kind: string }).kind}</small></h2><div class="items">${body}</div></section>`;
@@ -299,9 +313,11 @@ ${figureCss}
 .step small{font:12px var(--font-mono);color:var(--muted);margin-left:6px}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:8px 20px}
 .item{min-width:0}
+html[data-theme=dark] .v-light,html:not([data-theme=dark]) .v-dark{display:none}
 .meta{margin:8px 0 0;font:12px var(--font-mono);color:var(--muted)}
 </style></head>
 <body>
+${DEFS_SVG}
 <div class="bar"><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button><button data-width="360">360</button><button data-width="1280">1280</button><button data-width="">Fit</button></div>
 <div class="wrap" id="wrap">${cards}</div>
 <script>
