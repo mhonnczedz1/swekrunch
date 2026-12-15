@@ -45,7 +45,7 @@ Event types for v1 (the builder may add more, and each new type goes into this d
 | `quiz.done` | quiz ID, score, and for a diagnostic, passed |
 | `heuristic.saved` | lesson, rule ID |
 | `pref.example_lang` | language |
-| `mock.step` | mock ID, run ID, step, answer data |
+| `mock.step` | mock ID, run ID, step, answer data, plus `mode`, `exercise`, `hintLevel`, `checked`, `spentMs`, `selfScore`, `current`, and `phase` (see `mock-interviews/system-design-mock`) |
 | `mock.done` | mock ID, run ID, mode, self-scores |
 | `story.saved` | story ID, fields (full replacement for that story) |
 | `story.deleted` | story ID |
@@ -233,7 +233,7 @@ export class ImportError extends StoreError {                       // code 'imp
 | `quiz.done` | `quizId`, `score` (integer, 0 or more), `passed` (boolean, diagnostics only, optional) |
 | `heuristic.saved` | `lesson`, `ruleId` |
 | `pref.example_lang` | `lang` (`'pseudo' \| 'python' \| 'javascript' \| 'go'`) |
-| `mock.step` | `mockId`, `runId`, `step`, `answer` (any JSON) |
+| `mock.step` | `mockId`, `runId`, `step`, `answer` (any JSON), plus the extras `mode`, `exercise`, `hintLevel`, `checked`, `spentMs`, `selfScore`, `current`, `phase` (the `mocks` view checks them) |
 | `mock.done` | `mockId`, `runId`, `mode` (`'practice' \| 'mock'`), `selfScores` (record of numbers) |
 | `story.saved` | `storyId`, `fields` (JSON object) |
 | `story.deleted` | `storyId` |
