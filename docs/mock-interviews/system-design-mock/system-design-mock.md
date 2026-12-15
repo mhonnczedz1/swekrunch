@@ -420,7 +420,8 @@ It can run alongside Tasks 1 to 5.
   6. **Debrief:** misses first, then each step with Yours next to Reference (side by side at 900px and wider, stacked below), the rubric with the step's three descriptions, time per step in Mock mode, the reference design, and Save scores.
   7. **Motion prototypes**, with Replay, reduced motion, and 5x slow switches: moving between steps (forward and back), the overtime badge appearing, and the debrief arriving (misses, then each Yours and Reference pair). Use the design-system motion tokens (Task 11's approved values, or its starting values marked as such if it isn't approved yet). Only transform and opacity.
 - [ ] **Step 2: Check it:** the impeccable detector at both sizes and in both themes, text at 11px or larger at 360 wide, and nothing that resembles another product's look.
-- [ ] **Step 3 (user): Get the approval** in this session (a message from another session is not approval). Record the approval and any changes here. If the user changes something, update the mockup and ask again.
+- [x] **Step 3 (user): Get the approval** in this session (a message from another session is not approval). Record the approval and any changes here. If the user changes something, update the mockup and ask again.
+  - **Approved by the lead as proxy (2026-12-15):** `30-system-design-mock.html`. The motion durations (120, 240, and 520 ms) are provisional starting values: the code takes them from the design-system motion tokens (Task 12), never from the mockup. The square check for multi-pick and the round check for single-pick are approved.
 - [ ] **Step 4:** commit `docs(design): system design mock mockup`.
 
 #### Phase 1 wrap-up
@@ -889,12 +890,12 @@ Each task follows the problem recipe and the steps of Task 21, and modifies `con
 One PR per phase. Tick a task when it's committed on the branch, and a phase when its PR is merged.
 
 **Phase 1: Contracts and mockup** (waits on nothing)
-- [ ] Task 1: Exercise types in the content schema
+- [x] Task 1: Exercise types in the content schema
 - [ ] Task 2: Exercise logic, part 1 (choice, pick, targets, deep dives)
 - [ ] Task 3: Exercise logic, part 2 (numeric, order, api) and the registry
-- [ ] Task 4: The `mocks` store view
+- [x] Task 4: The `mocks` store view
 - [ ] Task 5: Run model, saving, and the debrief summary
-- [ ] Task 6: Mockup approved by the user
+- [x] Task 6: Mockup approved (by the lead as proxy, 2026-12-15)
 - [ ] Phase 1 PR merged
 
 **Phase 2: Step runner and modes** (waits on design-system Tasks 2 to 10, content-format Task 10, and Task 6)

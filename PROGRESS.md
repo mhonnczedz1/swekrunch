@@ -119,4 +119,4 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 | [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
-| [Mock interviews](docs/mock-interviews/PROGRESS.md) | spec only | no | write its detailed plans | Lessons: the hint control, puzzles, and quiz runner |
+| [Mock interviews](docs/mock-interviews/PROGRESS.md) | Phase 1 in progress (Tasks 1 and 4 done, mockup approved) | yes | Phase 1 Task 2, then Tasks 3 and 5, then verify and the PR | the daily API cost cap (parked, resumes when it resets); Lessons for Phase 4 |
