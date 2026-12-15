@@ -361,9 +361,17 @@ export function checkPuzzles(tree: Tree, sink: Sink): void {
   }
   for (const mock of validMocks(tree)) {
     mock.value.steps.forEach((step, i) => {
-      if (step.exercise.type !== 'order') return;
-      for (const message of validatePuzzle(step.exercise.puzzle)) {
-        report(sink, mock, ['steps', i, 'exercise', 'puzzle'], message);
+      const { exercise } = step;
+      if (exercise.type === 'order') {
+        for (const message of validatePuzzle(exercise.puzzle)) {
+          report(sink, mock, ['steps', i, 'exercise', 'puzzle'], message);
+        }
+      } else if (exercise.type === 'api') {
+        exercise.endpoints.forEach((endpoint, j) => {
+          for (const message of validatePuzzle(endpoint.puzzle)) {
+            report(sink, mock, ['steps', i, 'exercise', 'endpoints', j, 'puzzle'], message);
+          }
+        });
       }
     });
   }
@@ -761,12 +769,20 @@ function rightOptionIndex(options: readonly ChoiceOption[], answer: string): num
 export function checkGiveaways(tree: Tree, sink: Sink): void {
   for (const mock of validMocks(tree)) {
     mock.value.steps.forEach((step, i) => {
-      if (step.exercise.type !== 'choice') return;
-      step.exercise.options.forEach((option, j) => {
-        if (isVagueOption(option.text)) {
-          report(sink, mock, ['steps', i, 'exercise', 'options', j, 'text'], `"${option.text.trim()}" isn't allowed as an option. Name the option instead.`);
-        }
-      });
+      const { exercise } = step;
+      const groups =
+        exercise.type === 'choice'
+          ? [{ path: ['steps', i, 'exercise'], options: exercise.options }]
+          : exercise.type === 'deep-dives'
+            ? exercise.items.map((item, k) => ({ path: ['steps', i, 'exercise', 'items', k], options: item.options }))
+            : [];
+      for (const { path, options } of groups) {
+        options.forEach((option, j) => {
+          if (isVagueOption(option.text)) {
+            report(sink, mock, [...path, 'options', j, 'text'], `"${option.text.trim()}" isn't allowed as an option. Name the option instead.`);
+          }
+        });
+      }
     });
   }
   for (const { loaded } of lessonEntries(tree)) {

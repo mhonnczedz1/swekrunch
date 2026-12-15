@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { IdSchema } from './common.ts';
 import { LessonSchema, PoolQuestionSchema, WorkshopStepSchema } from './lesson.ts';
 import { UnitSchema } from './structure.ts';
-import { MockExerciseSchema } from './mock.ts';
+import { MockExerciseSchema, MockSchema } from './mock.ts';
 import { RetiredSchema } from './meta.ts';
 import { SourceSchema } from './common.ts';
 import { STEP_KINDS, StepSchema } from './lesson.ts';
+import { mockFixture, puzzleFixture } from '../build/fixture-tree.ts';
 
 const fig = { name: 'coats', caption: 'Fig. 1 · Coats on pegs.' };
 const opt = (id: string) => ({ id, text: `Option ${id}`, why: `Because ${id}.` });
@@ -269,6 +270,166 @@ describe('mock and meta', () => {
     const choice = { type: 'choice', prompt: 'Which?', options: [opt('a')], answer: 'a' };
     expect(MockExerciseSchema.safeParse(choice).success).toBe(false);
     expect(MockExerciseSchema.safeParse({ ...choice, options: [opt('a'), opt('b')] }).success).toBe(true);
+  });
+});
+
+describe('mock exercise types', () => {
+  /** [path, message] of every issue a parse reports, so a test can pin both. */
+  const issuesOf = (schema: { safeParse: (v: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } }, value: unknown) => {
+    const r = schema.safeParse(value);
+    return r.success ? [] : (r.error?.issues.map((i) => [i.path.join('.'), i.message]) ?? []);
+  };
+  const ex = (value: unknown) => issuesOf(MockExerciseSchema, value);
+  const target = { label: 'Writes per second', unit: 'writes/s', min: 100, max: 200, why: 'About this many.' };
+  const targetsEx = () => ({
+    type: 'targets',
+    prompt: 'Pick the numbers that matter.',
+    options: ['a', 'b', 'c'].map((id, i) => ({ ...opt(id), correct: i < 2, target })),
+    min: 1,
+    max: 2,
+  });
+  const numericEx = (extra: Record<string, unknown> = {}) => ({
+    type: 'numeric',
+    prompt: 'How much storage?',
+    worthIt: { answer: true, why: 'It sizes the store.' },
+    answer: 1000,
+    tolerance: 0.2,
+    unit: 'GB',
+    working: 'Rows times row size.',
+    ...extra,
+  });
+  const apiEx = () => ({
+    type: 'api',
+    prompt: 'Order each call.',
+    endpoints: [
+      { id: 'create', puzzle: puzzleFixture() },
+      { id: 'read', puzzle: puzzleFixture() },
+    ],
+  });
+  const diveEx = () => ({
+    type: 'deep-dives',
+    prompt: 'Pick a fix for each bottleneck.',
+    items: [
+      { id: 'hot-key', bottleneck: 'One key is hot.', options: [opt('a'), opt('b')], answer: 'a' },
+      { id: 'slow-write', bottleneck: 'Writes are slow.', options: [opt('a'), opt('b')], answer: 'b' },
+    ],
+  });
+
+  it('accepts one example of each new type', () => {
+    expect(ex(targetsEx())).toEqual([]);
+    expect(ex(numericEx())).toEqual([]);
+    expect(ex(numericEx({ worthIt: { answer: false, why: 'Skip it.' }, answer: undefined, tolerance: undefined, unit: undefined, working: undefined }))).toEqual([]);
+    expect(ex(apiEx())).toEqual([]);
+    expect(ex(diveEx())).toEqual([]);
+  });
+
+  it('fails when fewer options are correct than min, for pick and targets', () => {
+    const pick = {
+      type: 'pick',
+      prompt: 'Pick.',
+      options: ['a', 'b', 'c'].map((id, i) => ({ ...opt(id), correct: i < 2 })),
+      min: 3,
+      max: 3,
+    };
+    expect(ex(pick)).toEqual([['min', "only 2 options are correct, so min (3) can't be met"]]);
+    const t = { ...targetsEx(), min: 3, max: 3 };
+    expect(ex(t)).toEqual([['min', "only 2 options are correct, so min (3) can't be met"]]);
+  });
+
+  it('needs three options in a targets exercise', () => {
+    const t = targetsEx();
+    expect(ex({ ...t, options: t.options.slice(0, 2), max: 2 }).length).toBeGreaterThan(0);
+  });
+
+  it('fails a target whose min is more than its max', () => {
+    const t = targetsEx();
+    t.options[1]!.target = { ...target, min: 500, max: 200 };
+    expect(ex(t)).toEqual([['options.1.target.min', 'target min (500) is more than max (200)']]);
+  });
+
+  it('requires the math fields exactly when the math changes the design', () => {
+    const missing = numericEx({ answer: undefined, tolerance: undefined, unit: undefined, working: undefined });
+    expect(ex(missing)).toEqual([
+      ['answer', 'required when the math changes the design'],
+      ['tolerance', 'required when the math changes the design'],
+      ['unit', 'required when the math changes the design'],
+      ['working', 'required when the math changes the design'],
+    ]);
+    const extra = numericEx({ worthIt: { answer: false, why: 'Skip it.' } });
+    expect(ex(extra)).toEqual([
+      ['answer', "leave this out when the math doesn't change the design"],
+      ['tolerance', "leave this out when the math doesn't change the design"],
+      ['unit', "leave this out when the math doesn't change the design"],
+      ['working', "leave this out when the math doesn't change the design"],
+    ]);
+  });
+
+  it('fails a numeric answer of 0', () => {
+    expect(ex(numericEx({ answer: 0 }))).toEqual([['answer', "answer can't be 0, because tolerance is a share of it"]]);
+  });
+
+  it('fails a repeated endpoint or item ID', () => {
+    const a = apiEx();
+    a.endpoints[1]!.id = 'create';
+    expect(ex(a)).toEqual([['endpoints.1.id', 'endpoint ID "create" is used twice']]);
+    const d = diveEx();
+    d.items[1]!.id = 'hot-key';
+    expect(ex(d)).toEqual([['items.1.id', 'item ID "hot-key" is used twice']]);
+  });
+
+  it('bounds the endpoint and item counts', () => {
+    const a = apiEx();
+    expect(ex({ ...a, endpoints: [] }).length).toBeGreaterThan(0);
+    const many = Array.from({ length: 7 }, (_, i) => ({ id: `e${i}`, puzzle: puzzleFixture() }));
+    expect(ex({ ...a, endpoints: many }).length).toBeGreaterThan(0);
+    const d = diveEx();
+    expect(ex({ ...d, items: [] }).length).toBeGreaterThan(0);
+    const items = Array.from({ length: 6 }, (_, i) => ({ ...d.items[0]!, id: `i${i}` }));
+    expect(ex({ ...d, items }).length).toBeGreaterThan(0);
+  });
+
+  it('runs the choice check on each deep-dive item, relative to the item', () => {
+    const d = diveEx();
+    d.items[1]!.answer = 'z';
+    expect(ex(d)).toEqual([['items.1.answer', 'answer "z" is not one of the option IDs (a, b)']]);
+    d.items[1]!.answer = 'a';
+    d.items[1]!.options = [opt('a')];
+    expect(ex(d).length).toBeGreaterThan(0);
+  });
+
+  describe('Mock', () => {
+    const mock = () => mockFixture() as Record<string, unknown> & { steps: Record<string, unknown>[] };
+    const issues = (m: unknown) => issuesOf(MockSchema, m);
+
+    it('accepts the fixture', () => {
+      expect(issues(mock())).toEqual([]);
+    });
+
+    it('needs a reference design for a system design mock only', () => {
+      const m = mock();
+      delete m.reference;
+      expect(issues(m)).toEqual([['reference', 'a system design mock needs a reference design']]);
+      expect(issues({ ...m, kind: 'coding' })).toEqual([]);
+    });
+
+    it('needs step minutes to add up to the mock minutes', () => {
+      expect(issues({ ...mock(), minutes: 45 })).toEqual([['minutes', 'step minutes add up to 5, but the mock is 45 minutes']]);
+      const m = mock();
+      m.steps = [{ ...m.steps[0]!, minutes: 0.1 }, { ...m.steps[0]!, id: 's2', minutes: 0.2 }];
+      expect(issues({ ...m, minutes: 0.3 })).toEqual([]);
+    });
+
+    it('needs a summary and a three-level rubric on each step', () => {
+      const m = mock();
+      delete m.summary;
+      expect(issues(m).map(([path]) => path)).toEqual(['summary']);
+      const noRubric = mock();
+      delete noRubric.steps[0]!.rubric;
+      expect(issues(noRubric).map(([path]) => path)).toEqual(['steps.0.rubric']);
+      const short = mock();
+      short.steps[0]!.rubric = ['One.', 'Two.'];
+      expect(issues(short).length).toBeGreaterThan(0);
+    });
   });
 });
 

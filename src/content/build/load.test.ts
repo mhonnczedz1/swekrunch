@@ -444,6 +444,7 @@ describe('check 4: IDs unique in a lesson or mock', () => {
     const { issues, root } = load((files) => {
       const mock = mockFixture('m1');
       mock.steps.push({ ...mock.steps[0] } as (typeof mock.steps)[number]);
+      mock.minutes = 10; // two 5-minute steps
       files['mocks/m1.yaml'] = mock;
     });
     expect(real(issues)).toEqual([
@@ -593,6 +594,25 @@ describe('check 7: puzzles', () => {
     const { issues, root } = load((files) => {
       const mock = mockFixture('m1');
       mock.steps[0]!.exercise = { type: 'order', puzzle: broken() } as never;
+      files['mocks/m1.yaml'] = mock;
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        'content/mocks/m1.yaml',
+        lineOf(root, 'mocks/m1.yaml', 'puzzle:'),
+        'The answer breaks rule 2: B has to come before C.',
+      ),
+    ]);
+  });
+});
+
+describe('check 7: mock api puzzles', () => {
+  it('reports an api endpoint puzzle at its puzzle key', () => {
+    const { issues, root } = load((files) => {
+      const mock = mockFixture('m1');
+      const bad = { ...puzzleFixture(), answer: ['a', 'c', 'b'] };
+      mock.steps[0]!.exercise = { type: 'api', prompt: 'Order it.', endpoints: [{ id: 'create', puzzle: bad }] } as never;
       files['mocks/m1.yaml'] = mock;
     });
     expect(real(issues)).toEqual([
@@ -1105,6 +1125,28 @@ describe('check 14: no giveaways', () => {
     const { issues, root } = load((files) => {
       const mock = mockFixture('m1');
       (mock.steps[0]!.exercise as { options: { text: string }[] }).options[2]!.text = 'All of the above.';
+      files['mocks/m1.yaml'] = mock;
+    });
+    expect(real(issues)).toEqual([
+      issue(
+        'error',
+        'content/mocks/m1.yaml',
+        lineOf(root, 'mocks/m1.yaml', 'text: All of the above.'),
+        `"All of the above." isn't allowed as an option. Name the option instead.`,
+      ),
+    ]);
+  });
+
+  it('flags "All of the above" in a mock deep-dive option', () => {
+    const { issues, root } = load((files) => {
+      const mock = mockFixture('m1');
+      const opts = (mock.steps[0]!.exercise as { options: { id: string; text: string; why: string }[] }).options;
+      opts[2]!.text = 'All of the above.';
+      mock.steps[0]!.exercise = {
+        type: 'deep-dives',
+        prompt: 'Fix each one.',
+        items: [{ id: 'hot-key', bottleneck: 'One key is hot.', options: opts, answer: 'b' }],
+      } as never;
       files['mocks/m1.yaml'] = mock;
     });
     expect(real(issues)).toEqual([

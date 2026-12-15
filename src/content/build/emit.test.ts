@@ -269,7 +269,9 @@ describe('buildCatalog', () => {
     expect(catalog.units[0]).toMatchObject({ id: 'u1', courseId: 'c1', questionCount: 30 });
     expect(catalog.courses[0]).toMatchObject({ id: 'c1', questionCount: 30 });
     expect(catalog.questionCount).toBe(30);
-    expect(catalog.mocks).toEqual([{ id: 'm1', title: 'Mock one', kind: 'system-design' }]);
+    expect(catalog.mocks).toEqual([
+      { id: 'm1', title: 'Mock one', kind: 'system-design', summary: 'A small design to practise on.' },
+    ]);
     expect(catalog.lessons[0]).toMatchObject({ courseId: 'c1', unitId: 'u1', ruleIds: [] });
     expect(catalog.lessons[0]).not.toHaveProperty('steps');
   });

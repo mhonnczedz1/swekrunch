@@ -127,7 +127,7 @@ A build step reads every content file, validates it against a Zod schema, checks
 - **Build output (my call):** `scripts/content/build.ts` runs on Node 26's built-in type stripping, so it needs no extra tool. It writes TypeScript modules to the gitignored `src/content/generated/`: a small catalog, one module per lesson, one question pool per course, one module per mock, the FAQ index, and `loaders.ts`. `loaders.ts` registers each lesson's `figures.tsx` with a literal `import()`, so Next bundles each lesson's figures as their own chunk and Serwist precaches it. npm pre-hooks regenerate the folder before `dev`, `build`, `lint`, `typecheck`, and `test`.
 - **Released IDs (my call):** `content/released-ids.txt` is a sorted, append-only list of every ID that has shipped (`question:lf-pool-1`, `step:collisions-and-load-factor#hook`, and so on). `npm run content:lock` adds new IDs. `npm run content:check` fails when a listed ID is gone and isn't in `content/retired.yaml`, when a retired ID is used again, when a new ID isn't listed yet, or when a line was deleted compared with `origin/main`.
 - **Quotes and tabs (my call):** curly quotes and tab characters are errors anywhere in content YAML.
-- **FAQ and mocks (my call):** `faq.yaml` is optional until the FAQ feature adds it. The mock schema has the envelope and four exercise types (`choice`, `pick`, `numeric`, `order`). The mock and design board plans add their own types to it.
+- **FAQ and mocks (my call):** `faq.yaml` is optional until the FAQ feature adds it. The mock schema has the envelope and seven exercise types (`choice`, `pick`, `targets`, `numeric`, `order`, `api`, `deep-dives`). The mock and design board plans add their own types to it.
 - **Port fix (my call):** the mockup's puzzle rules accept appending after the resize, which loses the new entry (the bucket picked earlier belongs to the old table). The port adds the rule "append before resize".
 
 ## Acceptance
@@ -266,14 +266,20 @@ Path = { id: Id; title: string; courses: Id[] /* min 1 */ }
 Course = { id: Id; title: string; summary: string; district: 'city' = 'city'; units: Id[] /* min 1 */ }
 Unit = { id: Id; title: string; summary?: string; lessons: Id[] /* min 1 */; diagnostic: { questions: number; pass: number } = { questions: 10, pass: 9 } }
 // mock.ts
+Target = { label: Inline; unit: string; min: number; max: number; why: Inline }
 MockExercise =
   | { type: 'choice'; prompt: Inline; options: Option[]; answer: string }
   | { type: 'pick'; prompt: Inline; options: (Option & { correct: boolean })[]; min: number; max: number }
-  | { type: 'numeric'; prompt: Inline; worthIt: { answer: boolean; why: Inline }; answer: number; tolerance: number /* relative, 0..1 */; unit: string }
+  | { type: 'targets'; prompt: Inline; options: (Option & { correct: boolean; target: Target })[] /* 3+ */; min: number; max: number }
+  | { type: 'numeric'; prompt: Inline; worthIt: { answer: boolean; why: Inline };
+      answer?: number; tolerance?: number /* relative, 0..1 */; unit?: string; working?: Inline }   // the four are present exactly when worthIt.answer
   | { type: 'order'; puzzle: Puzzle }
-MockStep = { id: Id; title: string; body: Md; minutes: number; hints: Hints; exercise: MockExercise }
-Mock = { id: Id; title: string; kind: 'system-design' | 'coding' | 'incident'; problem: Md; minutes: number = 45; steps: MockStep[] /* min 1 */;
-         reference?: Md; practiceLink?: Source; sources: Source[] /* min 1 */ }
+  | { type: 'api'; prompt: Inline; endpoints: { id: Id; puzzle: Puzzle }[] /* 1 to 6 */ }
+  | { type: 'deep-dives'; prompt: Inline; items: { id: Id; bottleneck: Inline; options: Option[] /* 2+ */; answer: string }[] /* 1 to 5 */ }
+MockStep = { id: Id; title: string; body: Md; minutes: number; hints: Hints; rubric: [Inline, Inline, Inline] /* what a 1, a 2, and a 3 look like */; exercise: MockExercise }
+Mock = { id: Id; title: string; summary: Inline /* one line for the mock list */; kind: 'system-design' | 'coding' | 'incident'; problem: Md; minutes: number = 45; steps: MockStep[] /* min 1 */;
+         reference?: Md /* required for system-design */; practiceLink?: Source; sources: Source[] /* min 1 */ }
+         // step minutes add up to Mock.minutes (within 0.001)
 // meta.ts
 FaqEntry = { id: Id; q: Inline; a: Md };  Faq = FaqEntry[]
 LEDGER_KINDS = ['course', 'unit', 'lesson', 'step', 'question', 'rule', 'mock', 'mock-step', 'faq'] as const
@@ -282,7 +288,7 @@ Retired = { retired: { id: LedgerKey; reason: string }[] = [] }
 ```
 
 - Produces constants `STEP_KINDS` and `STORY_THEMES = ['conflict', 'failure', 'leading-without-authority', 'ambiguity', 'impact', 'learning-fast', 'why-software-engineering'] as const`.
-- Refinements inside the schemas (issue paths point at the field): for `choice`, `answer` is one of the option IDs, and option IDs are unique (questions, checks, `again`, and the mock `choice` exercise); for `match`, every `left` and every `right` is unique within the question; a workshop `ref` is required for `mock`, must be a `STORY_THEMES` value for `stories`, and is absent for `research`; `pick` has `1 <= min <= max <= options.length`; `diagnostic.pass <= diagnostic.questions`. Checks that span files are Task 5's.
+- Refinements inside the schemas (issue paths point at the field): for `choice`, `answer` is one of the option IDs, and option IDs are unique (questions, checks, `again`, and the mock `choice` exercise); for `match`, every `left` and every `right` is unique within the question; a workshop `ref` is required for `mock`, must be a `STORY_THEMES` value for `stories`, and is absent for `research`; `pick` has `1 <= min <= max <= options.length`, and `pick` and `targets` have at least `min` correct options; `diagnostic.pass <= diagnostic.questions`. Checks that span files are Task 5's.
 
 - [x] **Step 1: Write the failing tests** in `src/content/schema/schema.test.ts`:
   - A minimal lesson (one hook, one check, one rule) parses, and `pool`, `questions`, and `spot` get their defaults.
@@ -430,7 +436,7 @@ type ContentBundle = { path: Path; courses: Course[]; units: BuiltUnit[]; lesson
   4. Unique in a lesson: step and concept IDs. Unique in a mock: step IDs.
   5. `review` names check, build, or probe steps of this lesson.
   6. Pool: `This lesson has 14 questions (checks plus pool). It needs at least 15.`, `Only 2 questions are difficulty 3. A lesson needs at least 3.`, `Concept "resizing" has no questions.`, `Concept "hashing" isn't in this lesson's concepts.`
-  7. Every `validatePuzzle` message for build steps and mock `order` exercises, at the `puzzle` key.
+  7. Every `validatePuzzle` message for build steps, mock `order` exercises, and mock `api` endpoints, at the `puzzle` key.
   8. Markdown: every `Md` field goes through `parseMarkdown` and every `Inline` field through `parseInline`, with errors placed at `contentLine + line - 1`. Every `[[figure:key]]` has a `figures` entry, each entry is placed exactly once, and `[[figure]]` appears at most once.
   9. Figures: a lesson with any figure ref needs a `figures.tsx` (`This lesson uses figures but has no figures.tsx.`). Each ref becomes a `FigureRefSite` (a see step gives one per frame, with frame props over figure props) for Task 7.
   10. Examples: at most one example step. With one, all six files exist (the message lists the missing paths), and each solution has at most one `region show` block.
@@ -530,7 +536,7 @@ FigureView(props: { figures: LessonFigures; figure: FigureRef; frameProps?: Reco
 type CourseSummary = Course & { questionCount: number };
 type UnitSummary = BuiltUnit & { questionCount: number };
 type LessonSummary = { id: Id; title: string; summary?: string; courseId: Id; unitId: Id; concepts: Concept[]; questionCount: number; ruleIds: Id[] };
-type MockSummary = { id: Id; title: string; kind: Mock['kind'] };
+type MockSummary = { id: Id; title: string; kind: Mock['kind']; summary: string };
 type Catalog = { path: Path; courses: CourseSummary[]; units: UnitSummary[]; lessons: LessonSummary[]; mocks: MockSummary[]; questionCount: number };
 type FaqIndex = { app: Faq; lessons: (CommonQuestion & { lessonId: Id; courseId: Id; unitId: Id })[] };
 type PoolScope = { kind: 'lesson' | 'unit' | 'course'; id: Id } | { kind: 'all' };

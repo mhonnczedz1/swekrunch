@@ -153,8 +153,11 @@ export function mockFixture(id = 'm1') {
   return {
     id,
     title: 'Mock one',
+    summary: 'A small design to practise on.',
     kind: 'system-design',
+    minutes: 5,
     problem: 'Design a small thing.',
+    reference: 'A small reference design.',
     sources: [{ title: 'Docs', url: 'https://example.com/docs' }],
     steps: [
       {
@@ -163,6 +166,7 @@ export function mockFixture(id = 'm1') {
         body: 'Pick the best option.',
         minutes: 5,
         hints: ['One nudge.', 'Another nudge.'],
+        rubric: ['Names no part.', 'Names the parts.', 'Names the parts and why.'],
         exercise: { type: 'choice', prompt: 'Which claim holds?', options: choiceOptions(), answer: 'b' },
       },
     ],

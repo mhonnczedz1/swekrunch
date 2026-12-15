@@ -57,7 +57,7 @@ export type LessonSummary = {
   /** IDs of the lesson's `rule` steps. */
   ruleIds: Id[];
 };
-export type MockSummary = { id: Id; title: string; kind: Mock['kind'] };
+export type MockSummary = { id: Id; title: string; kind: Mock['kind']; summary: string };
 
 export type Catalog = {
   path: Path;

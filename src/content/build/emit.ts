@@ -51,7 +51,7 @@ export function buildCatalog(bundle: ContentBundle): Catalog {
     courses,
     units,
     lessons,
-    mocks: bundle.mocks.map((mock) => ({ id: mock.id, title: mock.title, kind: mock.kind })),
+    mocks: bundle.mocks.map((mock) => ({ id: mock.id, title: mock.title, kind: mock.kind, summary: mock.summary })),
     questionCount: countFor(() => true),
   };
 }
