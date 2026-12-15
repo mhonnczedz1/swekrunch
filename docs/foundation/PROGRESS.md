@@ -4,7 +4,7 @@
 - **Status:** in progress
 - **Active:** yes (stage 2)
 - **Next:** local-store, design-system, and voxel-engine Tasks (build order step 4)
-- **Waiting on:** nothing
+- **Waiting on:** the daily API cost cap to reset (voxel-engine Task 2 is part written and uncommitted in the Foundation worktree)
 
 Build order for the Foundation orchestrator. Each line links to a task in the specific feature's doc. Work top to bottom; items on the same step can run in parallel. Tick an item when its task is merged to the feature branch, and mark hand-offs when they reach `main`.
 

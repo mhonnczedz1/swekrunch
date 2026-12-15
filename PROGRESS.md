@@ -114,7 +114,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
-| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | local-store, design-system, and voxel-engine Tasks (build order step 4) | nothing |
+| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | local-store, design-system, and voxel-engine Tasks (build order step 4) | the daily API cost cap to reset (voxel-engine Task 2 is part written and uncommitted in the Foundation worktree) |
 | [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | content-format Task 9 | design-system Task 10 and voxel-engine Task 6 on main |
 | [Lessons](docs/lessons/PROGRESS.md) | building | yes | mockups 20 to 22, then the puzzle and hint UI, the lesson player UI, and the cheat sheet, from fixtures | the lead's approval of mockups 20 to 22; content-format Task 10; design-system Tasks 11 and 12 |
 | [Path home](docs/path-home/PROGRESS.md) | plans and mockups 13 to 15 approved by the lead as proxy; islands Phase A (Tasks 2 to 4) in PR 22 awaiting merge | yes | swek Task 2 and the popovers tests that don't need the engine; Phase B waits on the engine | the Phase A merge; the engine for Phase B |

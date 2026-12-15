@@ -208,7 +208,7 @@ new vm.Script(src).runInContext(ctx);
   - `'src/engine/testing/reference.ts'` added to the `ignores` of the existing Node-only block (the one whose `files` are `app/**` and `src/**`), so its `node:fs`, `node:path`, and `node:vm` imports pass.
   - A new block: `files: ['src/engine/core/**/*.ts', 'src/engine/themes/**/*.ts', 'src/engine/backdrop/**/*.ts', 'src/engine/index.ts']`, `ignores: ['**/*.test.ts', '**/*.test.tsx']`, rule `no-restricted-globals` as an error for `document`, `window`, `navigator`, `matchMedia`, `requestAnimationFrame`, `cancelAnimationFrame`, and `performance`, each with the message `The engine core is DOM-free. DOM code goes in src/engine/dom/ or src/engine/react/.`
 
-- [ ] **Step 1: Write the failing tests.** All three files start with `// @vitest-environment node`. In `core.test.ts`:
+- [x] **Step 1: Write the failing tests.** All three files start with `// @vitest-environment node`. In `core.test.ts`:
   - `project`, `fmt`, `points`, `faceMaps`, `quad`, `edge`, `line`, and `dot` equal the reference for every x and y in `[-3, 0, 2.15, 29]`, z in `[-1, 0, 1.4, 12]`, and u in `[18, 30, 58]`.
   - `fmt(-0.04)` is `'-0.0'`, as in the reference.
   - `wave` equals `WAVE` when each side gets a fresh `rng(2, 1, 8)`.
@@ -228,10 +228,10 @@ new vm.Script(src).runInContext(ctx);
   - `export const t = document.title;` in `src/engine/core/x.ts`, and `export const w = window.innerWidth;` in `src/engine/themes/x.ts`, each give one `no-restricted-globals` message.
   - The same code gives none in `src/engine/core/x.test.ts`, `src/engine/dom/x.ts`, and `src/engine/react/x.tsx`.
   - `import { readFileSync } from 'node:fs'; export { readFileSync };` passes in `src/engine/testing/reference.ts` and is blocked in `src/engine/testing/fixtures.ts` and `src/engine/core/x.ts`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL, the modules aren't found and the lint cases fail.
-- [ ] **Step 3:** implement the modules and the ESLint edit. Keep `DX = 0.866` and `DY = 0.5` exactly. `rng` keeps the reference's XOR expression and constants as written, because `^` truncates to 32 bits and parity depends on it.
-- [ ] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS. `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/content/lint-boundary` still passes (the content rule is unchanged).
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): typed projection, rng, and depth keys`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL, the modules aren't found and the lint cases fail.
+- [x] **Step 3:** implement the modules and the ESLint edit. Keep `DX = 0.866` and `DY = 0.5` exactly. `rng` keeps the reference's XOR expression and constants as written, because `^` truncates to 32 bits and parity depends on it.
+- [x] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS. `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/content/lint-boundary` still passes (the content rule is unchanged).
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): typed projection, rng, and depth keys`.
 
 ### Task 2: `render`, `robot`, and tags
 
@@ -571,7 +571,7 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 
 ## Tracker
 
-- [ ] Task 1: Core geometry, depth keys, reference loader
+- [x] Task 1: Core geometry, depth keys, reference loader
 - [ ] Task 2: `render`, `robot`, and tags
 - [ ] Task 3: Themes, defs, standalone SVG
 - [ ] Task 4: Backdrop and scene helpers
