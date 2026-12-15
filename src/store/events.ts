@@ -33,6 +33,7 @@ export const LIST_UNSYNCED_DEFAULT = 500;
 const id = z.string().min(1).max(200);
 const attempt = z.number().int().min(1);
 const hintsUsed = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+const response = z.union([z.string(), z.boolean(), z.record(z.string(), z.string())]);
 const jsonObject = z.record(z.string(), z.json());
 
 /** Payload schemas are loose objects, so extra keys survive. */
@@ -44,6 +45,9 @@ const PAYLOADS = {
     correct: z.boolean(),
     attempt,
     again: z.boolean(),
+    hintsUsed: hintsUsed.optional(),
+    revealed: z.boolean().optional(),
+    response: response.optional(),
   }),
   'lesson.puzzle': z.looseObject({
     lesson: id,
@@ -86,7 +90,7 @@ const PAYLOADS = {
     quizId: id,
     questionId: id,
     lesson: id,
-    response: z.union([z.string(), z.boolean(), z.record(z.string(), z.string())]),
+    response,
     correct: z.boolean(),
   }),
   'quiz.done': z.looseObject({
