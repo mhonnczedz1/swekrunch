@@ -396,6 +396,8 @@ Closes the gaps app-shell Task 4 left for Path home: More stays open after Escap
 
 ### Task 6: Theme toggle
 
+**Known (Task 5 and 6 review):** the toggle's server render always says "Dark mode", so a dark-theme user sees the label flip to "Light mode" after hydration (no console error). Accepted for the MVP; revisit with the nav work in Task 7 if it looks bad.
+
 **Files:** create `src/features/nav/theme-toggle.tsx` and `theme-toggle.test.tsx`. Modify `src/features/nav/index.ts`, `src/shell/app-frame.tsx` (the toggle goes in the Main nav, after the links and before the account link), and `tests/e2e/nav.spec.ts`.
 
 **Interfaces:**
@@ -692,24 +694,24 @@ For each source:
   - [x] Step 3: Implemented
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 4: Nav facts and panel copy
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented, frame on shared items
-  - [ ] Step 4: Passing, routes suite unchanged
-  - [ ] Step 5: Committed
-- [ ] Task 5: More tab behavior
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing in all 6 projects
-  - [ ] Step 5: Committed
-- [ ] Task 6: Theme toggle (Phase A PR)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented, in the Main nav
-  - [ ] Step 4: Passing, `verify` passes
-  - [ ] Step 5: Tracker committed, PR opened, lead told
+- [x] Task 4: Nav facts and panel copy
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented, frame on shared items
+  - [x] Step 4: Passing, routes suite unchanged
+  - [x] Step 5: Committed
+- [x] Task 5: More tab behavior
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing in all 6 projects
+  - [x] Step 5: Committed
+- [x] Task 6: Theme toggle (Phase A PR)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented, in the Main nav
+  - [x] Step 4: Passing, `verify` passes
+  - [x] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 7: Desktop nav (waits for design-system Tasks 1 and 2, Task 1 approval)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing

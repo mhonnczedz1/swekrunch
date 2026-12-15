@@ -508,18 +508,18 @@ Waits for islands Task 10 on `main` (or on this branch).
   - [x] Step 3: Implemented
   - [x] Step 4: Passing, `verify` passes
   - [x] Step 5: Tracker committed, PR opened, lead told
-- [ ] Task 6: Engine fit and depth (waits for voxel-engine Tasks 1 to 6)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Fixed to the engine
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 7: `<SwekPose>` (waits for voxel-engine Task 6; Phase B PR; hand-off: Swek's poses on `main`)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes
-  - [ ] Step 5: Tracker committed, PR opened, lead told
+- [x] Task 6: Engine fit and depth (waits for voxel-engine Tasks 1 to 6)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing (skipped: the engine already matched, so the tests passed first)
+  - [x] Step 3: Fixed to the engine
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 7: `<SwekPose>` (waits for voxel-engine Task 6; Phase B PR; hand-off: Swek's poses on `main`)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, `verify` passes
+  - [x] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 8: `useSwekOnIsland` (waits for voxel-engine Tasks 6 and 8, design-system Task 12)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing

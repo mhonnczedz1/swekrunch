@@ -373,7 +373,7 @@ Waits for design-system Task 2 (the gallery build, `test:gallery`) and voxel-eng
   - `states`: no console or page errors; every `data-state` value is present; the dark projects show `svg.sky`; light projects don't.
   - Widths: every section is 236px wide on phones and 300px on desktop. The computed `translateX` of sections 0 to 3 is `0, 54, 0, -54` on phones and `0, 80, 0, -80` on desktop.
   - Centering: on open, the here section's center is within 40px of the viewport's center.
-  - Buttons: each is at least 44 by 44, clicking one sets `data-selected`, and Tab from the top of the page reaches every building button in the Task 7 order.
+  - Buttons: each is at least 44 tall and 24 wide (the Decisions say pitch-wide buttons, above the WCAG 2.2 minimum; an earlier "44 by 44" here was wrong), clicking one sets `data-selected`, and Tab from the top of the page reaches every building button in the Task 7 order.
   - Culling (Review focus from the engine plan): with `thirty`, at most 14 `svg[data-rendered="true"]` at any sample while scrolling top to bottom at 40px per frame.
   - Performance, Chromium phone projects: with `thirty`, CDP CPU throttling at 4x, and a `long-animation-frame` observer, the same scroll records zero entries.
   - Review focus 4, phone projects: with `long`, `document.documentElement.scrollWidth` equals the viewport width, and no banner or caption text is clipped (`scrollWidth <= clientWidth` on each). Repeat with the root font size at 200%.
@@ -483,25 +483,25 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 3: Implemented
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 6: `<Island>` (waits for voxel-engine Tasks 6 and 8, design-system Task 1)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 7: `<PathHome>` column
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 6: `<Island>` (waits for voxel-engine Tasks 6 and 8, design-system Task 1)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 7: `<PathHome>` column
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 8: Lab page and gallery suite (waits for design-system Task 2)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Compared with the mockups
-  - [ ] Step 6: Committed, baselines harvested
+  - [x] Step 1: Failing tests (the lab was written before the suite ran; the suite's first full run failed on a server import)
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing (path specs; the 4x-throttle test is SWK_PERF=1 only and passes alone)
+  - [x] Step 5: Compared with the mockups (360 wide, light and dark: no differences found; screenshots in /tmp/swk-shots/islands)
+  - [x] Step 6: Committed; [ ] baselines harvested from CI after the PR's first run
 - [ ] Task 9: Earned-change animations (waits for voxel-engine Task 7, design-system Task 12; Phase B PR)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
