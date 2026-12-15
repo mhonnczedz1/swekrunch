@@ -23,14 +23,16 @@ test('long key stays in range', () => {
   const value = hashKey(LONG_KEY);
   assert.ok(value >= 0 && value < 2 ** 32);
   assert.equal(value, LONG_KEY_HASH);
+  assert.equal(hashKey('zzzzzz'), 3609181632); // the top bit is set
 });
 
 test('bucket lands inside the table', () => {
   assert.equal(bucketOf('ab', 8), 1);
   assert.equal(bucketOf('ba', 8), 7);
   assert.equal(bucketOf('zebra', 1), 0);
+  assert.equal(bucketOf('zzzzzz', 5), 2);
   for (let size = 1; size <= 16; size++) {
-    for (const key of ['', 'a', 'ab', 'ba', 'zebra', LONG_KEY]) {
+    for (const key of ['', 'a', 'ab', 'ba', 'zebra', 'zzzzzz', LONG_KEY]) {
       const index = bucketOf(key, size);
       assert.ok(index >= 0 && index < size);
     }

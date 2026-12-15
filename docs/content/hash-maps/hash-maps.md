@@ -296,11 +296,11 @@ docs/content/hash-maps/hash-maps.md, docs/content/PROGRESS.md, PROGRESS.md   (mo
 
 **Files:** create the six files under `how-hashing-works/examples/`.
 
-- [ ] **Step 1:** write the three test files per lesson 1's test table. Run `node scripts/examples/run.ts`. Expected: exit 1, listing the three missing solution files.
-- [ ] **Step 2:** write the three solutions per the API table, each with one `region show` block holding both functions. Compute the long-key value with the Python version and pin it in all three test files.
-- [ ] **Step 3:** Haiku runs `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test`. Expected: `examples: 2 examples, all tests passed in python, javascript, and go.`, then the tools suite passes.
-- [ ] **Step 4: Break it.** In each language in turn, drop the mod from `bucketOf` and rerun. Expected: exit 1, `bucket lands inside the table` failing, and one summary line naming that language's folder. Revert byte for byte, and record the result under the tracker.
-- [ ] **Step 5:** reviewer. Then `git status --short`: only the six files, no `__pycache__`. Commit: `content(hash-maps): How hashing works example in Python, JavaScript, and Go`.
+- [x] **Step 1:** write the three test files per lesson 1's test table. Run `node scripts/examples/run.ts`. Expected: exit 1, listing the three missing solution files.
+- [x] **Step 2:** write the three solutions per the API table, each with one `region show` block holding both functions. Compute the long-key value with the Python version and pin it in all three test files.
+- [x] **Step 3:** Haiku runs `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test`. Expected: `examples: 2 examples, all tests passed in python, javascript, and go.`, then the tools suite passes.
+- [x] **Step 4: Break it.** In each language in turn, drop the mod from `bucketOf` and rerun. Expected: exit 1, `bucket lands inside the table` failing, and one summary line naming that language's folder. Revert byte for byte, and record the result under the tracker.
+- [x] **Step 5:** reviewer. Then `git status --short`: only the six files, no `__pycache__`. Commit: `content(hash-maps): How hashing works example in Python, JavaScript, and Go`.
 
 ### Task 2: Lesson 1 lesson.yaml and its test
 
@@ -338,11 +338,11 @@ function lessonTextIssues(lesson: Lesson): string[];
 
 **Files:** create the six files under `sets-counting-and-grouping/examples/`.
 
-- [ ] **Step 1:** write the three test files per lesson 3's test table. `node scripts/examples/run.ts`. Expected: exit 1, listing the missing solutions.
-- [ ] **Step 2:** write the solutions per the API table, with the plain idioms in the shown region.
-- [ ] **Step 3:** Haiku runs `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test`. Expected: `examples: 3 examples, all tests passed in python, javascript, and go.` (2 if Task 1 hasn't landed yet), then the tools suite passes.
-- [ ] **Step 4: Break it.** In each language, make `tally` start every count at 1 and never add; expected `tally counts repeated words` failing with that folder named. Revert, and record it.
-- [ ] **Step 5:** reviewer. Commit: `content(hash-maps): Sets, counting, and grouping example in Python, JavaScript, and Go`.
+- [x] **Step 1:** write the three test files per lesson 3's test table. `node scripts/examples/run.ts`. Expected: exit 1, listing the missing solutions.
+- [x] **Step 2:** write the solutions per the API table, with the plain idioms in the shown region.
+- [x] **Step 3:** Haiku runs `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run examples:test`. Expected: `examples: 3 examples, all tests passed in python, javascript, and go.` (2 if Task 1 hasn't landed yet), then the tools suite passes.
+- [x] **Step 4: Break it.** In each language, make `tally` start every count at 1 and never add; expected `tally counts repeated words` failing with that folder named. Revert, and record it.
+- [x] **Step 5:** reviewer. Commit: `content(hash-maps): Sets, counting, and grouping example in Python, JavaScript, and Go`.
 
 ### Task 4: Lesson 3 lesson.yaml and its test
 
@@ -414,10 +414,10 @@ Blocked until content-format Task 10 is on this branch.
 
 ## Tracker
 
-- [ ] Plan approved by the lead as proxy (2026-12-15): pending, filled in when the lead approves
-- [ ] Task 1: Lesson 1 example (break-it result recorded here)
-- [ ] Task 2: Lesson 1 lesson.yaml and its test
-- [ ] Task 3: Lesson 3 example (break-it result recorded here)
+- [x] Plan approved by the lead as proxy (2026-12-15), with the three rulings: 22 questions per new lesson (61 total), the standalone `08-hash-maps-figures.html` mockup before `figures.tsx`, and the content-format Task 9 adjustment
+- [x] Task 1: Lesson 1 example (break-it: dropping the mod from `bucketOf` fails `bucket lands inside the table` in Python, JavaScript, and Go, naming each folder. Review found the JavaScript `>>> 0` step unprotected, because the pinned long-key value is below 2^31; fixed by pinning `hash("zzzzzz") == 3609181632` and `bucketOf("zzzzzz", 5) == 2` in all three languages, and a `| 0` mutant now fails two tests. Note for the lesson text: the hash is ASCII-only here, since Python hashes code points, JavaScript UTF-16 code units, and Go UTF-8 bytes)
+- [ ] Task 2: Lesson 1 lesson.yaml and its test (parked, see Waiting on: the test infrastructure is committed, the failing lesson test is committed as work in progress, and `lesson.yaml` is not written yet)
+- [x] Task 3: Lesson 3 example (break-it: a `tally` that starts every count at 1 and never adds fails `tally counts repeated words` in Python, JavaScript, and Go, naming each folder; the reviewer's other mutants were all caught)
 - [ ] Task 4: Lesson 3 lesson.yaml and its test
 - [ ] Task 5: Fact-check lessons 1 and 3 (approvals and change lists recorded here)
 - [ ] Task 6: Figure sheet and the phase 1 PR (the lead's approval of the sheet recorded here)

@@ -22,12 +22,14 @@ def test_long_key_stays_in_range():
     value = hash_key(LONG_KEY)
     assert 0 <= value < 2**32
     assert value == LONG_KEY_HASH
+    assert hash_key("zzzzzz") == 3609181632  # the top bit is set
 
 
 def test_bucket_lands_inside_the_table():
     assert bucket_of("ab", 8) == 1
     assert bucket_of("ba", 8) == 7
     assert bucket_of("zebra", 1) == 0
+    assert bucket_of("zzzzzz", 5) == 2
     for size in range(1, 17):
-        for key in ["", "a", "ab", "ba", "zebra", LONG_KEY]:
+        for key in ["", "a", "ab", "ba", "zebra", "zzzzzz", LONG_KEY]:
             assert 0 <= bucket_of(key, size) < size

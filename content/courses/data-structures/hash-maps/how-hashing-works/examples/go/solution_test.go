@@ -35,6 +35,9 @@ func TestLongKeyStaysInRange(t *testing.T) {
 	if got := HashKey(longKey); got != longKeyHash {
 		t.Errorf("HashKey(long key) = %d; want %d", got, longKeyHash)
 	}
+	if got := HashKey("zzzzzz"); got != 3609181632 { // the top bit is set
+		t.Errorf("HashKey(zzzzzz) = %d; want 3609181632", got)
+	}
 }
 
 func TestBucketLandsInsideTheTable(t *testing.T) {
@@ -47,8 +50,11 @@ func TestBucketLandsInsideTheTable(t *testing.T) {
 	if got := BucketOf("zebra", 1); got != 0 {
 		t.Errorf("BucketOf(zebra, 1) = %d; want 0", got)
 	}
+	if got := BucketOf("zzzzzz", 5); got != 2 {
+		t.Errorf("BucketOf(zzzzzz, 5) = %d; want 2", got)
+	}
 	for size := 1; size <= 16; size++ {
-		for _, key := range []string{"", "a", "ab", "ba", "zebra", longKey} {
+		for _, key := range []string{"", "a", "ab", "ba", "zebra", "zzzzzz", longKey} {
 			if got := BucketOf(key, size); got < 0 || got >= size {
 				t.Errorf("BucketOf(%q, %d) = %d; want 0 to %d", key, size, got, size-1)
 			}
