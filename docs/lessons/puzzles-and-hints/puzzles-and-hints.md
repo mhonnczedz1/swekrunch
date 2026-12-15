@@ -415,7 +415,7 @@ Runs in the same phase as lesson-player Task 16.
 
 - [ ] Task 1: Puzzle states mockup (user approval)
 - [x] Task 2: Hint and answer fields on `lesson.check`
-- [ ] Task 3: Hint levels, event builders, and plain inline text
+- [x] Task 3: Hint levels, event builders, and plain inline text
 - [ ] Task 4: `HintFlow`
 - [ ] Task 5: Puzzle model, keywords, copy, reference puzzle
 - [ ] Task 6: `BlockPuzzle` with tap, keyboard, announcements (Task 1 approval)
