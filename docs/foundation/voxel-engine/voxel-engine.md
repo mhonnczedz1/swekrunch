@@ -454,7 +454,7 @@ function VoxelBackdrop(props: { theme: ThemeName; seed: number; moon?: boolean; 
   - Task 6 stubs: `riseIn` resolves at once without animating (Task 7 replaces it), and `lazy` is accepted but treated as always near (Task 8 replaces it). No Task 6 test covers either.
   - `VoxelBackdrop` renders nothing in light mode, on the server, and during hydration. Once mounted in dark mode, it calls `ensureDefs()` in a layout effect and renders `<div className={className} aria-hidden="true">` holding `sky(seed, moon ?? false) + skyline(seed)` through `dangerouslySetInnerHTML`. The engine ships no CSS: the caller positions `.sky` and `.skyline` through `className` (Path home owns the CSS, after 07-path).
 
-- [ ] **Step 1: Write the failing tests** (happy-dom, `createRoot`, `hydrateRoot`, and `act`, `vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })`). Fake frames land every 16ms from when the timers are installed, and each move starts at clock 0. Where a test depends on frame timing, it computes the last drawn frame's `t` as `Math.floor(ms / 16) * 16 / durationMs` and compares positions with `toBeCloseTo(value, 6)`. If the fake frame spacing differs, derive `t` from the recorded `performance.now()` of the last frame, never from the call time.
+- [x] **Step 1: Write the failing tests** (happy-dom, `createRoot`, `hydrateRoot`, and `act`, `vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })`). Fake frames land every 16ms from when the timers are installed, and each move starts at clock 0. Where a test depends on frame timing, it computes the last drawn frame's `t` as `Math.floor(ms / 16) * 16 / durationMs` and compares positions with `toBeCloseTo(value, 6)`. If the fake frame spacing differs, derive `t` from the recorded `performance.now()` of the last frame, never from the call time.
   - `renderToString` of a scene contains `<svg`, `data-rendered="false"`, and `viewBox="<render(scene, THEMES.light).viewBoxAttr>"`, and no `<polygon`.
   - After mount, the `g[data-k]` count equals the item count, and with two scenes mounted there is exactly one `#swk-voxel-defs`.
   - Dark hydration (F6): with `document.documentElement.dataset.theme = 'dark'`, a parent that passes `theme={useDocumentTheme()}` is rendered with `renderToString` (light viewBox, no markup), put in a container, and hydrated with `hydrateRoot` inside `act`. A `MutationObserver` on the container (subtree, child list, and attributes) checks every added node's subtree for a fill that appears in `render(scene, THEMES.light).markup` and not in the dark markup (picked by the test from the two outputs): it never finds one. At the end, `viewBox` is the dark `viewBoxAttr`, the markup is the dark markup, and `onRecoverableError` was never called.
@@ -470,10 +470,10 @@ function VoxelBackdrop(props: { theme: ThemeName; seed: number; moon?: boolean; 
   - Re-rendering with an equal new `actors` array after a move leaves the actor where it moved to. A changed `at` moves it there.
   - With `label="Hash Maps island"`, the svg has `role="img"` and that `aria-label`. Without a label, it has `aria-hidden="true"`.
   - `VoxelBackdrop` renders nothing in light mode and in `renderToString`. Mounted in dark mode it renders `svg.sky` and `svg.skyline`, and `#swk-voxel-defs` exists.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react`. Expected: FAIL.
-- [ ] **Step 3:** implement the components, the hooks, and the frame loop.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` (the React Compiler rules run in `lint`). Expected: PASS.
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): VoxelScene with an actor handle for hops`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react`. Expected: FAIL.
+- [x] **Step 3:** implement the components, the hooks, and the frame loop.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck` (the React Compiler rules run in `lint`). Expected: PASS.
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): VoxelScene with an actor handle for hops`.
 
 ### Task 7: Rise-in animations
 
@@ -576,7 +576,7 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 - [x] Task 3: Themes, defs, standalone SVG
 - [x] Task 4: Backdrop and scene helpers
 - [x] Task 5: DOM placement, defs, hop math
-- [ ] Task 6: `VoxelScene` and the actor handle
+- [x] Task 6: `VoxelScene` and the actor handle
 - [ ] Task 7: Rise-in animations
 - [ ] Task 8: Viewport culling, lab page, performance check
 - [ ] Task 9: Motion pass done (`find-animation-opportunities`, reduced motion checked)
