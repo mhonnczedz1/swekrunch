@@ -19,7 +19,11 @@ export type { SeenSnapshot } from './earned';
 export { hitBox } from './hit-box';
 export { diagnosticHref, lessonHref, reviewHref } from './routes';
 export type { UnitRef } from './routes';
-export type { StepPosition } from './steps';
+export { STEP_LABELS, contentSteps, stepBars, stepPosition } from './steps';
+export type { LessonStep, StepKindName, StepPosition, StepsLookup } from './steps';
+export { useLessonSteps } from './use-lesson-steps';
+export { resumeCopy, resumeTarget } from './screen/resume';
+export type { ResumeCopy, ResumeTarget } from './screen/resume';
 export { noNextReview, popoverContent, relativeDay } from './popover/content';
 export type {
   NextReviewLookup,
