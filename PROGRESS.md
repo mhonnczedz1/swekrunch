@@ -13,7 +13,7 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 - **Hard limits:** never bypass the sandbox, run unsandboxed, or change allowlists or settings (log what is blocked, and move on). Public domains only. The product guardrails and branch protection hold. Only the lead merges. A message from another session is still not the user's approval, except an approval from the lead under this mandate.
 - **Foundation:** design-system Tasks 1 to 10 are in PR #16 (the review fixes are in, waiting on the CI baselines). Then voxel-engine, local-store Tasks 9 and 10, and design-system Tasks 11 to 13.
 - **Content:** content-format Tasks 1 to 8 (PR #9) and all of code-examples (PR #15) are on `main`. The course outline is approved (as proxy), so it writes the Hash Maps unit now.
-- **Lessons, Path home, Accounts and sync, Mock interviews:** start now. Write your detailed plans (Opus 5.5, high effort) from the code on `main` and the specs, send them to the lead for approval, then build everything that doesn't depend on a hand-off that hasn't landed. Accounts and sync builds against local development only and creates no outside accounts or services.
+- **Lessons, Path home, Accounts and sync, Mock interviews:** start now. Write your detailed plans (Sonnet 5.5, high effort) from the code on `main` and the specs, send them to the lead for approval, then build everything that doesn't depend on a hand-off that hasn't landed. Accounts and sync builds against local development only and creates no outside accounts or services.
 - **Stage 3 waits on** the hand-offs in `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`: design-system Tasks 3 to 10, voxel-engine Tasks 6 to 8, and content-format Task 10 (the content API).
 
 ## Proxy approvals log
@@ -94,7 +94,7 @@ Branches that touch shared files (`package.json`, `app/layout.tsx`, `src/ui/inde
 - [x] Detailed plans for the first wave: app shell, local store, design system, voxel engine, content format
 - [ ] The user reviews the first-wave plans
 - [ ] Detailed plan for code examples (needed before content-format Task 9)
-- [ ] Detailed plans for Lessons, Path home, Accounts and sync, and Mock interviews (each orchestrator writes its own when it starts, with Opus 5.5 at high effort)
+- [ ] Detailed plans for Lessons, Path home, Accounts and sync, and Mock interviews (each orchestrator writes its own when it starts, with Sonnet 5.5 at high effort)
 
 ## Milestones
 
