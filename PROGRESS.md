@@ -119,7 +119,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
-| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | voxel-engine hand-off is ready (Tasks 1 to 8), local-store Tasks 1 to 10 are done on the branch (Step 7 verify and the phone checks pending), design-system Tasks 1 to 13 are done on the branch (the baseline harvest waits for the push, real-device checks wait for the MVP) | nothing |
+| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | voxel-engine Tasks 1 to 8 are on main; local-store Tasks 1 to 10 and design-system Tasks 1 to 13 are in the open PR (the motion baseline harvest follows CI; phone and real-device checks wait for the MVP) | nothing |
 | [Content](docs/content/PROGRESS.md) | parked | no (parked until the MVP lands) | the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), when the lead says to resume | the MVP |
 | [Lessons](docs/lessons/PROGRESS.md) | building | yes | the lesson route and the cheat sheet route on the real Hash Maps content, the Swek poses in the finish screen and feedback sheet, then the motion pass | the lead's go-ahead to move `AppFrame` into route groups (lesson route); design-system Tasks 11 and 12 for motion |
 | [Path home](docs/path-home/PROGRESS.md) | Phase A merged; Phase B in progress: pure code done (islands 5, swek 2 to 5, popovers 2 and 3), components next | yes | islands Tasks 6 to 8, swek Tasks 6 and 7, and popovers Tasks 4 to 6; open the Phase B PR at its first milestone | the lead's review of the Phase B PR; design-system Task 12 for the motion tasks |
