@@ -1,10 +1,10 @@
 # Path home progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** plans and mockups 13 to 15 approved by the lead as proxy; islands Phase A (Tasks 2 to 4) in PR 22 awaiting merge
+- **Status:** Phase A merged; Phase B in progress: pure code done (islands 5, swek 2 to 5, popovers 2 and 3), components next
 - **Active:** yes
-- **Next:** swek Task 2 and the popovers tests that don't need the engine; Phase B waits on the engine
-- **Waiting on:** the Phase A merge; the engine for Phase B
+- **Next:** islands Tasks 6 to 8, swek Tasks 6 and 7, and popovers Tasks 4 to 6; open the Phase B PR at its first milestone
+- **Waiting on:** the lead's review of the Phase B PR; design-system Task 12 for the motion tasks
 
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 
@@ -16,7 +16,7 @@ Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). B
 
 ## Hand-offs other features wait on
 
-- [ ] The island scene function on `main`: the lesson player's finish screen uses it
+- [x] The island scene function on `main`: the lesson player's finish screen uses it
 - [ ] Swek's poses on `main`: the feedback modal uses them
 - [ ] The path home on `main`: app-shell Task 9 (welcome card) can land
 
@@ -24,6 +24,6 @@ Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). B
 
 | Specific feature | Doc | Status |
 | --- | --- | --- |
-| Islands | `islands/islands.md` | spec only |
-| Swek | `swek/swek.md` | spec only |
-| Popovers and navigation | `popovers-and-navigation/popovers-and-navigation.md` | spec only |
+| Islands | `islands/islands.md` | Tasks 1 to 5 done |
+| Swek | `swek/swek.md` | Tasks 1 to 5 done (pure code) |
+| Popovers and navigation | `popovers-and-navigation/popovers-and-navigation.md` | Tasks 1 to 3 done |

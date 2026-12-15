@@ -484,30 +484,30 @@ Waits for islands Task 10 on `main` (or on this branch).
   - [x] Step 2: Check at phone and desktop sizes, both themes, reduced motion
   - [x] Step 3 (user, or the lead as proxy): Approved by the lead as proxy (2026-12-16)
   - [x] Step 4: Decisions updated with the approved values
-- [ ] Task 2: Stage contract and poses
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, lint and typecheck
-  - [ ] Step 5: Committed
-- [ ] Task 3: Spot and hop arcs
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 4: Idle state machine
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 5: Idle driver (Phase A PR)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes
-  - [ ] Step 5: Tracker committed, PR opened, lead told
+- [x] Task 2: Stage contract and poses
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, lint and typecheck
+  - [x] Step 5: Committed
+- [x] Task 3: Spot and hop arcs
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 4: Idle state machine
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing (skipped by the implementer; mutation-tested by the reviewer instead, 8 gaps closed in a follow-up commit)
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 5: Idle driver (Phase A PR)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, `verify` passes
+  - [x] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 6: Engine fit and depth (waits for voxel-engine Tasks 1 to 6)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
