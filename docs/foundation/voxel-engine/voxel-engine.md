@@ -306,7 +306,7 @@ new vm.Script(src).runInContext(ctx);
   - `toSvgString(result: RenderResult, opts?: { attrs?: Record<string, string>; withDefs?: boolean }): string`, for build-time use such as the app icon
 - Produces in `index.ts`: `LIGHT`, `DARK`, `THEMES`, `DEFS_ID`, `DEFS_SVG`, `toSvgString`.
 
-- [ ] **Step 1: Write the failing tests.** In `themes.test.ts` (node environment):
+- [x] **Step 1: Write the failing tests.** In `themes.test.ts` (node environment):
   - Parity: every case in `PARITY_CASES`, in both themes, passes `expectParity(case, name, THEMES[name])`. This includes `yard` with its dimension labels, so there is no separate `over` case.
   - `decor` pushes the same items as the reference for `free = () => true` and for `free = (x) => x !== 0`.
   - Every key (Review focus 4): for each style key and theme, `render({ items: [{ x: 0, y: 0, z: 0, t: key }], u: 30 }, THEMES[name])` doesn't throw and contains `<polygon`. Each special key renders in both themes without throwing.
@@ -326,10 +326,10 @@ export const missingLot: Theme['styles'] = noLot;
 // @ts-expect-error a special object without lamp is not a Theme['special']
 export const missingLamp: Theme['special'] = noLamp;
 ```
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: FAIL.
-- [ ] **Step 3:** port the textures and both themes as typed object literals (no runtime `Object.assign` chains). The helper names (`builtTex`, `holoTex`, `scrapTex`, `soilTex`, `grassTop`, `machineTex`, `metalTex`, `winA`, `scaffold`, `canopy`, and so on) stay internal to `textures.ts`.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): light and dark themes with every style key`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: FAIL.
+- [x] **Step 3:** port the textures and both themes as typed object literals (no runtime `Object.assign` chains). The helper names (`builtTex`, `holoTex`, `scrapTex`, `soilTex`, `grassTop`, `machineTex`, `metalTex`, `winA`, `scaffold`, `canopy`, and so on) stay internal to `textures.ts`.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): light and dark themes with every style key`.
 
 ### Task 4: Backdrop and scene helpers
 
@@ -573,7 +573,7 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 
 - [x] Task 1: Core geometry, depth keys, reference loader
 - [x] Task 2: `render`, `robot`, and tags
-- [ ] Task 3: Themes, defs, standalone SVG
+- [x] Task 3: Themes, defs, standalone SVG
 - [ ] Task 4: Backdrop and scene helpers
 - [ ] Task 5: DOM placement, defs, hop math
 - [ ] Task 6: `VoxelScene` and the actor handle
