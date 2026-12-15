@@ -1,0 +1,8 @@
+export type {
+  DimensionLabels, FaceMap, FaceMaps, Item, ItemType, Point, RenderLayers, RenderResult, RobotColors, Rng,
+  Scene, Special, SpecialKey, Style, StyleKey, Tag, TagStyle, Texture, Theme, ThemeName, Tracker, Vec3, ViewBox,
+} from './core/types.ts';
+export { SPECIAL_KEYS, STYLE_KEYS } from './core/types.ts';
+export { dot, edge, faceMaps, fmt, line, points, project, quad, wave } from './core/project.ts';
+export { rng } from './core/rng.ts';
+export { ACTOR_BIAS, actorKey, actorSlot, depthKey, sortByDepth } from './core/depth.ts';

@@ -36,6 +36,8 @@ export default defineConfig([
       '**/*.test.ts',
       '**/*.test.tsx',
       '**/*.check.tsx',
+      // Runs the reference engine in a Node VM, for tests only.
+      'src/engine/testing/reference.ts',
     ],
     rules: {
       // `allowTypeImports` below lets `import type` through. With verbatimModuleSyntax the inline form
@@ -83,6 +85,27 @@ export default defineConfig([
             { group: ['node:*'], message: 'Node modules are for the content build only (src/content/build/).' },
           ],
         },
+      ],
+    },
+  },
+  {
+    // The engine core is DOM-free so it runs in Node and at build time.
+    files: [
+      'src/engine/core/**/*.ts',
+      'src/engine/themes/**/*.ts',
+      'src/engine/backdrop/**/*.ts',
+      'src/engine/index.ts',
+    ],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['document', 'window', 'navigator', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'].map(
+          (name) => ({
+            name,
+            message: 'The engine core is DOM-free. DOM code goes in src/engine/dom/ or src/engine/react/.',
+          }),
+        ),
       ],
     },
   },
