@@ -4,7 +4,7 @@
 - **Status:** in progress
 - **Active:** yes (stage 2)
 - **Next:** the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), after the lead's go
-- **Waiting on:** the lead's review of PR #25 and the follow-up PR for the voxel `bucketScene`
+- **Waiting on:** the lead's review of the follow-up PR (voxel `bucketScene`, authoring guide)
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
 
@@ -24,8 +24,8 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 ## Hand-offs other features wait on
 
 - [x] content-format Task 3 on `main`: the puzzle checker for Lessons
-- [ ] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home (done on the branch, in the PR)
-- [x] The Hash Maps unit complete: needed for the MVP (awaiting the user's read-through; on the branch, in the PR)
+- [x] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home (merged in PR #25)
+- [x] The Hash Maps unit complete: needed for the MVP (awaiting the user's read-through; merged in PR #25)
 
 ## Status
 
@@ -34,4 +34,4 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 | Content format | `content-format/content-format.md` | done, 11 of 11 tasks (the follow-up PR carries Tasks 9 and 11) |
 | Code examples | `code-examples/code-examples.md` | done |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
-| Hash Maps unit | `hash-maps/hash-maps.md` | done, awaiting the user's read-through (3 lessons, 61 questions, in the PR) |
+| Hash Maps unit | `hash-maps/hash-maps.md` | done, awaiting the user's read-through (3 lessons, 61 questions, merged in PR #25) |
