@@ -193,3 +193,48 @@ test('the lessons view resumes on a stepped lesson', async ({ page }, testInfo) 
   expect(lessons.upNext).toEqual({ lesson: 'collisions-and-load-factor', reason: 'resume' });
   expect(problems).toEqual([]);
 });
+
+test('export, import, and reset', async ({ page, browser }, testInfo) => {
+  const problems: string[] = [];
+  watch(page, problems, testInfo);
+  await open(page);
+  await appendStep(page, 1);
+  await appendStep(page, 2);
+  const text = await page.evaluate(async () => (await window.__swkStore!.exportAll()).text());
+  expect(JSON.parse(text).events).toHaveLength(2);
+  const before = await page.evaluate(() => window.__swkStore!.query('lessons'));
+
+  const baseURL = testInfo.project.use.baseURL!;
+  const context = await browser.newContext();
+  try {
+    const fresh = await context.newPage();
+    await open(fresh, `${baseURL}/`);
+    const result = await fresh.evaluate(async (t) => {
+      const blob = new Blob([t], { type: 'application/json' });
+      const imported = await window.__swkStore!.importMerge(blob);
+      return { imported, lessons: await window.__swkStore!.query('lessons') };
+    }, text);
+    expect(result.imported).toEqual({ added: 2 });
+    expect(result.lessons).toEqual(before);
+
+    const failure = await fresh.evaluate(async () => {
+      try {
+        await window.__swkStore!.importMerge(new Blob(['{"x":1}']));
+        return null;
+      } catch (e) {
+        const err = e as { name: string; reason?: string };
+        return { name: err.name, reason: err.reason };
+      }
+    });
+    expect(failure).toEqual({ name: 'ImportError', reason: 'wrong-format' });
+    expect((await fresh.evaluate(() => window.__swkStore!.query('summary'))).events).toBe(2);
+  } finally {
+    await context.close();
+  }
+
+  await page.evaluate(() => window.__swkStore!.reset());
+  await page.reload();
+  await open(page);
+  expect((await page.evaluate(() => window.__swkStore!.query('summary'))).events).toBe(0);
+  expect(problems).toEqual([]);
+});

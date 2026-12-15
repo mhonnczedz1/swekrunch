@@ -774,7 +774,7 @@ export { exportFileName };
 - `clearDevice()`: in one transaction, delete every event and every meta key (including `signed_in` and `account`), then write a new `device`, `last_seq` 0, and `last_clear` set to the token. A repeat with the same token is skipped. It emits `kind: 'clear'`.
 - Reset and clear IDs are made on the calling thread, like event IDs. `exportAll()` wraps the handler's text in `new Blob([text], { type: 'application/json' })`.
 
-- [ ] **Step 1: Write the failing tests.** In `transfer.test.ts`:
+- [x] **Step 1: Write the failing tests.** In `transfer.test.ts`:
   - `parseExport(JSON.stringify(buildExport(rows, 'dev-a', now)))` deep-equals 3 fixture rows.
   - `exportFileName(Date.UTC(2026, 11, 13, 12), 'UTC')` is `'swekrunch-progress-2026-12-13.json'`.
   - Malformed files: `'not json {'` gives `'not-json'`. `'{"hello":1}'` and `'[]'` give `'wrong-format'`. `version: 2` gives `'newer-version'`. 3 good events plus one with `seq: -1` and one with `day: '2026-13-40'` give `'invalid-events'` with `invalidCount: 2`. 50,001 events give `'too-large'`.
@@ -790,15 +790,15 @@ export { exportFileName };
   - Merging those `dev-b` events again gives `added: 2`, and `summary.events` stays 1.
   - A `dev-c` event with `seq` 1, merged after the reset, is visible.
   - A merged reset `{ [own]: 2 }` with an `at` in 2030 hides own `seq` 1 and 2. Own `seq` 3 with an `at` in 2026 stays visible.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
-- [ ] **Step 3:** implement `transfer.ts` and the core, handler, call map, and client additions.
-- [ ] **Step 4:** add to `store.spec.ts` (see Global constraints for errors, Blobs, and URLs):
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store`. Expected: FAIL.
+- [x] **Step 3:** implement `transfer.ts` and the core, handler, call map, and client additions.
+- [x] **Step 4:** add to `store.spec.ts` (see Global constraints for errors, Blobs, and URLs):
   - After 2 appends, the `exportAll()` text parses to 2 events.
   - That text, made into a Blob in a fresh context's page and imported, gives `{ added: 2 }` and an equal `lessons` result.
   - Importing `'{"x":1}'` rejects with `name: 'ImportError'` and `reason: 'wrong-format'`, and `summary.events` stays 0.
   - A signed-out `reset()` leaves `summary.events` at 0 after a reload.
-- [ ] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
-- [ ] **Step 6 (controller):** commit message `feat(store): export, import, and reset with merge property tests`.
+- [x] **Step 5:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/store.spec.ts`. Expected: PASS.
+- [x] **Step 6 (controller):** commit message `feat(store): export, import, and reset with merge property tests`.
 
 ### Task 10: Performance check
 
@@ -833,5 +833,5 @@ export { exportFileName };
 - [x] Task 6: Worker entry and client API (Step 8, the iPhone and Android check, at the MVP)
 - [x] Task 7: View extension point
 - [x] Task 8: Lessons and prefs views
-- [ ] Task 9: Export, import, reset, and clear
+- [x] Task 9: Export, import, reset, and clear
 - [ ] Task 10: Performance check

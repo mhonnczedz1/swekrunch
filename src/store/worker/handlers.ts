@@ -1,4 +1,7 @@
 import { StoreError } from '../errors';
+import { IMPORT_MAX_BYTES } from '../events';
+import { ImportError } from '../errors';
+import { buildExport, parseExport } from '../transfer';
 import type { Args, Method, Result, StoreChange } from '../rpc';
 import type { StoreCore } from './core';
 import type { ViewCache } from './view-cache';
@@ -12,7 +15,7 @@ function requireExtKey(key: unknown): void {
   }
 }
 
-/** One function per call-map method. Task 9 adds export, import, reset and clear. */
+/** One function per call-map method.  */
 export function createHandlers(deps: {
   core: StoreCore;
   cache: ViewCache;
@@ -65,6 +68,29 @@ export function createHandlers(deps: {
     async setMeta(key, value) {
       requireExtKey(key);
       await core.setMeta(key, value);
+    },
+    async exportAll() {
+      return JSON.stringify(buildExport(core.allRows(), core.deviceId, deps.now()));
+    },
+    async importMerge(file) {
+      if (file.size > IMPORT_MAX_BYTES) throw new ImportError('too-large', 0, 'the file is too large');
+      const events = parseExport(await file.text());
+      const { added } = await core.merge(events, 'import');
+      if (added > 0) emit({ kind: 'merge', types: [...new Set(events.map((e) => e.type))] });
+      return { added };
+    },
+    async reset(ids) {
+      if (core.getMeta('signed_in') === '1') {
+        await core.reset(ids.resetId, ids.at, ids.day);
+        emit({ kind: 'reset', types: ['reset'] });
+      } else {
+        await core.clear(ids.clearToken);
+        emit({ kind: 'clear', types: [] });
+      }
+    },
+    async clearDevice(token) {
+      await core.clear(token);
+      emit({ kind: 'clear', types: [] });
     },
     async query(name) {
       return cache.query(name);

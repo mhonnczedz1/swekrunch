@@ -243,6 +243,51 @@ export class StoreCore {
   }
 
   /**
+   * Signed-in reset: appends a `reset` event covering everything seen so far, then deletes the rows it
+   * covers (every `reset` event is kept). A repeat with the same ID changes nothing.
+   */
+  async reset(resetId: string, at: number, day: string): Promise<void> {
+    checkEnvelope({ id: resetId, type: 'reset', at, day });
+    if (this.rowById(resetId)) return;
+    await this.write(() => {
+      const cutoff: Record<string, number> = { ...this.cutoff };
+      const highest = this.db.selectObjects('SELECT device, max(seq) AS seq FROM events GROUP BY device') as unknown as {
+        device: string;
+        seq: number;
+      }[];
+      for (const row of highest) cutoff[row.device] = Math.max(cutoff[row.device] ?? 0, Number(row.seq));
+      cutoff[this.device] = Math.max(cutoff[this.device] ?? 0, this.lastSeq);
+      const seq = this.lastSeq + 1;
+      this.db.exec({
+        sql: "INSERT INTO events (id, device, seq, type, payload, at, day, synced) VALUES (?, ?, ?, 'reset', ?, ?, ?, 0)",
+        bind: [resetId, this.device, seq, JSON.stringify({ cutoff: Object.fromEntries(Object.entries(cutoff)) }), at, day],
+      });
+      for (const [device, max] of Object.entries(cutoff)) {
+        this.db.exec({ sql: "DELETE FROM events WHERE device = ? AND seq <= ? AND type != 'reset'", bind: [device, max] });
+      }
+      this.writeMeta('last_seq', String(seq));
+      return () => this.reload();
+    });
+  }
+
+  /** Deletes every event and meta key, then starts a new device. A repeat with the same token is skipped. */
+  async clear(token: string): Promise<void> {
+    if (this.readMeta('last_clear') === token) return;
+    await this.write(() => {
+      const device = crypto.randomUUID();
+      this.db.exec('DELETE FROM events');
+      this.db.exec('DELETE FROM meta');
+      this.writeMeta('device', device);
+      this.writeMeta('last_seq', '0');
+      this.writeMeta('last_clear', token);
+      return () => {
+        this.device = device;
+        this.reload();
+      };
+    });
+  }
+
+  /**
    * Runs `body` in one transaction. `body` returns the in-memory commit step, which runs only after
    * COMMIT succeeds. `changed` says whether the version goes up (always, by default).
    */

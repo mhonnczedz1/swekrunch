@@ -5,6 +5,7 @@ import type { ViewName, ViewResult } from './views';
 
 export { useStoreStatus, useView } from './hooks';
 export type { StoreStatus, StoreChange } from './rpc';
+export { exportFileName } from './transfer';
 export { StoreError, ImportError } from './errors';
 export type { StoreErrorCode, ImportErrorReason } from './errors';
 export * from './events';
@@ -57,4 +58,18 @@ export function query<K extends ViewName>(name: K): Promise<ViewResult<K>> {
 /** Every registered view: ms of its last compute, null before the first. */
 export function viewTimings(): Promise<Record<ViewName, number | null>> {
   return getDefaultClient().viewTimings();
+}
+/** Every stored row, reset events included, as a JSON file. */
+export async function exportAll(): Promise<Blob> {
+  return new Blob([await getDefaultClient().exportAll()], { type: 'application/json' });
+}
+export function importMerge(file: Blob): Promise<{ added: number }> {
+  return getDefaultClient().importMerge(file);
+}
+/** Signed in: resets the account (the reset event syncs). Signed out: clears this device. */
+export function reset(): Promise<void> {
+  return getDefaultClient().reset();
+}
+export function clearDevice(): Promise<void> {
+  return getDefaultClient().clearDevice();
 }
