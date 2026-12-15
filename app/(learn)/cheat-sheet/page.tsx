@@ -1,10 +1,5 @@
-import { CheatSheetPlaceholder } from './placeholder';
+import { CheatSheetRoute } from '@/features/cheat-sheet/cheat-sheet-route';
 
 export default function Page() {
-  return (
-    <>
-      <h1>Cheat sheet</h1>
-      <CheatSheetPlaceholder />
-    </>
-  );
+  return <CheatSheetRoute />;
 }
