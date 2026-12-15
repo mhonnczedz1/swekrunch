@@ -203,7 +203,7 @@ steps:
     answer: |
       **Every lookup walks one long chain, so it's `O(n)` instead of `O(1)` on average.**
 
-      Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't pick colliding keys on purpose; or, like Java's HashMap, turn a very long chain into a small balanced tree so the worst case becomes `O(log n)`.
+      Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't easily pick colliding keys; or, like Java's HashMap, turn a very long chain into a balanced tree, which brings the worst case down to `O(log n)`.
     answerFigure:
       name: chainVsTree
       caption: "Fig. 10 · Same 7 keys: a long chain vs. a balanced tree"
@@ -258,9 +258,9 @@ pool:
     difficulty: 1
     question: Why can't a hash map avoid collisions altogether?
     options:
-      - { id: a, text: "A hash function picks buckets at random, so it sometimes repeats", why: "A hash function is not random. The same key always gets the same hash. Collisions come from having too few buckets." }
+      - { id: a, text: "A hash function picks buckets at random, so it repeats", why: "A hash function is not random. Within one run, the same key always gets the same hash. Collisions come from having too few buckets." }
       - { id: b, text: "There are far more possible keys than buckets", why: "Right. When more keys exist than buckets, some different keys must share a bucket." }
-      - { id: c, text: "The mod step sometimes lands outside the table", why: "Mod always lands inside the table. It is the step that makes the index valid." }
+      - { id: c, text: "Two equal keys can get different hashes", why: "Equal keys always get the same hash, or lookups would break. Collisions are about different keys." }
       - { id: d, text: "Keys must be kept in sorted order, which forces repeats", why: "A hash map keeps no sorted order, and sorting would not cause collisions anyway." }
     answer: b
   - id: lf-pool-4
@@ -271,7 +271,7 @@ pool:
       - { id: a, text: "Some bucket holds at least 2 keys", why: "Right. With more keys than buckets, at least one bucket has to hold two or more." }
       - { id: b, text: "Every bucket holds at least 1 key", why: "Not necessarily. One bucket could hold 2 keys while another stays empty." }
       - { id: c, text: "At least one bucket is empty", why: "Not necessarily. Ten buckets could hold one key each, with the eleventh sharing one of them." }
-      - { id: d, text: "The table has already resized", why: "A table resizes by its load factor, and it can hold more keys than buckets before that." }
+      - { id: d, text: "The table has already resized", why: "Not necessarily. Nothing here says the table resizes, and chaining lets one bucket hold many keys." }
     answer: a
   - id: lf-pool-5
     concept: chaining
@@ -279,7 +279,7 @@ pool:
     format: truefalse
     question: With chaining, a key that collides goes into the same bucket's list.
     answer: true
-    why: Chaining keeps a small list in every bucket, and keys that land in the same bucket join that list.
+    why: With chaining, a bucket can hold a list, and keys that land in the same bucket join that list.
   - id: lf-pool-6
     concept: chaining
     difficulty: 2
@@ -305,8 +305,8 @@ pool:
     difficulty: 2
     question: A table has 8 buckets, numbered 0 to 7, and uses linear probing. A key's home bucket is 7 and it is taken. Bucket 0 is free. Where does the key go?
     options:
-      - { id: a, text: "Bucket 8", why: "There is no bucket 8. The buckets end at 7." }
-      - { id: b, text: "Bucket 6", why: "Linear probing moves forward, not back." }
+      - { id: a, text: "Bucket 8, one past the end", why: "There is no bucket 8. The buckets end at 7." }
+      - { id: b, text: "Bucket 6, one step back", why: "Linear probing moves forward, not back." }
       - { id: c, text: "Nowhere, the table has ended", why: "A free bucket exists. Probing wraps around the end to find it." }
       - { id: d, text: "Bucket 0, by wrapping around", why: "Right. After the last bucket, probing continues from bucket 0." }
     answer: d
@@ -366,8 +366,8 @@ pool:
       - { left: "Chaining", right: "Colliding keys share a list in one bucket" }
       - { left: "Open addressing", right: "A taken bucket sends the key on to a free one" }
       - { left: "Resizing", right: "More buckets, and every item is re-placed" }
-      - { left: "A random hash seed", right: "Stops attackers from picking keys that collide" }
-    why: Chaining and open addressing are two ways to cope with a collision. Resizing keeps the load factor down, and a random seed keeps anyone from forcing the worst case.
+      - { left: "A random hash seed", right: "Makes it hard to pick keys that collide" }
+    why: Chaining and open addressing are two ways to cope with a collision. Resizing keeps the load factor down, and a random seed makes it hard to force the worst case on purpose.
   - id: lf-pool-15
     concept: worst-case
     difficulty: 3
@@ -384,7 +384,7 @@ pool:
     question: What does a random hash seed defend against?
     options:
       - { id: a, text: "Keys chosen on purpose to collide", why: "Right. If the hash depends on a secret seed, an attacker can't tell which keys will collide." }
-      - { id: b, text: "Two different keys that look alike", why: "Look-alike keys can still collide. A seed does not change that." }
+      - { id: b, text: "Two different keys that look alike", why: "Look-alike keys are not the danger. A seed keeps outsiders from choosing keys that collide." }
       - { id: c, text: "A table that runs low on memory", why: "Memory is handled by resizing, not by a seed." }
       - { id: d, text: "A resize that happens too often", why: "How often a table resizes depends on its load factor, not on a seed." }
     answer: a
