@@ -115,7 +115,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
 | [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | voxel-engine hand-off is ready (Tasks 1 to 8), then local-store Tasks 9 and 10 and design-system Tasks 11 to 13 | nothing |
-| [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | content-format Task 11 (authoring guide, short), then the Milestone 2 units | the lead's review of PR #25 and the follow-up PR for the voxel `bucketScene` |
+| [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), after the lead's go | the lead's review of PR #25 and the follow-up PR for the voxel `bucketScene` |
 | [Lessons](docs/lessons/PROGRESS.md) | building | yes | mockups 20 to 22, then the puzzle and hint UI, the lesson player UI, and the cheat sheet, from fixtures | the lead's approval of mockups 20 to 22; content-format Task 10; design-system Tasks 11 and 12 |
 | [Path home](docs/path-home/PROGRESS.md) | Phase A merged; Phase B in progress: pure code done (islands 5, swek 2 to 5, popovers 2 and 3), components next | yes | islands Tasks 6 to 8, swek Tasks 6 and 7, and popovers Tasks 4 to 6; open the Phase B PR at its first milestone | the lead's review of the Phase B PR; design-system Task 12 for the motion tasks |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
