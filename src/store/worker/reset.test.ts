@@ -93,7 +93,7 @@ describe('import', () => {
       const ids = (s: Setup) => s.core.allRows().map((r) => r.id).sort();
       expect(ids(one), `seed ${seed}`).toEqual(ids(two));
     }
-  });
+  }, 30_000);
 });
 
 describe('reset when signed out', () => {

@@ -51,5 +51,5 @@ describe('performance', () => {
     for (let i = 0; i < 9; i++) times.push(await round());
     const median = [...times].sort((a, b) => a - b)[4]!;
     expect(median, JSON.stringify(cache.timings())).toBeLessThan(10);
-  });
+  }, 60_000); // the 10,000-event load takes seconds on a busy machine; only the rounds are timed
 });
