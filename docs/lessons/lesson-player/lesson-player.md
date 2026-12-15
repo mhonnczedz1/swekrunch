@@ -411,7 +411,7 @@ export const LESSON_COPY: { ... };   // the table below
 - **Hook:** `hookKicker`, the lesson title as `h1`, then the body. **Explain:** "Explain", the step title, the body. **See it:** the title, the body, then the figure with `frameProps = frames[i].props`, the note in an `aria-live="polite"` line, and Previous and Next. The frame index and `seeDone` go to the draft. **Workshop:** the title, the body, the figure, and a `Card` with `LESSON_COPY.workshop`. Every one places its figure under the title when the body has no figure line.
 - **Rule of thumb:** a `Card` with the unit title as a `Kicker` and the rule text as the `h1`, then the body and figures, then "Saved to your cheat sheet" and a link to `/cheat-sheet`, then "Common questions" as one `<details>` per `lesson.questions` entry (`MdInline` summary, `MdBody` answer). Entering a rule step appends `heuristic.saved { lesson, ruleId: step.id }` once per mount. Cheat-sheet Task 2 skips it when the rule is already saved.
 
-- [ ] **Step 1: Write the failing tests** (`player.test.tsx`, memory IO over `FIXTURE_LESSON_CATALOG`, `FIXTURE_LESSON`, `FIXTURE_UNIT`):
+- [x] **Step 1: Write the failing tests** (`player.test.tsx`, memory IO over `FIXTURE_LESSON_CATALOG`, `FIXTURE_LESSON`, `FIXTURE_UNIT`):
   - The first render appends `lesson.step { lesson: 'fx-lesson', stepId: 'fx-hook', stepKind: 'hook' }`, and the `h1` has focus.
   - Continue on the hook appends the next `lesson.step`. Back returns to the hook and appends again.
   - The step bar has one segment per step, and clicking segment 4 opens `fx-check-choice`.
@@ -421,10 +421,10 @@ export const LESSON_COPY: { ... };   // the table below
   - Skip on an unanswered check moves on and appends no `lesson.check`.
   - With `fail: 'quota'`, Continue still moves on, the status line reads `saveFailed`, and nothing throws.
   - After 61 fake seconds visible with input, one `active` event with `seconds: 60` and `where: 'lesson'` is appended.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement the shell, the seams, and the reading steps, with the layout from `06-lesson.html` (`header`, `main`, `footer`, max width 760px, safe-area padding) and `21-lesson-additions.html`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): player shell, navigation, resume, and reading steps`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement the shell, the seams, and the reading steps, with the layout from `06-lesson.html` (`header`, `main`, `footer`, max width 760px, safe-area padding) and `21-lesson-additions.html`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): player shell, navigation, resume, and reading steps`.
 
 ### Task 8: Check, the feedback modal, and the Again step
 
