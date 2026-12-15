@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,9 +43,16 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root?.unmount());
+  setScrollY(0);
+  delete document.documentElement.dataset.theme;
+  resetPathScroll();
   globalThis.IntersectionObserver = original;
   errors.mockRestore();
 });
+
+function setScrollY(y: number): void {
+  Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+}
 
 function mount(m: PathModel): void {
   root = createRoot(container);
@@ -98,14 +105,53 @@ describe('PathHome', () => {
   it('restores the saved scroll on the next mount', () => {
     const m = model();
     mount(m);
-    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true });
+    setScrollY(640);
     act(() => root!.unmount());
     root = null;
     scrollIntoView.mockClear();
     mount(m);
     expect(scrollTo).toHaveBeenCalledWith(0, 640);
     expect(scrollIntoView).not.toHaveBeenCalled();
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
+  it('centers once when the model arrives after mount', () => {
+    mount({ courses: [], units: [], here: null });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    act(() => root!.render(<PathHome model={model()} />));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    act(() => root!.render(<PathHome model={model()} />));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not save a 0 scroll when nothing was centered', () => {
+    mount({ courses: [], units: [], here: null });
+    act(() => root!.unmount());
+    root = null;
+    mount(model());
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('survives StrictMode without saving an early scroll', () => {
+    root = createRoot(container);
+    act(() => root!.render(<StrictMode><PathHome model={model()} /></StrictMode>));
+    act(() => root!.unmount());
+    root = null;
+    scrollIntoView.mockClear();
+    mount(model());
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the sky and skyline in dark mode only', () => {
+    mount(model());
+    expect(container.querySelector('svg.sky')).toBeNull();
+    expect(container.querySelector('svg.skyline')).toBeNull();
+    act(() => root!.unmount());
+    document.documentElement.dataset.theme = 'dark';
+    mount(model());
+    expect(container.querySelector('svg.sky')).not.toBeNull();
+    expect(container.querySelector('svg.skyline')).not.toBeNull();
   });
 
   it('renders nothing for an empty model, without errors', () => {

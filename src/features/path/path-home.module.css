@@ -68,10 +68,27 @@
 }
 
 .backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+}
+
+/* VoxelBackdrop injects raw svgs, so they are styled through :global. */
+.backdrop :global(svg) {
+  position: absolute;
+  inline-size: 100%;
+  inset-inline-start: 0;
+}
+
+.backdrop :global(svg.sky) {
+  inset-block-start: 0;
+  block-size: 100%;
+}
+
+.backdrop :global(svg.skyline) {
+  inset-block-end: 0;
+  block-size: 30%;
 }
 
 .isles {

@@ -34,21 +34,31 @@ export function PathHome({ model, onSelectLesson }: PathHomeProps): ReactElement
     [model.units, theme],
   );
 
+  // Set once the page has been centered or restored, so a model that arrives late is still centered, and only once.
+  const placed = useRef(false);
+  const count = model.units.length;
+
   useEffect(() => {
+    if (count === 0) return;
     const column = columnRef.current;
-    if (savedScroll !== null) {
-      window.scrollTo(0, savedScroll);
-    } else if (column) {
-      const target =
-        column.querySelector<HTMLElement>('[data-here="true"]') ??
-        column.querySelector<HTMLElement>('section[data-unit]:last-of-type');
-      target?.scrollIntoView({ block: 'center' });
+    if (!placed.current) {
+      if (savedScroll !== null) {
+        window.scrollTo(0, savedScroll);
+        placed.current = true;
+      } else if (column) {
+        const target =
+          column.querySelector<HTMLElement>('[data-here="true"]') ??
+          column.querySelector<HTMLElement>('section[data-unit]:last-of-type');
+        target?.scrollIntoView({ block: 'center' });
+        placed.current = Boolean(target);
+      }
     }
     return () => {
-      savedScroll = window.scrollY;
+      // Save only after the page was placed and has scrolled. StrictMode's simulated unmount runs this
+      // cleanup before anything scrolled (scrollY is 0), so it saves nothing; a real unmount saves the position.
+      if (placed.current && window.scrollY > 0) savedScroll = window.scrollY;
     };
-    // Centering runs once per mount, not on every model change.
-  }, []);
+  }, [count]);
 
   return (
     <div className={styles.page}>
