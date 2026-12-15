@@ -518,14 +518,14 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - `built` and `total` come from `lessons.units['<course>/<unit>']`, counting this lesson as built even before the view catches up.
   - It opens scrolled to the top (`window.scrollTo(0, 0)` and focus on the `h1` with `preventScroll`).
 
-- [ ] **Step 1: Write the failing tests** (memory IO):
+- [x] **Step 1: Write the failing tests** (memory IO):
   - Finishing appends one `lesson.done`, and a double click on Finish still appends one. The kicker reads "Lesson built", the line reads "1 rule saved to your cheat sheet · Fixture unit: 1 of 2 built", and "Back to path" links to `/`. `window.scrollTo` was called with `(0, 0)`.
   - A remount after finishing opens Practice at `fx-hook`, with no answers filled in from the first run.
   - In Practice, a wrong `fx-check-tf` adds its Again step, the first run's misses add none, and finishing appends no `lesson.done`, with the kicker "Practice done" and no floor note.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): finish screen and Practice replays`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): finish screen and Practice replays`.
 
 ### Task 12: The lesson lab and its Playwright suite
 

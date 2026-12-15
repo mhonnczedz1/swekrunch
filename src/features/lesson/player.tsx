@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LessonFigures } from '@/content/figures';
 import { useActiveTime } from '@/features/activity/use-active-time';
-import { Button, ButtonLink, StepProgress } from '@/ui';
+import { Button, StepProgress } from '@/ui';
 import type { StepState } from '@/ui';
 import { LESSON_COPY, stepLabel } from './copy';
 import { createDraftSaver, draftKey, emptyDraft, parseDraft } from './draft';
@@ -11,7 +11,7 @@ import { useLessonIO } from './io';
 import styles from './player.module.css';
 import { EMPTY_RESULTS, buildSteps, mergeResults, primaryAction, showSkip, startIndex } from './run';
 import type { ProbeRating, RunResults } from './run';
-import { FinishScene } from './seams';
+import { FinishScreen } from './finish';
 import type { BuiltLesson } from '@/content/types';
 import { BuildView } from './steps/build-step';
 import { CheckView } from './steps/check-step';
@@ -78,7 +78,8 @@ export function LessonPlayer(props: {
   const [stepAction, setStepAction] = useState<StepAction | null>(null);
   const { block, isBlocked } = useStepBlock();
   const [index, setIndex] = useState<number | null>(null);
-  const [finished, setFinished] = useState(false);
+  const [finished, setFinished] = useState<false | 'built' | 'practice'>(false);
+  const doneRef = useRef(false);
   const [exiting, setExiting] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const loggedKey = useRef<string | null>(null);
@@ -133,7 +134,7 @@ export function LessonPlayer(props: {
   const steps = useMemo(() => buildSteps(lesson.steps, results), [lesson.steps, results]);
 
   // A built lesson replays as Practice: start a fresh Practice run once.
-  const startPractice = ready && run?.done === true && draft.practice === null;
+  const startPractice = ready && !finished && run?.done === true && draft.practice === null;
   useEffect(() => {
     if (startPractice) updateDraft((d) => ({ ...d, practice: { ...EMPTY_RESULTS, startedAt: Date.now() } }));
   }, [startPractice, updateDraft]);
@@ -170,8 +171,17 @@ export function LessonPlayer(props: {
       ? draft.seeDone.includes(current.key) || seeStep.frames.length <= 1
       : false;
 
+  const finish = () => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    const inPractice = draftRef.current?.practice != null;
+    if (!inPractice) Promise.resolve(io.append({ type: 'lesson.done', payload: { lesson: lesson.id } })).catch(markFailed);
+    updateDraft((d) => (inPractice ? { ...d, practice: null } : emptyDraft()));
+    void saver.flush();
+    setFinished(inPractice ? 'practice' : 'built');
+  };
   const advance = () => {
-    if (isLast) setFinished(true);
+    if (isLast) finish();
     else setIndex(at + 1);
   };
   const stepCtx = useStepContext({
@@ -313,20 +323,33 @@ export function LessonPlayer(props: {
   const label = action.kind === 'check' ? LESSON_COPY.check : action.kind === 'finish' ? LESSON_COPY.finish : LESSON_COPY.continue;
 
   if (finished) {
-    // TODO(Task 11): the real finish screen and Practice results.
+    const group = Object.hasOwn(lessonsView?.units ?? {}, `${lesson.courseId}/${lesson.unitId}`)
+      ? lessonsView!.units[`${lesson.courseId}/${lesson.unitId}`]
+      : undefined;
+    const alreadyBuilt = lessonsView && Object.hasOwn(lessonsView.lessons, lesson.id) ? lessonsView.lessons[lesson.id]!.status === 'built' : false;
+    const viewBuilt = group?.built ?? 0;
     return (
       <div className={styles.frame}>
-        <main className={styles.main} ref={mainRef}>
-          <h1 tabIndex={-1} className={styles.h1}>
-            {LESSON_COPY.finish_.built}
-          </h1>
-          <FinishScene courseId={lesson.courseId} unitId={lesson.unitId} lessonId={lesson.id} />
-        </main>
-        <footer className={styles.footer}>
-          <ButtonLink href={backHref} size="lg">
-            {LESSON_COPY.finish_.toPath}
-          </ButtonLink>
-        </footer>
+        <header className={styles.header}>
+          <div className={styles.bar}>
+            <StepProgress
+              steps={steps.map((s) => ({ id: s.key, label: stepLabel(s.kind), state: 'done' as StepState }))}
+              label={LESSON_COPY.progress}
+              size="header"
+            />
+          </div>
+        </header>
+        <FinishScreen
+          title={lesson.title}
+          practice={finished === 'practice'}
+          unit={unit}
+          built={alreadyBuilt ? viewBuilt : viewBuilt + 1}
+          total={group?.total ?? unit.lessonIds.length}
+          rulesSaved={savedRules.size}
+          backHref={backHref}
+          courseId={lesson.courseId}
+          lessonId={lesson.id}
+        />
       </div>
     );
   }
