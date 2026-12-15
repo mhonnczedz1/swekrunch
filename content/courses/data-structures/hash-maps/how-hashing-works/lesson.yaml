@@ -1,0 +1,416 @@
+id: how-hashing-works
+title: How hashing works
+summary: How a hash map turns a key into a bucket, and why keys must hold still.
+sources:
+  - title: "Python reference: the data model, object.__hash__"
+    url: https://docs.python.org/3/reference/datamodel.html#object.__hash__
+  - title: "Python docs: PYTHONHASHSEED and hash randomization"
+    url: https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED
+  - title: "The Go specification: map types and comparison operators"
+    url: https://go.dev/ref/spec#Map_types
+  - title: "MDN: Map, key equality and performance"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map
+  - title: "MDN: the remainder operator, with its sign rule"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Remainder
+concepts:
+  - { id: direct-lookup, title: Jumping straight to the spot }
+  - { id: hash-functions, title: Hash functions }
+  - { id: bucket-index, title: From a hash to a bucket }
+  - { id: good-hashes, title: What makes a hash good }
+  - { id: hashable-keys, title: Keys that hold still }
+steps:
+  - id: hook
+    kind: hook
+    title: Skip the search
+    body: |
+      A workshop keeps its parts in a wall of numbered drawers. Nobody walks along the wall opening each one. Instead, a rule taped to the wall turns a part's name into a drawer number, and you go straight there.
+
+      A hash map works the same way. A fixed rule turns a key into a spot, and the map jumps to that spot. Looking through an unsorted list means checking up to n items, which is `O(n)`. Jumping to the spot costs about the same whether the map holds ten items or ten million: `O(1)` on average.
+    figure:
+      name: drawers
+      caption: "Fig. 1 · A rule turns each part name into a drawer number"
+      props: { parts: [["bolt", 3], ["gear", 6], ["spring", 1]] }
+  - id: hash-function
+    kind: explain
+    title: A hash function makes a number
+    body: |
+      The rule on the wall is a **hash function**. It takes a key and returns a whole number, called its hash. Give it the same key and you get the same number back.
+
+      Here is a simple one for text. Start with `h = 0`. For each character, multiply `h` by 31, add the character's code, and keep only the remainder after dividing by `2^32`. For `"ab"`, the letter a has code 97, so `h` becomes 97. Then b has code 98, so `h` becomes 97 times 31 plus 98, which is 3105.
+
+      This lesson's hash reads plain ASCII keys only. Python hashes code points, JavaScript hashes UTF-16 code units, and Go hashes UTF-8 bytes, so a key with other characters can get a different number in each language.
+    figure:
+      name: hashSteps
+      caption: "Fig. 2 · Hashing ab, one character at a time"
+      props: { key: ab, steps: [["a", 97, 97], ["b", 98, 3105]] }
+  - id: build-hash
+    kind: build
+    body: |
+      Build `hashKey(key)` from the same recipe. Two of the pieces don't belong in it, so leave them out.
+    puzzle:
+      prompt: Put the pieces of `hashKey(key)` in order, and leave out the two that break it.
+      blocks:
+        - { id: a, text: "h = 0", indent: 0 }
+        - { id: b, text: "for each character c in key", indent: 0 }
+        - { id: c, text: "h = (h * 31 + code of c) mod 2^32", indent: 1 }
+        - { id: d, text: "return h", indent: 0 }
+        - id: e
+          text: "h = (h + a random number) mod 2^32"
+          indent: 1
+          distractor: The same key must always get the same hash, and a random number gives a new answer on every call.
+        - id: f
+          text: "h = (h + code of c) mod 2^32"
+          indent: 1
+          distractor: A plain sum ignores the order of the characters, so "ab" and "ba" would get the same hash.
+      rules:
+        - { type: first, block: a, why: "h has to start at 0 before the loop can build on it." }
+        - { type: indent, block: c, parent: b, why: "The update runs once per character, so it belongs inside the loop." }
+        - { type: last, block: d, why: "Return only after every character has been added in." }
+      answer: [a, b, c, d]
+      hints:
+        - Something has to set h before the loop uses it, and something has to hand it back after.
+        - Ask of each update line whether the same key would always get the same answer, and whether order matters.
+  - id: to-a-bucket
+    kind: see
+    title: From a hash to a bucket
+    body: |
+      A hash like 3105 is far too big to be a drawer number. So take the remainder after dividing by the number of buckets: `hash mod buckets`. The answer always falls from 0 up to buckets minus 1, so it always names a real bucket.
+
+      Watch four keys land in a table of 8 buckets.
+    figure:
+      name: bucketRow
+      caption: "Fig. 3 · Keys landing in 8 buckets"
+      props: { size: 8 }
+    frames:
+      - note: "ab has hash 3105, and 3105 mod 8 is 1, so it goes in bucket 1."
+        props: { size: 8, placed: [["ab", 3105, 1]], hot: 1 }
+      - note: "ba has the same letters in the other order. Its hash is 3135, and 3135 mod 8 is 7."
+        props: { size: 8, placed: [["ab", 3105, 1], ["ba", 3135, 7]], hot: 7 }
+      - note: "sun has hash 114252, and mod 8 gives 4."
+        props: { size: 8, placed: [["ab", 3105, 1], ["ba", 3135, 7], ["sun", 114252, 4]], hot: 4 }
+      - note: "pig has hash 110990, and mod 8 gives 6."
+        props: { size: 8, placed: [["ab", 3105, 1], ["ba", 3135, 7], ["sun", 114252, 4], ["pig", 110990, 6]], hot: 6 }
+  - id: hw-check-1
+    kind: check
+    question: A key has hash 3105 and the table has 8 buckets. Which bucket does it go in?
+    body: |
+      Use the rule from the last step: remainder after dividing by the number of buckets.
+    figure:
+      name: modCheck
+      caption: "Fig. 4 · A hash and a table size"
+      props: { hash: 3105, buckets: 8 }
+    options:
+      - { id: a, text: "Bucket 388", why: "388 is how many times 8 fits into 3105. The bucket is the remainder, not the count, and 388 is not even a valid index in a table of 8." }
+      - { id: b, text: "Bucket 1", why: "Right. 8 times 388 is 3104, which leaves a remainder of 1." }
+      - { id: c, text: "Bucket 5", why: "5 is the last digit of 3105, which is what you get from mod 10. This table has 8 buckets." }
+      - { id: d, text: "Bucket 3", why: "3 is not what is left over after dividing 3105 by 8." }
+    answer: b
+    again:
+      question: A key has hash 3135 and the table has 8 buckets. Which bucket does it go in?
+      options:
+        - { id: a, text: "Bucket 391", why: "391 is how many times 8 fits into 3135. The bucket is the remainder, and 391 is out of range for 8 buckets." }
+        - { id: b, text: "Bucket 5", why: "5 is the last digit of 3135, which is what mod 10 would give. This table has 8 buckets." }
+        - { id: c, text: "Bucket 7", why: "Right. 8 times 391 is 3128, which leaves a remainder of 7." }
+        - { id: d, text: "Bucket 1", why: "1 is where hash 3105 lands. This hash is 3135." }
+      answer: c
+    hints:
+      - Divide the hash by the number of buckets, and look at what is left over, not at how many times it fit.
+      - "8 times 388 is 3104. How far is 3105 above that?"
+    concept: bucket-index
+    difficulty: 1
+  - id: good-hash
+    kind: explain
+    title: What makes a hash good
+    body: |
+      A good hash does three things.
+
+      - **Same key, same number.** Within one run of your program, a key's hash never changes. Python adds a twist here. It mixes a random value into the hash of every `str` and `bytes` once per run, since version 3.3, unless you set `PYTHONHASHSEED`. So never save `hash()` values to a file for later.
+      - **Fast.** Picking a bucket happens on every lookup. A cryptographic hash such as SHA-256 is built to resist attackers, and is much slower than a bucket pick needs.
+      - **Evenly spread.** If keys pile into a few buckets, lookups slow down again.
+
+      Two rules sit under all of this. Equal keys must have equal hashes. But different keys may share a hash, so after finding the bucket a lookup still compares the key itself. Sharing a bucket is called a collision, and the next lesson deals with it.
+    figure:
+      name: spread
+      caption: "Fig. 5 · The same 8 keys, spread out and piled up"
+      props: { buckets: 8, even: [1, 2, 1, 0, 1, 1, 1, 1], piled: [0, 6, 0, 0, 0, 2, 0, 0] }
+  - id: hw-check-2
+    kind: check
+    question: Six names go into 8 buckets. Which hash rule would spread them worst?
+    body: |
+      The names are Ann, Bob, Cam, Eve, Gus, and Ivy. Picture where each rule would send them.
+    figure:
+      name: keyRow
+      caption: "Fig. 6 · Six names waiting for buckets"
+      props: { keys: [Ann, Bob, Cam, Eve, Gus, Ivy] }
+    options:
+      - { id: a, text: "The code of the first letter", why: "These names start with six different letters, so this rule gives them several different numbers and spreads them reasonably." }
+      - { id: b, text: "The sum of every letter code", why: "The sums come out different for these names, so they scatter over several buckets." }
+      - { id: c, text: "The length of each name", why: "Right. Every name here has three letters, so this rule gives them all one number and they all pile into one bucket." }
+      - { id: d, text: "The 31 rule from earlier", why: "This is the hash from the lesson. It mixes in every letter and its place, so it spreads these names well." }
+    answer: c
+    again:
+      question: These keys are Sam, Sophie, Sid, Skyler, Sue, and Sebastian. Which hash rule spreads them worst?
+      options:
+        - { id: a, text: "The length of each name", why: "The lengths here are 3, 6, 3, 6, 3, and 9, so keys land on three different numbers. Not great, but not the worst." }
+        - { id: b, text: "The code of the first letter", why: "Right. Every key starts with S, so all six get the same number and pile into one bucket." }
+        - { id: c, text: "The sum of every letter code", why: "The sums differ for these keys, so they scatter over several buckets." }
+        - { id: d, text: "The 31 rule from earlier", why: "It uses every letter and its place, so these keys spread out well." }
+      answer: b
+    hints:
+      - For each rule, count how many different numbers it could give across the six names.
+      - The worst rule gives every name the same number. Which rule do these names agree on?
+    concept: good-hashes
+    difficulty: 2
+  - id: keys-hold-still
+    kind: explain
+    title: Keys must hold still
+    body: |
+      A key's hash comes from its contents. So if a key changes after it goes into the map, a lookup hashes the new contents, looks in a different bucket, and misses the entry that is still sitting in the old one.
+
+      Each language guards against this in its own way.
+
+      - **Python** refuses keys it can't trust to hold still. A `list`, `dict`, or `set` raises `TypeError`. A tuple works only when every item inside is hashable too.
+      - **Go** rejects keys it can't compare. A slice, map, or function as a key is a compile error. Arrays and structs of comparable fields are fine, since the map keeps its own copy.
+      - **JavaScript** `Map` matches objects and arrays by identity, not contents, so `m.get([2, 3])` can't find a different array with the same items. A plain object turns its keys into strings.
+    figure:
+      name: movedKey
+      caption: "Fig. 7 · A key that changed after it was stored"
+      props: { size: 8, before: [ab, 1], after: [ba, 7] }
+  - id: bucket-of
+    kind: example
+    title: The two functions in code
+    body: |
+      Here are both functions. `hashKey` makes the number and `bucketOf` takes the remainder. In JavaScript, `Math.imul` and `>>> 0` keep `h` a 32-bit number, and Go's `uint32` wraps by itself.
+
+      Every lookup does this work: hash the key, take the remainder, and look in that one bucket. Hashing reads each character once, so it costs time in proportion to the key's length, not to how many entries the map holds. That is why a lookup is `O(1)` on average when keys spread well.
+    figure:
+      name: trace
+      caption: "Fig. 8 · Looking up ba, from key to bucket"
+      props: { key: ba, hash: 3135, size: 8, bucket: 7 }
+    pseudo: |
+      function hashKey(key):
+          h = 0
+          for each character c in key:
+              h = (h * 31 + code of c) mod 2^32
+          return h
+
+      function bucketOf(key, size):
+          return hashKey(key) mod size
+  - id: lists-as-keys
+    kind: probe
+    question: Why can't a Python list be a dict key, when a tuple can?
+    body: |
+      An interviewer might ask this to see whether you know why hashing needs keys to hold still. Answer in your own words first, then check your answer.
+    figure:
+      name: listVsTuple
+      caption: "Fig. 9 · A list and a tuple with the same items"
+      props: { list: [1, 2], tuple: [1, 2] }
+    answer: |
+      A dict finds a key through its hash, and the hash comes from the key's contents. A list can change after it is stored, so its hash would change too, and later lookups would go to the wrong bucket and miss. Python avoids the whole problem by refusing: `hash([1, 2])` raises `TypeError`.
+
+      A tuple can't be changed, so its hash can be built from its items and never goes stale. One catch: the tuple is only hashable when every item is. `(1, [2, 3])` still raises `TypeError`, because of the list inside.
+    points:
+      - The hash comes from the key's contents.
+      - A key that changes after insertion would be looked up in the wrong bucket.
+      - A tuple can't change, so it can be a key.
+      - A tuple holding a list is still unhashable.
+  - id: hash-then-mod
+    kind: rule
+    text: Same key, same hash, then mod by the table size to pick the bucket.
+    figure:
+      name: hashThenMod
+      caption: "Fig. 10 · ab becomes 3105, then bucket 1"
+      props: { key: ab, hash: 3105, size: 8, bucket: 1 }
+questions:
+  - q: What happens when two keys land in the same bucket?
+    a: That is called a collision. It is normal, and every hash map has a plan for it. The next lesson covers how maps cope and why a crowded table slows down.
+  - q: Does Python really use this 31 hash?
+    a: No. This hash is a teaching version that is easy to follow by hand. Python's own string hash is a different one called SipHash, mixed with a per-run random value, which is why `hash("ab")` here and in Python don't match.
+  - q: Why multiply by 31?
+    a: The multiply makes the position of each character matter, so `"ab"` and `"ba"` differ. 31 is a small, long-used choice (Java's `String.hashCode` uses it too), not a magic number. Many similar multipliers work.
+  - q: Can I save hash values to a file and reuse them later?
+    a: Don't. Python gives strings a different hash in each run, and other languages are free to change their hashing between versions. Save the keys, and let the map hash them again.
+pool:
+  - id: hw-pool-1
+    question: A list holds 1,000 names in no particular order. In the worst case, how many names must you check to find one?
+    options:
+      - { id: a, text: "Just 1", why: "One check only works if the name happens to be first. The worst case is far more." }
+      - { id: b, text: "About 10", why: "With no order to follow, ten checks can't rule out the rest of the list." }
+      - { id: c, text: "Around 500", why: "That is the average over many searches. The worst case is the name at the very end, or missing." }
+      - { id: d, text: "All 1,000", why: "Right. With no order to use, the name could be last, or not there, so you may look at all of them." }
+    answer: d
+    concept: direct-lookup
+    difficulty: 1
+  - id: hw-pool-2
+    format: truefalse
+    question: A hash map finds a key by checking every entry from the start.
+    answer: false
+    why: It does not scan. It hashes the key, takes the remainder, and jumps to one bucket.
+    concept: direct-lookup
+    difficulty: 1
+  - id: hw-pool-3
+    question: A hash map gives fast lookups. What does it spend to get them?
+    options:
+      - { id: a, text: "Extra memory for buckets, some of them empty", why: "Right. The table needs more buckets than entries to keep keys spread out, so part of it sits unused." }
+      - { id: b, text: "Accuracy, because lookups sometimes return a nearby key", why: "A lookup compares the key itself, so it never returns the wrong key's value." }
+      - { id: c, text: "Time on every insert, because inserts scan the whole table", why: "Inserts also jump straight to a bucket, so they cost about the same as lookups on average." }
+      - { id: d, text: "Key length, because keys must stay under a fixed size", why: "Keys can be any length. A longer key just takes longer to hash." }
+    answer: a
+    concept: direct-lookup
+    difficulty: 2
+  - id: hw-pool-4
+    format: truefalse
+    question: Lookup stays O(1) even when every key lands in the same bucket.
+    answer: false
+    why: With every key in one bucket, a lookup has to compare against them one by one, which grows with the number of keys, so it is O(n).
+    concept: direct-lookup
+    difficulty: 2
+  - id: hw-pool-5
+    question: With a good hash, what is the average cost of looking up a key in a hash map?
+    options:
+      - { id: a, text: "`O(n)`", why: "That is the cost of scanning a list. The hash lets a map skip the scan." }
+      - { id: b, text: "`O(log n)`", why: "That is the cost of searching sorted data by halving. A hash map jumps to a bucket instead." }
+      - { id: c, text: "`O(1)`", why: "Right. Hash, take the remainder, and look in one bucket. The cost doesn't grow with the number of entries." }
+      - { id: d, text: "`O(n log n)`", why: "That is the cost of sorting, not of a lookup." }
+    answer: c
+    concept: direct-lookup
+    difficulty: 1
+  - id: hw-pool-6
+    question: A hash map holds a key that is a string with k characters. How much work does hashing that string take?
+    options:
+      - { id: a, text: "`O(1)`, because hashing is a single step", why: "Hashing reads each character once, so a longer string takes longer." }
+      - { id: b, text: "`O(k)`, whatever the entry count", why: "Right. The work follows the length of the key, and the number of entries in the map doesn't matter." }
+      - { id: c, text: "`O(n)`, where n is the number of entries", why: "The entry count doesn't enter into it. Only the key being hashed is read." }
+      - { id: d, text: "`O(log k)`, since each step halves the string", why: "Nothing is halved. Every character is read in turn." }
+    answer: b
+    concept: direct-lookup
+    difficulty: 3
+  - id: hw-pool-7
+    format: truefalse
+    question: Within one run of a program, the same key always gets the same hash.
+    answer: true
+    why: A map can only find a key again if the same key hashes to the same number every time during its life.
+    concept: hash-functions
+    difficulty: 1
+  - id: hw-pool-8
+    question: With the rule `h = h * 31 + code`, starting from 0, and codes b = 98 and a = 97, what is the hash of "ba"?
+    options:
+      - { id: a, text: "3135", why: "Right. After b, h is 98. Then a gives 98 times 31 plus 97, which is 3135." }
+      - { id: b, text: "3105", why: "That is the hash of ab. For ba the letters go in the other order." }
+      - { id: c, text: "195", why: "That is 98 plus 97. The rule multiplies by 31 at each step, so the sum is too small." }
+      - { id: d, text: "3038", why: "That is 98 times 31, and it stops before the last character is added." }
+    answer: a
+    concept: hash-functions
+    difficulty: 2
+  - id: hw-pool-9
+    format: truefalse
+    question: Python's `hash()` gives the string "fox" the same value in every run of the interpreter.
+    answer: false
+    why: Python mixes a random value into the hash of every str and bytes once per run, so the value changes between runs unless PYTHONHASHSEED is set.
+    concept: hash-functions
+    difficulty: 3
+  - id: hw-pool-10
+    question: A key has hash 23 and the table has 4 buckets. Which bucket does it go in?
+    options:
+      - { id: a, text: "Bucket 5", why: "5 is how many times 4 fits into 23. The bucket is the remainder." }
+      - { id: b, text: "Bucket 0", why: "23 is not a multiple of 4, so something is left over." }
+      - { id: c, text: "Bucket 2", why: "Not the remainder of 23 divided by 4." }
+      - { id: d, text: "Bucket 3", why: "Right. 4 times 5 is 20, and 23 leaves a remainder of 3." }
+    answer: d
+    concept: bucket-index
+    difficulty: 1
+  - id: hw-pool-11
+    question: Why does a hash map take the hash mod the number of buckets?
+    options:
+      - { id: a, text: "So that equal keys end up with different hashes", why: "Equal keys must keep equal hashes. The remainder never changes that." }
+      - { id: b, text: "So the index lands from 0 to size - 1", why: "Right. A hash can be huge, and the remainder shrinks it to a number that names a real bucket." }
+      - { id: c, text: "So two different keys can never share a bucket", why: "They still can. Many hashes share one remainder." }
+      - { id: d, text: "So the hash is faster to compute for long keys", why: "The hash is already computed by then. The remainder only maps it onto the table." }
+    answer: b
+    concept: bucket-index
+    difficulty: 2
+  - id: hw-pool-12
+    question: In JavaScript, what does `-7 % 5` give?
+    options:
+      - { id: a, text: "`3`", why: "That is what Python gives, since its result takes the sign of the divisor. JavaScript takes the sign of the left number." }
+      - { id: b, text: "`2`", why: "The sign is lost. JavaScript keeps the sign of -7." }
+      - { id: c, text: "`-3`", why: "The size is off. -7 is -5 plus -2, so the remainder is -2." }
+      - { id: d, text: "`-2`", why: "Right. The result takes the sign of the left number. That is why hashes in JavaScript are kept non-negative, with `>>> 0`, so the bucket is never negative." }
+    answer: d
+    concept: bucket-index
+    difficulty: 3
+  - id: hw-pool-13
+    format: match
+    question: With 8 buckets, match each hash to its bucket.
+    pairs:
+      - { left: "Hash 9", right: "Bucket 1" }
+      - { left: "Hash 16", right: "Bucket 0" }
+      - { left: "Hash 23", right: "Bucket 7" }
+      - { left: "Hash 12", right: "Bucket 4" }
+    why: Each bucket is the remainder after dividing by 8. 9 leaves 1, 16 leaves 0, 23 leaves 7, and 12 leaves 4.
+    concept: bucket-index
+    difficulty: 2
+  - id: hw-pool-14
+    question: Which rule must every hash function used by a hash map keep?
+    options:
+      - { id: a, text: "Different keys must always get different hashes", why: "Impossible in general. There are more possible keys than numbers, so different keys can share a hash." }
+      - { id: b, text: "Hashes must come out in the same order as the keys", why: "Hashes jump around on purpose, which is how they spread keys out." }
+      - { id: c, text: "Equal keys must get equal hashes", why: "Right. If equal keys could differ, a lookup would head to the wrong bucket and miss." }
+      - { id: d, text: "Every hash must be a prime number", why: "Nothing requires that. Any whole number works." }
+    answer: c
+    concept: good-hashes
+    difficulty: 1
+  - id: hw-pool-15
+    format: truefalse
+    question: Two different keys can have the same hash.
+    answer: true
+    why: There are far more possible keys than numbers, and a lookup compares the key itself after finding the bucket for exactly this reason.
+    concept: good-hashes
+    difficulty: 2
+  - id: hw-pool-16
+    question: A hash uses only the first letter of a key. Where do ant, ape, and axe go?
+    options:
+      - { id: a, text: "Into three different buckets", why: "All three start with a, so they get the same hash and the same bucket." }
+      - { id: b, text: "Two land together and one lands alone", why: "Same first letter means the same hash for all three, not just two." }
+      - { id: c, text: "The map rejects the second and third", why: "A map doesn't reject keys for sharing a hash. It stores them, and the lookup compares keys." }
+      - { id: d, text: "All three go into one bucket", why: "Right. They all start with a, so the hash is the same, and so is the bucket." }
+    answer: d
+    concept: good-hashes
+    difficulty: 2
+  - id: hw-pool-17
+    question: Why don't hash maps pick buckets with a cryptographic hash such as SHA-256?
+    options:
+      - { id: a, text: "It gives different outputs for equal keys", why: "It is deterministic, so equal keys give equal outputs." }
+      - { id: b, text: "It is far slower than this job needs", why: "Right. It is built to resist attackers, and that costs time on every lookup that a bucket pick doesn't need." }
+      - { id: c, text: "Its output is too small to use as an index", why: "A remainder fits any output to any table size." }
+      - { id: d, text: "It can only hash numbers, not text", why: "It hashes any sequence of bytes, text included." }
+    answer: b
+    concept: good-hashes
+    difficulty: 3
+  - id: hw-pool-18
+    format: match
+    question: What happens when you try to use a list-like value as a key?
+    pairs:
+      - { left: "Python: a list as a dict key", right: "A TypeError, the list is unhashable" }
+      - { left: "Go: a slice as a map key", right: "The program won't compile" }
+      - { left: "JavaScript: an array as a Map key", right: "Allowed, but matched by identity" }
+    why: Python refuses lists at run time, Go refuses slices at compile time, and JavaScript accepts arrays but matches them by identity, so a second array with the same items is a different key.
+    concept: hashable-keys
+    difficulty: 1
+  - id: hw-pool-19
+    question: A key's contents change after the key is stored in a map. What can go wrong on the next lookup?
+    options:
+      - { id: a, text: "The map notices the change and moves the entry", why: "A map doesn't watch its keys. It only hashes when you call it." }
+      - { id: b, text: "It can hash to another bucket and miss", why: "Right. The entry still sits where the old contents put it, and the new hash can point somewhere else." }
+      - { id: c, text: "The map raises an error at the moment of the change", why: "The map isn't told about the change, so it can't complain." }
+      - { id: d, text: "Every other key in the map is lost too", why: "Only the changed key is affected. The rest still hash to where they were stored." }
+    answer: b
+    concept: hashable-keys
+    difficulty: 2
+  - id: hw-pool-20
+    format: truefalse
+    question: In Python, the tuple `(1, [2, 3])` can't be used as a dict key.
+    answer: true
+    why: A tuple is hashable only when every item is. The list inside is not, so hashing the tuple raises TypeError.
+    concept: hashable-keys
+    difficulty: 3
