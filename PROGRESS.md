@@ -16,6 +16,22 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 - **Lessons, Path home, Accounts and sync, Mock interviews:** start now. Write your detailed plans (Opus 5.5, high effort) from the code on `main` and the specs, send them to the lead for approval, then build everything that doesn't depend on a hand-off that hasn't landed. Accounts and sync builds against local development only and creates no outside accounts or services.
 - **Stage 3 waits on** the hand-offs in `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`: design-system Tasks 3 to 10, voxel-engine Tasks 6 to 8, and content-format Task 10 (the content API).
 
+## Proxy approvals log
+
+Everything the lead approved as the user under the proxy mandate, newest last, all dated 2026-12-15. The user can review and revert any of these. Each orchestrator also records its own approval in its doc.
+
+| Feature | Approved | Notes |
+| --- | --- | --- |
+| Content | Course outline | Lesson lists as drafted. The user's read-through of each unit still happens when they are back. |
+| Foundation | Voxel-engine pre-flight decisions 1 to 4 | The dev-only engine lab page skips the mockup rule, the four "my call" scene fallbacks stand, the 50 ms long-frame check is a local check, and rise-in distance follows the design-system `rise` token. |
+| Path home | Islands plan, the islands mockup `13-islands.html`, the swek plan, and the popovers-and-navigation plan | Mockup conditions: no overlapping building buttons, a brighter dark landmark lamp, and the design-system accent text token instead of 07's 4.2:1. Swek idle schedule stays in the swek feature, and the hop uses the `slow` token. |
+| Accounts and sync | Accounts plan, with its 13 open decisions | Added: a minimum Node version and a startup check for `crypto.argon2`. Hosting stays the user's deploy-time choice. |
+| Mock interviews | System-design-mock plan | Edits to other features' files go in one small separate commit. |
+| Content | Hash Maps unit plan | 22 questions per new lesson, a standalone figure-sheet mockup first. |
+| Lessons | The three MVP plans and six decisions | The finish screen conforms to Path home's island scene. The lesson route moves into its own route group as a separate small PR. |
+
+Still the user's: the selected-tab underline color (2.54:1 on paper, so under 3:1), going live, and the user's own read-through of each content unit.
+
 ## Who can be active
 
 Each orchestrator runs as its own Claude Code session in its own worktree (Sonnet 5.5, medium effort), and an idle one has no open session. The main session on `main` is always on: it reviews, tries to break, and merges. **Active** means a session may run. **Idle** means its worktree waits untouched.
