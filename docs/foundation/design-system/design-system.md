@@ -1002,14 +1002,14 @@ The preset table below is the approved mapping from Task 11 (`12-motion.html`). 
 - **Engine and lessons:** `rise` and `land` are exported for the voxel engine, the finish screen, and review.
 - **Gallery section `motion`:** one demo for each token (`data-token`) and each preset, each with a Replay button.
 
-- [ ] **Step 1: Write the failing unit tests** in `motion.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `motion.test.ts`:
   - **CSS matches TS:** the `--dur-*` values (in ms) and `--ease-*` strings in `motion.css` equal `motion`.
   - **Properties:** every preset's `keyframes` animate only `transform` and `opacity`, and every `reduced` list animates only `opacity`.
   - **playMotion:** against a fake element that records `animate(keyframes, options)`:
     - `options.duration` equals `motion.duration[preset.duration]` and `options.easing` equals the easing token.
     - With `reduced: true`, the keyframes are the `reduced` ones.
   - **No literal timings:** no file in `src/ui` outside `src/ui/tokens/motion.css` sets `transition` or `animation` with a literal time such as `200ms` or `.2s`.
-- [ ] **Step 2: Write the failing e2e tests** in `motion.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `motion.spec.ts`:
   - **Tokens in use:** Replay on each token demo starts an Animation whose `effect.getTiming().duration` and `easing` equal the token.
   - **Reduced motion:** with `reducedMotion: 'reduce'`, open the feedback dialog, open a popover, and replay `rise` and `land`. Every Animation from `document.getAnimations()` has keyframes with `opacity` only.
   - **Interruption:**
@@ -1018,10 +1018,10 @@ The preset table below is the approved mapping from Task 11 (`12-motion.html`). 
     - The dialog is closed within base + 100ms.
     - `data-advanced` is 0.
   - **Still controls:** a tab switch, a choice tap, and a hint press start no Animation.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/motion && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- motion`. Expected: FAIL.
-- [ ] **Step 4: Implement the tokens, the presets, `playMotion`, and `useReducedMotion`.** Wire them into Sheet and Popover, and add the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS. Baselines: `motion` is new. If wiring motion into Sheet and Popover changes how the `feedback-dialog` or `popover` sections look at rest, `git rm` their PNGs (Global constraints).
-- [ ] **Step 6: Commit** `feat(ui): motion tokens and shared animations`. Commit the tracker with it.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/motion && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- motion`. Expected: FAIL.
+- [x] **Step 4: Implement the tokens, the presets, `playMotion`, and `useReducedMotion`.** Wire them into Sheet and Popover, and add the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS. Baselines: `motion` is new. If wiring motion into Sheet and Popover changes how the `feedback-dialog` or `popover` sections look at rest, `git rm` their PNGs (Global constraints).
+- [x] **Step 6: Commit** `feat(ui): motion tokens and shared animations`. Commit the tracker with it.
 - [ ] **Step 7: Harvest the baselines** for `motion` (and any removed ones) before the hand-off, as in Task 10 Step 7.
 
 ### Task 13: Gallery sweep
@@ -1082,6 +1082,6 @@ Dark mode passes. Light mode fails on both surfaces. This is the approved look, 
 - [x] Task 8: Hint control
 - [x] Task 9: Cards, Resume bar, phone tab bar
 - [x] Task 10: Figure primitives (ends with the first baseline harvest)
-- [ ] Task 11: Motion prototypes (user approval)
-- [ ] Task 12: Motion tokens and shared animations
+- [x] Task 11: Motion prototypes (user approval; approved by the lead as proxy, 2026-12-16)
+- [x] Task 12: Motion tokens and shared animations (Step 7, the baseline harvest, waits for the push)
 - [ ] Task 13: Gallery sweep

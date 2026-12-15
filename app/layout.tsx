@@ -4,6 +4,7 @@ import { StoreBoot } from '@/store/store-boot';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
 import '@/ui/tokens/theme.css';
 import '@/ui/tokens/scale.css';
+import '@/ui/tokens/motion.css';
 import '@/ui/base.css';
 import { fontClassNames } from '@/ui/fonts';
 

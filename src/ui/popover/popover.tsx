@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { createPresence, presenceCancel, presenceClose, presenceEnter, presenceReopen } from '../motion/presence';
 import { placePopover } from './place';
 import styles from './popover.module.css';
 
@@ -36,6 +37,7 @@ export function Popover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
+  const presence = useRef(createPresence());
   const latest = useRef({ onClose, anchor });
   useEffect(() => {
     latest.current = { onClose, anchor };
@@ -50,23 +52,32 @@ export function Popover({
         latest.current.onClose('anchor');
         return;
       }
-      if (!el.matches(':popover-open')) el.showPopover();
+      const reopened = presenceReopen(presence.current);
+      const shown = el.matches(':popover-open');
+      if (!shown) el.showPopover();
       place(el, anchor);
       if (!wasOpen.current) {
         wasOpen.current = true;
         (el.querySelector<HTMLElement>(FOCUSABLE) ?? el).focus({ preventScroll: true });
       }
+      if (!reopened && !shown && typeof el.animate === 'function') presenceEnter(presence.current, el, 'pop-enter', originOf(el));
     } else if (wasOpen.current) {
       wasOpen.current = false;
       if (el.contains(document.activeElement) && anchor?.isConnected) anchor.focus({ preventScroll: true });
-      if (el.matches(':popover-open')) el.hidePopover();
+      if (el.matches(':popover-open')) {
+        presenceClose(presence.current, el, 'pop-exit', () => {
+          if (el.matches(':popover-open')) el.hidePopover();
+        }, originOf(el));
+      }
     }
   }, [open, anchor]);
 
   // Hide it if it unmounts while open.
   useEffect(() => {
     const el = ref.current;
+    const state = presence.current;
     return () => {
+      presenceCancel(state);
       if (el?.matches(':popover-open')) el.hidePopover();
     };
   }, []);
@@ -137,4 +148,9 @@ function place(el: HTMLElement, anchor: HTMLElement | null) {
   el.style.top = `${r.top}px`;
   el.dataset.placement = r.placement;
   el.style.setProperty('--origin-x', `${r.originX}px`);
+}
+
+function originOf(el: HTMLElement): string {
+  const x = el.style.getPropertyValue('--origin-x') || '0px';
+  return `${x} ${el.dataset.placement === 'above' ? '100%' : '0%'}`;
 }

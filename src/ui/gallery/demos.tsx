@@ -7,6 +7,7 @@ import { CardsSection } from './cards-section';
 import { DialogSection } from './dialog-section';
 import { FiguresSection } from './figures-section';
 import { HintSection } from './hint-section';
+import { MotionSection } from './motion-section';
 import { PopoverSection } from './popover-section';
 import { ProgressSection } from './progress-section';
 import { TabsSection } from './tabs-section';
@@ -23,4 +24,5 @@ export const GALLERY_DEMOS: Record<GallerySectionId, ComponentType> = {
   hints: HintSection,
   cards: CardsSection,
   figures: FiguresSection,
+  motion: MotionSection,
 };
