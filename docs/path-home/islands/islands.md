@@ -195,7 +195,7 @@ function buildPathModel(content: PathContent, progress: PathProgress): PathModel
 - Produces in `labels.ts`: `bannerLines(course: PathCourse): [string, string, string]`, `unitCaption(unit: PathUnit): string`, `buildingLabel(lesson: PathLesson): string`, with the copy from Decisions.
 - Produces in `testing/fixtures.ts`: `FIXTURE_CATALOG: Catalog` (path `interview-ready` over courses `ds` then `cp`; `ds` holds units `arrays` (3 lessons), `big-o` (3), `hash-maps` (3), `trees` (3), `graphs` (2); `cp` holds `two-pointers` (3) and `sliding-window` (3), the 07 titles), `EMPTY_LOADERS: ContentLoaders` (empty records, a `faq` that rejects), `fixtureContent(catalog?)`, `lessonsFixture(events, catalog?)` (runs `lessonsView` through `runView` with the catalog's lesson refs), and `thirtyUnitCatalog(): Catalog` (30 units of 3 lessons over 4 courses).
 
-- [ ] **Step 1: Write the failing tests** (node environment). In `model.test.ts`:
+- [x] **Step 1: Write the failing tests** (node environment). In `model.test.ts`:
   - No events: 2 courses (`number` 1 and 2, `of` 2), 7 units with `index` 0 to 6, every lesson `not-started`, `here` is `{ unitId: 'arrays', lessonId: <its first lesson> }`, and only `arrays` has `here: true`.
   - From fixture events: `lesson.step` on a `hash-maps` lesson gives `in-progress`, and `here` moves to it. `lesson.done` gives `built` level 1, not due. A passed unit diagnostic (`quiz.start` plus `quiz.done`) builds the whole unit at level 1.
   - A `MasteryLookup` returning `{ level: 3, due: true }` for one built lesson gives that state, and is never called for unbuilt lessons (spy).
@@ -203,10 +203,10 @@ function buildPathModel(content: PathContent, progress: PathProgress): PathModel
   - Review focus 1: a unit listing an unknown lesson ID draws only the known ones; a unit whose lessons are all unknown is skipped and the next unit gets the next `index`; a course whose units are all skipped has no banner; `built` and `total` count only drawn lessons.
   - Review focus 2: with every lesson built, `here` is null and no unit has `here: true`. An empty `path.courses` list gives `{ courses: [], units: [], here: null }`.
   - In `labels.test.ts`: `bannerLines` for `ds` with 8 of 14 built is `['Course 1 of 2', 'Data Structures', '8 of 14 built']`, and with 0 built ends `'0 of 14 built'`. `unitCaption` is `'You are here'` for the here unit, else `'2 of 3 built'`. `buildingLabel` gives `'Prefix sums: not started'`, `': in progress'`, `': level 2 of 3'`, and `': level 1 of 3, due for review'`. No string from either module matches `/lock|unlock|up soon|test out/i`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path`. Expected: FAIL, modules not found.
-- [ ] **Step 3:** implement `model.ts`, `labels.ts`, and the fixtures.
-- [ ] **Step 4:** run the same command, then `npm run lint && npm run typecheck` (with the prefix). Expected: PASS.
-- [ ] **Step 5:** commit: `feat(path): path model from content and progress`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path`. Expected: FAIL, modules not found.
+- [x] **Step 3:** implement `model.ts`, `labels.ts`, and the fixtures.
+- [x] **Step 4:** run the same command, then `npm run lint && npm run typecheck` (with the prefix). Expected: PASS.
+- [x] **Step 5:** commit: `feat(path): path model from content and progress`.
 
 ### Task 3: Island scene function
 
@@ -236,17 +236,17 @@ function islandScene(unit: PathUnit, theme: 'light' | 'dark', opts?: { u?: numbe
 - Items, in order: for each plate cell (x outer, y inner) a `cliff` at z -1 then the ground at z 0, then each lesson's blocks bottom up, then the landmark's blocks and flag. Block types and IDs as in Decisions. `top` is `(x, 1, z)` with z = 1 for a light lot, 2 or 3 for dark scrap (3 at index 1), 2 for scaffolding, and L + 1 for a built level L; the raised landmark's flag sits on it. `floorIds` holds the IDs of floors and the top block of a built lesson, bottom first (empty otherwise). `bounds` holds every building's `top` with z + 1.4. The input is never mutated.
 - `index.ts` exports everything public from Tasks 2 to 4 (types included).
 
-- [ ] **Step 1: Write the failing tests** (node environment):
+- [x] **Step 1: Write the failing tests** (node environment):
   - `slotLayout` table: `(1, false)` is `{ width: 3, lessonX: [1], landmarkX: null }`; `(2, false)` `[0, 1]`; `(3, false)` `[0, 1, 2]`; `(4, false)` width 4; `(5, false)` width 5; `(2, true)` width 3, landmark 2; `(3, true)` width 4, landmark 3 (the 07 gap); `(1, true)` width 3, lesson 0, landmark 1. Use the Task 1 approved values if they differ.
   - 07 parity, light: the `hash-maps` unit with levels 2, 1, and in progress gives exactly 07's `islandScene` items for `[[_, 2], [_, 1], [_, 0]]` with theme `'A'`, ignoring `id` (the expected list is written out in the test from 07's code). Same in dark against theme `'B'`, and for an unstarted 3-lesson unit and the 2-lesson `graphs` unit with its planned landmark in both themes.
   - States: level 3 not due tops with `roofM`; level 1 due tops with `fading` at z 1; level 3 due has `floor, floor, fading`. Dark not-started at index 1 has `locked` z 1 and `rust` z 2 with `top` z 3.
   - IDs: every `id` is unique; a built level 2 lesson `hm-1` has `floorIds` `['b:hm-1:1', 'b:hm-1:2']`; a light lot is `b:hm-1:0` and isn't in `floorIds`; plate items have no `id`. The raised `ds` landmark has `lm:ds:1` to `lm:ds:4` and `lm:ds:flag`, with the flag at z 5.
   - `bounds` equals each `top` with z + 1.4. `swekHome` equals the here lesson's `top` when `unit.here`, else null. `opts { u: 40, pad: 0.4 }` sets `scene.u` and `scene.pad`.
   - A deep-frozen unit doesn't throw.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/island-scene.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement `island-scene.ts` and `index.ts`.
-- [ ] **Step 4:** run the same command. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(path): island scene function`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/island-scene.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement `island-scene.ts` and `index.ts`.
+- [x] **Step 4:** run the same command. Expected: PASS.
+- [x] **Step 5:** commit: `feat(path): island scene function`.
 
 ### Task 4: Earned-change diff
 
@@ -266,15 +266,15 @@ function earnedIds(seen: SeenSnapshot | null, model: PathModel, scenes: readonly
 
 - `earnedIds` returns an empty map when `seen` is null. For each building, the IDs are the `floorIds` at z above `seen.floors[lessonId] ?? 0`. A landmark that is raised now and not in `seen.raised` adds all its `itemIds`. Units with nothing new are left out.
 
-- [ ] **Step 1: Write the failing tests** (node environment):
+- [x] **Step 1: Write the failing tests** (node environment):
   - `parseSeen` returns null for `null`, `'nope'`, `'{"v":2,"floors":{},"raised":[]}'`, and `'{"v":1,"floors":{"a":"2"},"raised":[]}'`, and round-trips `JSON.stringify(snapshotOf(model))`.
   - First visit: `earnedIds(null, ...)` is empty.
   - A lesson going from level 1 to 2 gives `['b:x:2']` under its unit. From not built to level 1 gives `['b:x:1']`. Two lessons on one unit both appear, in lesson order.
   - Review focus 3: a snapshot with floors higher than now (after a reset) gives nothing for that lesson, and `snapshotOf` of the current model records the lower number.
   - A course completing adds the landmark's `lm:` IDs once; with `raised` already listing it, nothing.
   - A lesson in the snapshot that is no longer in the content is ignored.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/earned.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/earned.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement.
 - [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
 - [ ] **Step 5:** tick Tasks 1 to 4. Update `docs/path-home/PROGRESS.md` (header and Status row) and the root Status row in step. `git status`: no screenshots or tool output staged. Commit with the tracker: `feat(path): earned-change diff`. Then open the Phase A PR per `CLAUDE.md` and hand off to the lead: the lesson player can import `buildPathModel`, `islandScene`, and `IslandBuilding.floorIds` and `top` from `@/features/path` for the finish screen.
 
@@ -457,23 +457,23 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 2: Check at phone and desktop sizes, both themes
   - [x] Step 3 (user): Approved (approved by the lead as proxy, 2026-12-15)
   - [x] Step 4: Decisions updated with the approved values
-- [ ] Task 2: Path model and copy
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, lint and typecheck
-  - [ ] Step 5: Committed
-- [ ] Task 3: Island scene function
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 2: Path model and copy
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, lint and typecheck
+  - [x] Step 5: Committed
+- [x] Task 3: Island scene function
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 4: Earned-change diff (Phase A PR; hand-off: island scene function on `main`)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [ ] Step 4: Passing, `verify` passes (all but examples:test, which needs python 3.15 locally)
   - [ ] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 5: Engine fit and hit boxes (waits for voxel-engine Tasks 1 to 4)
   - [ ] Step 1: Failing tests
