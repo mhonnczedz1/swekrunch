@@ -12,6 +12,16 @@ sources:
     url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map
   - title: "MDN: the remainder operator, with its sign rule"
     url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Remainder
+  - title: "Python glossary: hashable"
+    url: https://docs.python.org/3/glossary.html#term-hashable
+  - title: "Python docs: the % operator on integers (result takes the divisor's sign)"
+    url: https://docs.python.org/3/reference/expressions.html#binary-arithmetic-operations
+  - title: "ECMAScript: Map objects, keys compared with SameValueZero"
+    url: https://tc39.es/ecma262/#sec-map-objects
+  - title: "Java SE docs: String.hashCode, the 31 multiplier"
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#hashCode()
+  - title: "Go specification: comparison operators and the remainder operator"
+    url: https://go.dev/ref/spec#Comparison_operators
 concepts:
   - { id: direct-lookup, title: Jumping straight to the spot }
   - { id: hash-functions, title: Hash functions }
@@ -124,7 +134,7 @@ steps:
     body: |
       A good hash does three things.
 
-      - **Same key, same number.** Within one run of your program, a key's hash never changes. Python adds a twist here. It mixes a random value into the hash of every `str` and `bytes` once per run, since version 3.3, unless you set `PYTHONHASHSEED`. So never save `hash()` values to a file for later.
+      - **Same key, same number.** Within one run of your program, a key's hash never changes. Python adds a twist here. It mixes a random value into the hash of every `str` and `bytes` once per run, since version 3.3, unless you pin it with a fixed `PYTHONHASHSEED` number. So never save `hash()` values to a file for later.
       - **Fast.** Picking a bucket happens on every lookup. A cryptographic hash such as SHA-256 is built to resist attackers, and is much slower than a bucket pick needs.
       - **Evenly spread.** If keys pile into a few buckets, lookups slow down again.
 
@@ -306,7 +316,7 @@ pool:
     format: truefalse
     question: Python's `hash()` gives the string "fox" the same value in every run of the interpreter.
     answer: false
-    why: Python mixes a random value into the hash of every str and bytes once per run, so the value changes between runs unless PYTHONHASHSEED is set.
+    why: Python mixes a random value into the hash of every str and bytes once per run, so the value changes between runs unless PYTHONHASHSEED is set to a fixed number.
     concept: hash-functions
     difficulty: 3
   - id: hw-pool-10
@@ -398,7 +408,7 @@ pool:
     concept: hashable-keys
     difficulty: 1
   - id: hw-pool-19
-    question: A key's contents change after the key is stored in a map. What can go wrong on the next lookup?
+    question: A map hashes its keys by their contents. One key's contents change after it is stored. What can go wrong on the next lookup?
     options:
       - { id: a, text: "The map notices the change and moves the entry", why: "A map doesn't watch its keys. It only hashes when you call it." }
       - { id: b, text: "It can hash to another bucket and miss", why: "Right. The entry still sits where the old contents put it, and the new hash can point somewhere else." }

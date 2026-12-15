@@ -14,6 +14,12 @@ sources:
     url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/groupBy"
   - title: "MDN: Set"
     url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set"
+  - title: "Go standard library: maps and slices packages (Keys, Sorted)"
+    url: "https://pkg.go.dev/maps"
+  - title: "MDN: Object property order (integer keys first)"
+    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/keys"
+  - title: "Python docs: dict.fromkeys and dictionary order (new in 3.7)"
+    url: "https://docs.python.org/3/library/stdtypes.html#dict"
 concepts:
   - { id: picking-a-structure, title: Picking a structure }
   - { id: sets, title: Sets }
@@ -226,7 +232,7 @@ steps:
           why: "All three have 3 letters, and they arrive in this order."
         - id: d
           text: "ash, plum, lime"
-          why: "Those are the first words of two groups, mixed together."
+          why: "That mixes two groups: plum and lime have 4 letters, so they do not belong with the 3-letter words."
       answer: c
   - id: iteration-order
     kind: explain
@@ -237,7 +243,7 @@ steps:
       [[figure]]
 
       - **Python `dict`:** insertion order, guaranteed since 3.7. Updating a key keeps its place. Delete a key and add it again and it moves to the end. A Python `set` makes no promise about order.
-      - **JavaScript `Map` and `Set`:** insertion order. A plain object is different: keys that look like whole numbers come first, in ascending order, then the rest in insertion order.
+      - **JavaScript `Map` and `Set`:** insertion order. A plain object is different: keys that look like non-negative whole numbers come first, in ascending order, then the rest in insertion order.
       - **Go:** the order is unspecified, and the runtime varies it on purpose so no program can lean on it.
 
       A hash map keeps no sorted order. If you need keys sorted, sort them when you need them, for example `slices.Sorted(maps.Keys(m))` in Go. For "the smallest key above x" all the time, use a tree-based map instead.
@@ -279,16 +285,16 @@ steps:
       question: A Go loop over a map prints keys in a different order each run. What should the program do if it needs a fixed order?
       options:
         - id: a
-          text: "Run the loop twice and keep the better order"
+          text: "Loop twice and keep the order the second run gives"
           why: "Neither run is promised to match the next one."
         - id: b
-          text: "Collect the keys, sort them, and loop over the sorted keys"
+          text: "Collect the keys, sort them, then loop over those"
           why: "Sorting gives an order the program controls."
         - id: c
-          text: "Switch to a map with fewer keys"
+          text: "Use a smaller map, since small maps keep a steady order"
           why: "Even a map with two keys can vary."
         - id: d
-          text: "Add the keys in alphabetical order"
+          text: "Insert the keys in alphabetical order before looping"
           why: "Adding order has no effect on a Go loop."
       answer: b
   - id: tally-and-group
@@ -376,16 +382,16 @@ pool:
     question: "A program needs its keys in sorted order, again and again. What fits?"
     options:
       - id: a
-        text: "A hash map, because it hands keys back smallest first"
+        text: "A hash map, which hands keys back smallest first"
         why: "A hash map keeps no sorted order. Python and JavaScript give insertion order, and Go gives no fixed order."
       - id: b
-        text: "A set, because adding a value puts it in its sorted place"
+        text: "A set, which puts each new value into its sorted place"
         why: "A set keeps no sorted order either."
       - id: c
-        text: "A map of counts, because counting sorts the keys as it goes"
+        text: "A map of counts, which sorts its keys as it counts"
         why: "Counting changes values, not key order."
       - id: d
-        text: "Sort the keys when you need them, or use a tree map"
+        text: "A tree map, or sort the keys each time you need them"
         why: "Sorting on demand or a tree-based map both give sorted keys."
     answer: d
   - id: scg-pool-3
@@ -639,4 +645,4 @@ questions:
   - q: "Can I keep a map's keys sorted?"
     a: "Not in a hash map. Sort the keys when you need them, or use a tree-based map."
   - q: "Can any value be a set member or a key?"
-    a: "It has to be hashable, as in the first lesson. Python lists and sets are not. In Go the type has to be comparable."
+    a: "It has to be hashable, as in the first lesson. Python lists and sets are not. In Go the type has to be comparable. JavaScript accepts any value, but compares objects by identity, not contents."
