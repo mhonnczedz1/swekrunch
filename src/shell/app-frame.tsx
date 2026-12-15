@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { EMPTY_FACTS, MORE_ITEMS, accountItem, mainNavItems, tabItems, type NavItem } from '@/features/nav';
+import { EMPTY_FACTS, MORE_ITEMS, ThemeToggle, accountItem, mainNavItems, tabItems, type NavItem } from '@/features/nav';
 import styles from './app-frame.module.css';
 import { InstallTip } from './install-tip-card';
 import { MoreMenu } from './more-menu';
@@ -28,6 +28,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <nav aria-label="Main" className={styles.main}>
         <ul>
           <Links items={MAIN_ITEMS} />
+          <li>
+            <ThemeToggle />
+          </li>
           <Links items={[SIGN_IN]} />
         </ul>
       </nav>
