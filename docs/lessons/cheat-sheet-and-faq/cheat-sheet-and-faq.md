@@ -127,16 +127,16 @@ export const cheatSheetView: ViewDef<'cheatSheet', CheatSheetView>;
 
 - Events for lessons not in the catalog are skipped. The rule step skips its `heuristic.saved` when `cheatSheet.rules` already has the rule ID.
 
-- [ ] **Step 1: Write the failing tests** (node environment):
+- [x] **Step 1: Write the failing tests** (node environment):
   - No events: `{ rules: [], latest: null }`.
   - `r1` saved at t1 by `dev-a` and again at t3 by `dev-b`, and `r2` at t2: `rules` is r1 (savedAt t1), then r2, and `latest` is r2.
   - A save for a lesson not in the catalog is skipped. A save hidden by a `reset` is gone.
   - In `types.test.ts`: `expectTypeOf<ViewResult<'cheatSheet'>>().toEqualTypeOf<CheatSheetView>()`.
   - In the lesson player's tests: entering `fx-rule` twice in two mounts appends one `heuristic.saved`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement, register, and update the rule step.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(store): cheatSheet view of saved rules`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement, register, and update the rule step.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(store): cheatSheet view of saved rules`.
 
 ### Task 3: The rule index in the content build
 
@@ -155,11 +155,11 @@ export type RuleEntry = { id: Id; lessonId: Id; courseId: Id; unitId: Id; text: 
 
 - `emitContent` writes `rules.ts` (`const data: RuleEntry[] = JSON.parse(...)`, with the generated-file header), and `loaders.ts` gets `rules: () => import('./rules.ts').then((m) => m.default)`. It's one small chunk, so the service worker precaches it like the other generated modules.
 
-- [ ] **Step 1: Write the failing tests:** for a fixture bundle with two lessons, each with one rule step (one `spot: true`), the emitted `rules.ts` deep-equals the two entries in path order. `createContentApi(catalog, loaders).loadRules()` resolves to them. Existing fixtures get a `rules` loader.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/content/build/emit.test.ts src/content/api.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(content): rule index for the cheat sheet`.
+- [x] **Step 1: Write the failing tests:** for a fixture bundle with two lessons, each with one rule step (one `spot: true`), the emitted `rules.ts` deep-equals the two entries in path order. `createContentApi(catalog, loaders).loadRules()` resolves to them. Existing fixtures get a `rules` loader.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/content/build/emit.test.ts src/content/api.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(content): rule index for the cheat sheet`.
 
 ### Task 4: Search
 
@@ -178,16 +178,16 @@ export function highlight(text: string, tokens: readonly string[]): { text: stri
 
 - `fold` maps one UTF-16 unit at a time (lowercase, then the first unit of its NFD form when that is one unit), so ranges found in the folded text line up with the original. No regular expressions are built from input.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `queryTokens('  Grow  the  ')` is `['grow', 'the']`, and `queryTokens('   ')` is `[]`.
   - `matches('More than about 3/4 full? Grow the table.', ['3/4', 'grow'])` is true, `['grow', 'tree']` is false, and `['[']` doesn't throw.
   - `matches('Café rules', ['cafe'])` is true, and `fold('Café').length` is 4.
   - `highlight('Grow the table', ['the', 'grow'])` is `[{ text: 'Grow', hit: true }, { text: ' ', hit: false }, { text: 'the', hit: true }, { text: ' table', hit: false }]`.
   - Speed: 1,000 rule texts of about 80 characters, 50 queries. The median query is under 10 ms (a tripwire for the 100ms target).
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/search`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(search): small folded-text search`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/search`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(search): small folded-text search`.
 
 ### Task 5: The cheat sheet page, card, and summary (needs Task 1 approved)
 

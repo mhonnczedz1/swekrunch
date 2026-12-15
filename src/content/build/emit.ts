@@ -11,6 +11,7 @@ import type {
   FaqIndex,
   LessonQuestion,
   LessonSummary,
+  RuleEntry,
   UnitSummary,
 } from '../types.ts';
 
@@ -69,6 +70,17 @@ export function buildFaqIndex(bundle: ContentBundle): FaqIndex {
       })),
     ),
   };
+}
+
+/** Every rule step in bundle (path) order, then step order. */
+export function buildRuleIndex(bundle: ContentBundle): RuleEntry[] {
+  return bundle.lessons.flatMap((lesson) =>
+    lesson.steps.flatMap((step) =>
+      step.kind === 'rule'
+        ? [{ id: step.id, lessonId: lesson.id, courseId: lesson.courseId, unitId: lesson.unitId, text: step.text, spot: step.spot }]
+        : [],
+    ),
+  );
 }
 
 /** The questions of every lesson in a course, in lesson order. */
@@ -180,6 +192,7 @@ export function emitContent(
   }
   for (const mock of bundle.mocks) data(`mocks/${mock.id}.ts`, 'Mock', SCHEMA_FILE, 'Mock', mock);
   data('faq.ts', 'FaqIndex', TYPES_FILE, 'FaqIndex', buildFaqIndex(bundle));
+  data('rules.ts', 'RuleEntry', TYPES_FILE, 'RuleEntry[]', buildRuleIndex(bundle));
   data('figure-refs.ts', 'FigureRefSite', TYPES_FILE, 'FigureRefSite[]', bundle.figureRefs);
   write('loaders.ts', loadersModule(bundle, join(out, 'loaders.ts'), resolve(contentRoot)));
 }
@@ -201,6 +214,7 @@ function loadersModule(bundle: ContentBundle, outFile: string, contentRoot: stri
     ...bundle.mocks.map((mock) => entry(mock.id, `./mocks/${mock.id}.ts`)),
     '  },',
     `  faq: () => import('./faq.ts').then((m) => m.default),`,
+    `  rules: () => import('./rules.ts').then((m) => m.default),`,
     '  figures: {',
   ];
   for (const id of bundle.lessonsWithFigures) {

@@ -20,11 +20,13 @@ export function RuleView(props: {
 }) {
   const { step, lessonId, unitTitle, questions, figures, savedRules, onSaveFailed } = props;
   const io = useLessonIO();
+  const cheatSheet = io.useView('cheatSheet');
   useEffect(() => {
-    if (savedRules.has(step.id)) return;
+    if (savedRules.has(step.id) || !cheatSheet) return; // wait for the view, so a rule saved before isn't saved again
     savedRules.add(step.id);
+    if (cheatSheet.rules.some((r) => r.ruleId === step.id)) return;
     Promise.resolve(io.append({ type: 'heuristic.saved', payload: { lesson: lessonId, ruleId: step.id } })).catch(onSaveFailed);
-  }, [io, lessonId, step.id, savedRules, onSaveFailed]);
+  }, [io, cheatSheet, lessonId, step.id, savedRules, onSaveFailed]);
 
   return (
     <>

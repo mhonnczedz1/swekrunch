@@ -163,6 +163,17 @@ describe('LessonPlayer', () => {
     expect(io.events().filter((e) => e.type === 'heuristic.saved')).toHaveLength(1);
   });
 
+  test('entering the rule step in two mounts saves the rule once', async () => {
+    const io = newIO();
+    await mount(io);
+    const idx = FIXTURE_LESSON.steps.findIndex((s) => s.kind === 'rule');
+    await click(container.querySelectorAll('ol li button')[idx]!);
+    await remount(io);
+    expect(h1().textContent).toBe('A name turns a search into one step.');
+    await settle();
+    expect(io.events().filter((e) => e.type === 'heuristic.saved')).toHaveLength(1);
+  });
+
   test('the workshop step shows the placeholder', async () => {
     const io = newIO();
     await mount(io);

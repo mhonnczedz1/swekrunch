@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, describe, expect, it } from 'vitest';
 import { ContentNotFoundError, createContentApi } from './api.ts';
-import { buildCatalog, buildFaqIndex, buildPool } from './build/emit.ts';
+import { buildCatalog, buildFaqIndex, buildPool, buildRuleIndex } from './build/emit.ts';
 import { EXAMPLE_FIXTURE_FILES, lessonFixture, makeContentTree, mockFixture, removeFixtureTrees } from './build/fixture-tree.ts';
 import { loadContent } from './build/load.ts';
 import type { ContentApi, ContentLoaders } from './types.ts';
@@ -44,6 +44,7 @@ function setup(): { api: ContentApi; calls: string[] } {
     pool: Object.fromEntries(bundle.courses.map((course) => [course.id, track(`pool:${course.id}`, buildPool(bundle, course.id))])),
     mock: Object.fromEntries(bundle.mocks.map((mock) => [mock.id, track(`mock:${mock.id}`, mock)])),
     faq: track('faq', buildFaqIndex(bundle)),
+    rules: track('rules', buildRuleIndex(bundle)),
     figures: { l1: track('figures:l1', {}) },
   };
   return { api: createContentApi(buildCatalog(bundle), loaders), calls };
@@ -84,6 +85,14 @@ describe('loaders', () => {
     expect((await api.loadLesson('l1')).id).toBe('l1');
     expect((await api.loadMock('m1')).id).toBe('m1');
     expect((await api.loadFaq()).lessons).toEqual([{ q: 'Why?', a: 'Because.', lessonId: 'l1', courseId: 'c1', unitId: 'u1' }]);
+  });
+
+  it('loads the rule index', async () => {
+    const { api, calls } = setup();
+    const rules = await api.loadRules();
+    expect(calls).toEqual(['rules']);
+    expect(Array.isArray(rules)).toBe(true);
+    expect(rules.every((r) => api.getLesson(r.lessonId) !== undefined)).toBe(true);
   });
 
   it('rejects an unknown lesson or mock with ContentNotFoundError', async () => {
