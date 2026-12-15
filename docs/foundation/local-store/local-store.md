@@ -33,8 +33,8 @@ Event types for v1 (the builder may add more, and each new type goes into this d
 | Type | Payload |
 | --- | --- |
 | `lesson.step` | lesson, step ID, step kind |
-| `lesson.check` | lesson, check ID, correct, attempt number, whether it was the Again variant |
-| `lesson.puzzle` | lesson, puzzle ID, one event per Check press: correct, attempt number, hints used so far (0 to 2), revealed |
+| `lesson.check` | lesson, check ID, correct, attempt number, whether it was the Again variant, and optionally hints used (0 to 2), revealed, and the chosen answer |
+| `lesson.puzzle` | lesson, puzzle ID, one event per Check press: correct, attempt number, hints used so far (0 to 2), revealed. A reveal is its own event: correct false, hints used 2, revealed true, attempt = Check presses so far + 1 |
 | `lesson.probe` | lesson, probe ID, self-rating (`missed`, `partly`, `nailed`) |
 | `active` | where (`lesson`, `review`, `quiz`, `mock`, `stories`), the item ID, seconds. Sent in chunks of up to 60 while that screen is visible, and paused after 2 minutes without input **(my call)** |
 | `lesson.done` | lesson |
@@ -221,7 +221,7 @@ export class ImportError extends StoreError {                       // code 'imp
 | Type | Fields |
 | --- | --- |
 | `lesson.step` | `lesson`, `stepId`, `stepKind` |
-| `lesson.check` | `lesson`, `checkId`, `correct` (boolean), `attempt` (integer, 1 or more), `again` (boolean) |
+| `lesson.check` | `lesson`, `checkId`, `correct` (boolean), `attempt` (integer, 1 or more), `again` (boolean), and optional `hintsUsed` (0, 1, or 2), `revealed` (boolean), `response` (string, boolean, or record of strings, as in `quiz.answer`) |
 | `lesson.puzzle` | `lesson`, `puzzleId`, `correct`, `attempt`, `hintsUsed` (0, 1, or 2), `revealed` (boolean) |
 | `lesson.probe` | `lesson`, `probeId`, `rating` (`'missed' \| 'partly' \| 'nailed'`) |
 | `active` | `where` (`'lesson' \| 'review' \| 'quiz' \| 'mock' \| 'stories'`), `itemId`, `seconds` (integer, 1 to 60) |

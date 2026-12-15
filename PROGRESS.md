@@ -116,7 +116,7 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 | --- | --- | --- | --- | --- |
 | [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | local-store, design-system, and voxel-engine Tasks (build order step 4) | nothing |
 | [Content](docs/content/PROGRESS.md) | in progress | yes (stage 2) | content-format Task 9 | design-system Task 10 and voxel-engine Task 6 on main |
-| [Lessons](docs/lessons/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
+| [Lessons](docs/lessons/PROGRESS.md) | building | yes | mockups 20 to 22, then the puzzle and hint UI, the lesson player UI, and the cheat sheet, from fixtures | the lead's approval of mockups 20 to 22; content-format Task 10; design-system Tasks 11 and 12 |
 | [Path home](docs/path-home/PROGRESS.md) | spec only | no | write its detailed plans | the Wave 2 hand-offs in Foundation and Content |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
 | [Mock interviews](docs/mock-interviews/PROGRESS.md) | spec only | no | write its detailed plans | Lessons: the hint control, puzzles, and quiz runner |

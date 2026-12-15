@@ -1,0 +1,87 @@
+.body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--text-body-lh);
+  color: var(--ink);
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}
+
+.p,
+.list {
+  margin: 0 0 var(--space-3);
+}
+
+.list {
+  padding-left: var(--space-5);
+}
+
+.h2,
+.h3 {
+  font-family: var(--font-display);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.h2 {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2-lh);
+  font-weight: var(--text-h2-weight);
+}
+
+.h3 {
+  font-size: var(--text-h3);
+  line-height: var(--text-h3-lh);
+  font-weight: var(--text-h3-weight);
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.link {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+.card {
+  margin: 0 0 var(--space-3);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.cardTitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-lh);
+  letter-spacing: var(--text-caption-tracking);
+  font-weight: 600;
+  text-transform: uppercase;
+  margin: 0 0 var(--space-2);
+}
+
+/* The mockup's .pair: two or more cards side by side, stacked under 560px. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.pair > .card {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

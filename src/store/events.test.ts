@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { checkPayload, newEventId, parseWire } from './events';
-import type { AppendableType, NewEvent } from './events';
+import type { AppendableType, NewEvent, PayloadOf } from './events';
 import { StoreError } from './errors';
 
 function catchError(fn: () => unknown): unknown {
@@ -121,6 +121,53 @@ describe('newEventId', () => {
     const first = newEventId(1767269000000);
     const second = newEventId(1767268000000);
     expect(second > first).toBe(true);
+  });
+});
+
+describe('lesson.check hint and answer fields', () => {
+  const base = { lesson: 'l', checkId: 'c', correct: true, attempt: 1, again: false };
+
+  test('an older payload without the new fields still passes', () => {
+    expect(() => checkPayload('lesson.check', base)).not.toThrow();
+  });
+
+  test('accepts hintsUsed, revealed, and a string response', () => {
+    const result = checkPayload('lesson.check', { ...base, hintsUsed: 2, revealed: true, response: 'b' });
+    expect(result).toMatchObject({ hintsUsed: 2, revealed: true, response: 'b' });
+  });
+
+  test('accepts a boolean response and a record response', () => {
+    expect(() => checkPayload('lesson.check', { ...base, response: true })).not.toThrow();
+    expect(() => checkPayload('lesson.check', { ...base, response: { '0': '1' } })).not.toThrow();
+  });
+
+  test('rejects hintsUsed above 2', () => {
+    const error = catchError(() => checkPayload('lesson.check', { ...base, hintsUsed: 3 }));
+    expect(error).toBeInstanceOf(StoreError);
+    expect((error as StoreError).code).toBe('invalid-event');
+  });
+
+  test('rejects a numeric response', () => {
+    const error = catchError(() => checkPayload('lesson.check', { ...base, response: 4 }));
+    expect(error).toBeInstanceOf(StoreError);
+    expect((error as StoreError).code).toBe('invalid-event');
+  });
+
+  test('the new fields are optional and typed', () => {
+    expectTypeOf<PayloadOf<'lesson.check'>['hintsUsed']>().toEqualTypeOf<0 | 1 | 2 | undefined>();
+    expectTypeOf<PayloadOf<'lesson.check'>['revealed']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<PayloadOf<'lesson.check'>['response']>().toEqualTypeOf<
+      string | boolean | Record<string, string> | undefined
+    >();
+  });
+
+  test('parseWire accepts a lesson.check event with the new fields', () => {
+    const result = parseWire({
+      ...validEnvelope,
+      type: 'lesson.check',
+      payload: { ...base, hintsUsed: 1, revealed: false, response: 'a' },
+    });
+    expect(result).toMatchObject({ ok: true, known: true });
   });
 });
 
