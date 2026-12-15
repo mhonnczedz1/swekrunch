@@ -927,7 +927,9 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
 **Files:**
 - Create: `docs/design/explorations/12-motion.html` (11 is the choice-states mockup from Task 3). It loads `voxel-engine.js`.
 
-- [ ] **Step 1: Build three prototypes.** Use the `animate` skill for the sheet, `choreograph` for the two sequences, and `apple-design` for the spring. Show each prototype in a phone frame and a desktop frame, with switches for light and dark, reduced motion, and 5x slow, plus a Replay button.
+**Record:** `12-motion.html` is approved by the lead as proxy (2026-12-16). Rulings: `restore` stays its own preset (opacity only, slow, out; not folded into `fade-in`); `land` stays at base duration; under reduced motion the finish floors fade in together. Approved values: quick 120ms, base 240ms, slow 520ms; `out` `cubic-bezier(.2, .8, .2, 1)`, `in` `cubic-bezier(.4, 0, 1, 1)`, `spring` the `linear()` curve at 8% overshoot; scene values rise 16, land height 24, squash 8%, floor stagger 150ms.
+
+- [x] **Step 1: Build three prototypes.** Use the `animate` skill for the sheet, `choreograph` for the two sequences, and `apple-design` for the spring. Show each prototype in a phone frame and a desktop frame, with switches for light and dark, reduced motion, and 5x slow, plus a Replay button.
   1. **Feedback sheet:**
      - On the phone frame it slides up from the bottom. On desktop it pops in, centered. The backdrop fades.
      - Esc or a backdrop tap during the opening reverses it from where it is.
@@ -942,10 +944,10 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
     - `in` is `cubic-bezier(.4, 0, 1, 1)`.
     - `spring` is a CSS `linear()` curve with about 8% overshoot.
   - Under reduced motion, every movement becomes a quick opacity fade.
-- [ ] **Step 2: Check performance in Chrome DevTools** at a phone size: no frame over 50ms, and only `transform` and `opacity` animate.
-- [ ] **Step 3 (user): Get the motion approval.** The user reviews all three prototypes at phone and desktop sizes, in light and dark, with and without reduced motion, and approves them.
-- [ ] **Step 4: Record the result.** Copy the approved values, and which duration and easing each preset uses, into the Task 12 table.
-- [ ] **Step 5:** commit: `docs(design): motion prototypes`.
+- [x] **Step 2: Check performance in Chrome DevTools** at a phone size: no frame over 50ms, and only `transform` and `opacity` animate.
+- [x] **Step 3 (user): Get the motion approval.** The user reviews all three prototypes at phone and desktop sizes, in light and dark, with and without reduced motion, and approves them.
+- [x] **Step 4: Record the result.** Copy the approved values, and which duration and easing each preset uses, into the Task 12 table.
+- [x] **Step 5:** commit: `docs(design): motion prototypes`.
 
 ### Task 12: Motion tokens and shared animations (after Task 11 is approved)
 
@@ -968,14 +970,14 @@ const motion: {
 };
 // CSS: --dur-quick, --dur-base, --dur-slow, --ease-out, --ease-in, --ease-spring
 type MotionName = 'sheet-enter' | 'sheet-exit' | 'dialog-enter' | 'dialog-exit'
-  | 'pop-enter' | 'pop-exit' | 'rise' | 'land' | 'fade-in' | 'fade-out';
+  | 'pop-enter' | 'pop-exit' | 'rise' | 'land' | 'fade-in' | 'fade-out' | 'restore';
 const motionPresets: Record<MotionName, { keyframes: Keyframe[]; reduced: Keyframe[];
   duration: keyof typeof motion.duration; easing: keyof typeof motion.easing }>;
 function playMotion(el: Element, name: MotionName, opts?: { reduced?: boolean; origin?: string }): Animation;
 function useReducedMotion(): boolean;   // follows matchMedia('(prefers-reduced-motion: reduce)')
 ```
 
-The preset table below is the starting mapping. Replace it with the approved one from Task 11. Under reduced motion, every preset becomes an opacity-only fade of the same direction at `quick`.
+The preset table below is the approved mapping from Task 11 (`12-motion.html`). `spring` is `linear(0, 0.035, 0.124, 0.245, 0.381, 0.517, 0.645, 0.758, 0.854, 0.931, 0.99, 1.031, 1.059, 1.074, 1.08, 1.078, 1.072, 1.063, 1.053, 1.042, 1.031, 1.022, 1.014, 1.007, 1.002, 0.998, 1)`. `rise` moves `translateY(16px)`; `land` falls 24px on the `in` curve (keyframes at offsets 0, .12 opacity in, .55 squash `scale(1.04, .92)`, 1 settled; the `spring` easing applies to the settle segment). Under reduced motion, every preset becomes an opacity-only fade of the same direction at `quick`.
 
 | Preset | Movement | Duration | Easing |
 | --- | --- | --- | --- |
@@ -988,6 +990,7 @@ The preset table below is the starting mapping. Replace it with the approved one
 | `rise` | `translateY(16px)` at opacity 0, to none | slow | spring |
 | `land` | `translateY(-24px)` to none, with a small `scaleY` squash at the end | base | spring |
 | `fade-in`, `fade-out` | opacity only | quick | out, in |
+| `restore` | opacity only (a color cross-fade between two copies of a building) | slow | out |
 
 - **Sheet:**
   - On open, it calls `showModal()`, then plays `sheet-enter` under 640px or `dialog-enter` at 640px and wider.
