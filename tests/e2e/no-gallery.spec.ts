@@ -16,3 +16,10 @@ test('the production build has no gallery', async ({ request }) => {
   const hits = [...files('.next/static')].filter((f) => readFileSync(f, 'utf8').includes('data-section'));
   expect(hits).toEqual([]);
 });
+
+test('the production build has no engine lab', async ({ request }) => {
+  const res = await request.get('/dev/engine');
+  expect(res.status()).toBe(404);
+  const hits = [...files('.next/static')].filter((f) => readFileSync(f, 'utf8').includes('data-engine-lab'));
+  expect(hits).toEqual([]);
+});
