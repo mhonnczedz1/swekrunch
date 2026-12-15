@@ -78,7 +78,11 @@
   border: var(--border-w) solid var(--line-control);
   border-radius: var(--radius);
   cursor: pointer;
-  touch-action: manipulation;
+  /* The blocks are dragged, so the browser must not scroll or select from them. Nothing else on the page sets this. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .txt {
@@ -155,4 +159,42 @@
   .blk[data-carrying] {
     animation: fade-in 200ms linear;
   }
+}
+
+/* Pointer drag, from 06-lesson.html and 20-puzzle-states.html. Only transforms and opacity move. */
+.ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+  opacity: 0.96;
+  padding-inline-start: calc(12px + 22px * var(--indent, 0));
+  box-shadow: var(--shadow-hot);
+  will-change: transform;
+}
+
+.ph {
+  box-sizing: border-box;
+  width: 100%;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+/* Out of the layout but still rendered, so the pointer stays captured by it. display: none can release it. */
+.gone {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dim {
+  opacity: 0.25;
+}
+
+.slotsOver {
+  border-color: var(--accent);
 }

@@ -1,13 +1,16 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { PuzzleShape } from '@/content/puzzle-rules';
 import { PUZZLE_COPY, announce, blockLabel } from './copy';
 import type { AnnounceEvent } from './copy';
-import { bankIds, dropCarry, moveCarry, pickUp, previewOrder, toggleTap } from './model';
+import { BANK_PLACEHOLDER_PX } from './drag';
+import { bankIds, dropCarry, moveCarry, moveTo, pickUp, previewOrder, removeId, toggleTap } from './model';
 import type { Carry } from './model';
 import { pseudoTokens } from './pseudo';
+import { useBlockDrag } from './use-block-drag';
 import styles from './block-puzzle.module.css';
 
 export type PuzzleMarks =
@@ -46,6 +49,7 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
   const carry = locked ? null : carryState; // a lock ends any carry
   const [message, setMessage] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
+  const answerRef = useRef<HTMLOListElement>(null);
   const moving = useRef(false);
 
   const textOf = (id: string) => puzzle.blocks.find((b) => b.id === id)?.text ?? '';
@@ -70,8 +74,7 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
     say({ kind: 'cancelled', text: textOf(c.id) });
   };
 
-  const onClick = (event: MouseEvent, id: string) => {
-    if (locked || event.detail === 0) return;
+  const tap = (id: string) => {
     const next = toggleTap(placed, id);
     const added = next.length > placed.length;
     onChange(next);
@@ -80,6 +83,27 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
         ? { kind: 'added', text: textOf(id), position: next.length, count: next.length }
         : { kind: 'removed', text: textOf(id) },
     );
+  };
+
+  const onDrop = (id: string, target: number | 'bank') => {
+    if (target === 'bank') {
+      if (!placed.includes(id)) return; // a bank block dropped outside stays where it was
+      const next = removeId(placed, id);
+      onChange(next);
+      say({ kind: 'dropped', text: textOf(id), target: 'bank', count: next.length });
+      return;
+    }
+    const next = moveTo(placed, id, target);
+    if (next.join('\u0000') !== placed.join('\u0000')) onChange(next);
+    say({ kind: 'dropped', text: textOf(id), target: next.indexOf(id), count: next.length });
+  };
+
+  const { onPointerDown, consumeClick, drag } = useBlockDrag({ answerRef, placed, locked, onDrop, onTap: tap });
+
+  const onClick = (event: MouseEvent, id: string) => {
+    // A pointer gesture already acted (tap or drop). Keyboard activation (detail 0) is handled on keydown.
+    if (locked || event.detail === 0 || consumeClick()) return;
+    tap(id);
   };
 
   const onKeyDown = (event: KeyboardEvent, id: string) => {
@@ -130,6 +154,7 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
           ? 'problem'
           : undefined;
     const carrying = carry?.id === id;
+    const isSource = drag?.id === id;
     const label = inAnswer
       ? blockLabel(text, { in: 'answer', position: position + 1, count: answer.length })
       : blockLabel(text, { in: 'bank' });
@@ -138,6 +163,7 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
       mark === 'good' && styles.good,
       mark === 'problem' && styles.bad,
       !inAnswer && locked && styles.done,
+      isSource && !inAnswer && styles.dim,
     ]
       .filter(Boolean)
       .join(' ');
@@ -147,10 +173,12 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
         data-block-id={id}
         data-mark={mark}
         data-carrying={carrying ? '' : undefined}
+        data-source={isSource ? '' : undefined}
         aria-disabled={locked ? 'true' : undefined}
         aria-label={mark === 'problem' ? `${label}. ${PUZZLE_COPY.problem}` : label}
         className={classes}
-        style={inAnswer ? ({ '--indent': indentOf(id) } as React.CSSProperties) : undefined}
+        style={inAnswer ? ({ '--indent': indentOf(id) } as CSSProperties) : undefined}
+        onPointerDown={(e) => onPointerDown(e, id)}
         onClick={(e) => onClick(e, id)}
         onKeyDown={(e) => onKeyDown(e, id)}
         onBlur={() => onBlur(id)}
@@ -178,23 +206,52 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
     );
   };
 
+  // While dragging, the source stays in the list but hidden (from the answer), and a placeholder opens
+  // at the drop index, counted among the other answer blocks.
+  const placeholder = drag?.placeholder ?? null;
+  const placeholderHeight = drag && answer.includes(drag.id) ? drag.ghost.height : BANK_PLACEHOLDER_PX;
+  const answerItems: ReactNode[] = [];
+  const placeholderItem = (
+    // A new key per index, so React inserts the placeholder without moving the other items. Moving the
+    // hidden source block in the DOM would make the browser drop its pointer capture.
+    <li key={`\u0000placeholder-${placeholder}`} aria-hidden="true" className={styles.slot}>
+      <div className={styles.ph} style={{ height: placeholderHeight }} />
+    </li>
+  );
+  let others = 0;
+  answer.forEach((id, i) => {
+    if (drag?.id === id) {
+      answerItems.push(
+        <li key={id} className={`${styles.slot} ${styles.gone}`}>
+          {renderBlock(id, 'answer', i)}
+        </li>,
+      );
+      return;
+    }
+    if (placeholder === others) answerItems.push(placeholderItem);
+    others += 1;
+    answerItems.push(
+      <li key={id} className={styles.slot}>
+        {renderBlock(id, 'answer', i)}
+      </li>,
+    );
+  });
+  if (placeholder !== null && placeholder === others) answerItems.push(placeholderItem);
+
   return (
     <div ref={rootRef} className={styles.puzzle}>
       <ol
+        ref={answerRef}
         aria-label={PUZZLE_COPY.answerLabel}
-        className={`${styles.slots} ${locked ? styles.locked : ''}`}
+        className={`${styles.slots} ${locked ? styles.locked : ''} ${placeholder !== null ? styles.slotsOver : ''}`}
       >
-        {answer.length === 0 ? (
+        {answer.length === 0 && placeholder === null ? (
           <li className={styles.emptyCopy}>
             <p>{PUZZLE_COPY.empty}</p>
             <p>{PUZZLE_COPY.emptyKeys}</p>
           </li>
         ) : (
-          answer.map((id, i) => (
-            <li key={id} className={styles.slot}>
-              {renderBlock(id, 'answer', i)}
-            </li>
-          ))
+          answerItems
         )}
       </ol>
       <ul aria-label={PUZZLE_COPY.bankLabel} className={`${styles.bank} ${preview?.overBank ? styles.over : ''}`}>
@@ -204,6 +261,24 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
           </li>
         ))}
       </ul>
+      {drag &&
+        createPortal(
+          <div
+            data-ghost=""
+            aria-hidden="true"
+            className={`${styles.blk} ${styles.ghost}`}
+            style={
+              {
+                width: drag.ghost.width,
+                transform: `translate3d(${drag.ghost.x}px, ${drag.ghost.y}px, 0) rotate(-1.2deg)`,
+                '--indent': answer.includes(drag.id) ? indentOf(drag.id) : 0,
+              } as CSSProperties
+            }
+          >
+            <PseudoText text={textOf(drag.id)} />
+          </div>,
+          document.body,
+        )}
       <div aria-live="assertive" className="visually-hidden">
         {message}
       </div>

@@ -371,8 +371,8 @@ export function useBlockDrag(opts: {
 - **Touch:** blocks have `touch-action: none`, `user-select: none`, `-webkit-user-select: none`, and `-webkit-touch-callout: none`. Nothing else on the page sets `touch-action`.
 - **Lab** (`/dev/puzzle`): `PuzzleLab` holds `placed`, `marks`, and the hint level in React state and shows `BlockPuzzle`, `HintFlow`, and a Check button (enabled by `canCheck`). It logs the events the builders return into a list instead of the store. The root element exposes `data-placed` (comma-joined), `data-marks`, `data-level`, and `data-log` (JSON). A 1500px spacer under it makes the page scrollable.
 
-- [ ] **Step 1: Write the failing unit tests** in `drag.test.ts`: `passedThreshold(3, 4)` is false and `(4, 5)` is true. `dropIndex(5, [{ top: 0, height: 20 }, { top: 20, height: 20 }])` is 0, `(25, ...)` is 1, and `(45, ...)` is 2. `isOverAnswer` is true 20px outside the rect and false 30px outside. `edgeScroll(10, 800)` is -12, `(790, 800)` is 12, and `(400, 800)` is 0.
-- [ ] **Step 2: Write the failing e2e tests** in `puzzle.spec.ts` (at `/dev/puzzle`; locators inside the lab's root):
+- [x] **Step 1: Write the failing unit tests** in `drag.test.ts`: `passedThreshold(3, 4)` is false and `(4, 5)` is true. `dropIndex(5, [{ top: 0, height: 20 }, { top: 20, height: 20 }])` is 0, `(25, ...)` is 1, and `(45, ...)` is 2. `isOverAnswer` is true 20px outside the rect and false 30px outside. `edgeScroll(10, 800)` is -12, `(790, 800)` is 12, and `(400, 800)` is 0.
+- [x] **Step 2: Write the failing e2e tests** in `puzzle.spec.ts` (at `/dev/puzzle`; locators inside the lab's root):
   - **Pointer** (`desktop`, `desktop-dark`): drag a, b, c, d, g, e, f from the bank into the answer with `page.mouse` (down, 10 moves, up), press Check: `data-marks` is `solved` and `data-log` holds one `lesson.puzzle` with `correct: true, attempt: 1`.
   - **Reorder and drag out** (desktop): with all seven placed, drag f above g, and `data-placed` changes to match. Drag x in, then out past the answer, and x is back in the bank.
   - **Touch** (`phone`, `phone-dark`, Chromium): solve with CDP `Input.dispatchTouchEvent` (touchStart, 10 touchMoves, touchEnd per block). `window.scrollY` is the same before and after each drag. A touch swipe that starts on the prompt text changes `scrollY`.
@@ -381,10 +381,10 @@ export function useBlockDrag(opts: {
   - **Distractor and first broken rule:** place x plus all seven and Check: `data-marks` names x. Clear, then place b, a, c, d, e, g, f and Check: it names b.
   - **Cancelled drag** (desktop): start a drag past the threshold, dispatch `pointercancel` on the block: no `[data-ghost]` exists and `data-placed` is unchanged.
   - **Hints and reveal:** three hint presses, with a double click on the third: `data-level` is 3, `data-placed` equals the answer, `data-log` holds exactly one event with `revealed: true`, and a tap on a block changes nothing.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle`. Expected: FAIL.
-- [ ] **Step 4:** implement `drag.ts`, `useBlockDrag`, its wiring in `BlockPuzzle`, and the lab.
-- [ ] **Step 5:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
-- [ ] **Step 6 (controller):** commit `feat(puzzle): pointer and touch drag, lab page, and e2e`. This ends phase 1: commit the tracker (with `docs/lessons/PROGRESS.md` and the root Status row), then open the PR and message the lead as `CLAUDE.md` describes. It's the hand-off "the hint control and puzzles on `main`" that Mock interviews waits on, so the message lists the public API in `src/features/hints/index.ts` and `src/features/puzzle/index.ts`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle`. Expected: FAIL.
+- [x] **Step 4:** implement `drag.ts`, `useBlockDrag`, its wiring in `BlockPuzzle`, and the lab.
+- [x] **Step 5:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 6 (controller):** commit `feat(puzzle): pointer and touch drag, lab page, and e2e`. This ends phase 1: commit the tracker (with `docs/lessons/PROGRESS.md` and the root Status row), then open the PR and message the lead as `CLAUDE.md` describes. It's the hand-off "the hint control and puzzles on `main`" that Mock interviews waits on, so the message lists the public API in `src/features/hints/index.ts` and `src/features/puzzle/index.ts`.
 
 ### Task 8: Motion pass (needs design-system Task 12 on `main`)
 
