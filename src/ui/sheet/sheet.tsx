@@ -12,6 +12,18 @@ const FOCUSABLE =
 const PRESSABLE = 'button, a[href], [role="button"], summary, input, select, textarea';
 const NATIVELY_FOCUSABLE = new Set(['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
 
+// The last control pressed, tracked for the whole page from the first import. A sheet mounts only after
+// the press that opens it, so a tracker inside the sheet would miss that press.
+let lastPressed: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  const record = (e: Event) => {
+    if (e.type === 'keydown' && !['Enter', ' '].includes((e as KeyboardEvent).key)) return;
+    const t = e.target instanceof Element ? e.target.closest<HTMLElement>(PRESSABLE) : null;
+    if (t) lastPressed = t;
+  };
+  for (const type of ['pointerdown', 'click', 'keydown'] as const) document.addEventListener(type, record, true);
+}
+
 function defaultFallback(): HTMLElement | null {
   return document.querySelector<HTMLElement>('main');
 }
@@ -40,7 +52,6 @@ export function Sheet({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const lastPressRef = useRef<HTMLElement | null>(null);
   const needsReturnRef = useRef(false);
   const downOnBackdrop = useRef(false);
   // Latest props for effects that must not re-run when they change.
@@ -49,27 +60,21 @@ export function Sheet({
     latest.current = { initialFocus, returnFocusFallback };
   });
 
-  // Safari does not focus a button on click or tap, so remember the last pressed control ourselves.
-  useEffect(() => {
-    const record = (e: Event) => {
-      if (e.type === 'keydown' && !['Enter', ' '].includes((e as KeyboardEvent).key)) return;
-      const t = e.target instanceof Element ? e.target.closest<HTMLElement>(PRESSABLE) : null;
-      if (t) lastPressRef.current = t;
-    };
-    const types = ['pointerdown', 'click', 'keydown'] as const;
-    for (const type of types) document.addEventListener(type, record, true);
-    return () => {
-      for (const type of types) document.removeEventListener(type, record, true);
-    };
-  }, []);
-
   // Put focus back on the opener, or on the fallback when the opener is gone.
   const returnFocus = () => {
     if (!needsReturnRef.current) return;
     needsReturnRef.current = false;
-    const opener = openerRef.current;
+    const first = openerRef.current;
     openerRef.current = null;
-    if (opener && opener.isConnected) {
+    // Safari leaves focus on the old control, which may have locked by now: use the last pressed one.
+    const usable = (el: HTMLElement | null) =>
+      el !== null &&
+      el.isConnected &&
+      !dialogRef.current?.contains(el) &&
+      !(el as HTMLButtonElement).disabled &&
+      el.getAttribute('aria-disabled') !== 'true';
+    const opener = usable(first) ? first : usable(lastPressed) ? lastPressed : null;
+    if (opener) {
       opener.focus({ preventScroll: true });
       return;
     }
@@ -89,7 +94,7 @@ export function Sheet({
     if (open && !dialog.open) {
       const active = document.activeElement;
       const unfocused = !active || active === document.body || active === document.documentElement;
-      openerRef.current = unfocused ? lastPressRef.current : (active as HTMLElement);
+      openerRef.current = unfocused ? lastPressed : (active as HTMLElement);
       needsReturnRef.current = true;
       dialog.showModal();
       const target =

@@ -535,7 +535,7 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
 - Consumes: `LessonPlayer`, `createMemoryIO` with `persistKey: 'swk-lesson-lab'`, and the fixtures.
 - `/dev/lesson` renders `LessonPlayer` over the fixture with `backHref="/dev/lesson"`, and exposes the memory IO's events as JSON in `data-events` on its root. `?reset=1` clears the session key.
 
-- [ ] **Step 1: Write the failing e2e tests** (all 6 projects unless noted):
+- [x] **Step 1: Write the failing e2e tests** (all 6 projects unless noted):
   - **Every step kind:** walk all 11 steps. Each shows its kicker and `h1`, and every step except Build and Workshop has an `svg[role="img"]` with a `figcaption`.
   - **Formats:** the true or false check by tap, and the matching check by tap and by its selects.
   - **Modal:** a wrong answer opens the dialog. Esc closes it without moving on, a tap at (5, 5) does the same, and Continue moves on. Focus returns to the footer button after Esc.
@@ -545,10 +545,10 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Finish:** `scrollY` is 0, and Back to path works.
   - **Text at 200%** (phone projects): with `html { font-size: 32px }`, no step scrolls sideways (`scrollWidth <= innerWidth`).
   - **Reduced motion:** with `reducedMotion: 'reduce'`, every Animation in `document.getAnimations()` animates only `opacity` (true trivially until Task 16).
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-lab`. Expected: FAIL.
-- [ ] **Step 3:** implement the lab.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `test(lesson): lesson lab and its Playwright suite`. This ends phase 2 (Tasks 1 to 12): commit the trackers.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-lab`. Expected: FAIL.
+- [x] **Step 3:** implement the lab.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `test(lesson): lesson lab and its Playwright suite`. This ends phase 2 (Tasks 1 to 12): commit the trackers.
 
 ### Task 13: The real route (needs content-format Task 10 on `main`, and the lead's go-ahead for the layout move)
 

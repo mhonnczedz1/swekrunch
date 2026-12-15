@@ -30,3 +30,17 @@ test('the production build has no puzzle lab', async ({ request }) => {
   const hits = [...files('.next/static')].filter((f) => readFileSync(f, 'utf8').includes('data-puzzle-lab'));
   expect(hits).toEqual([]);
 });
+
+test('the production build has no lesson lab', async ({ request }) => {
+  const res = await request.get('/dev/lesson');
+  expect(res.status()).toBe(404);
+  const hits = [...files('.next/static')].filter((f) => readFileSync(f, 'utf8').includes('data-lesson-lab'));
+  expect(hits).toEqual([]);
+});
+
+test('the production build has no cheat sheet lab', async ({ request }) => {
+  const res = await request.get('/dev/cheat-sheet');
+  expect(res.status()).toBe(404);
+  const hits = [...files('.next/static')].filter((f) => readFileSync(f, 'utf8').includes('data-cheat-lab'));
+  expect(hits).toEqual([]);
+});

@@ -186,7 +186,7 @@
   flex: 1;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 640px) {
   .footer {
     flex-direction: row;
     align-items: center;

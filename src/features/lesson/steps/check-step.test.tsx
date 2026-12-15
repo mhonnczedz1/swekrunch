@@ -82,6 +82,22 @@ describe('Check step', () => {
     expect(document.activeElement).toBe(h.footerButton('Continue'));
   });
 
+  test('Esc returns focus to the footer button when Safari left focus on the option that then locked', async () => {
+    const io = newIO();
+    await h.mount(io);
+    await h.goTo('fx-check-choice');
+    const option = optionButton('Walk the whole row');
+    await h.click(option);
+    act(() => option.focus()); // Safari does not focus the button it taps, so focus stays on the option
+    await h.click(h.footerButton('Check'));
+    await act(async () => {
+      h.dialog()!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      h.dialog()!.dispatchEvent(new Event('close'));
+    });
+    await h.settle();
+    expect(document.activeElement).toBe(h.footerButton('Continue'));
+  });
+
   test('Continue in the dialog moves to the next step', async () => {
     const io = newIO();
     await wrongChoice(io);
