@@ -355,14 +355,14 @@ export function QuestionView(props: {
 - **True or false:** two `Choice` buttons, "True" then "False" (not shuffled).
 - **Matching:** left items in authored order. The right side is in `seededOrder`. Tap a left item (it shows as pressed), then a right one, to pair them. Paired items share a number badge, so color isn't the only signal. Tapping a paired left item unpairs it. For keyboard and screen readers, each left row also has a `<select aria-label="Match for <left text>">` listing "Choose a match" and the right items. Choosing a right item already used moves it. Once final, each row is marked right or wrong, and a wrong row shows its right match.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `seededOrder(4, 'q:1')` is the same on every call and is a permutation of 0 to 3. Over the seeds `a:1`, `b:1`, and `c:1`, at least two orders differ.
   - `grade`: choice right and wrong (with the picked option's `why`). True or false. Match with one wrong pair gives `wrongPairs: [i]`. `isComplete` is false for a partial match. `answerOf` for a 3-pair match is `{ '0': '0', '1': '1', '2': '2' }`.
   - `QuestionView`: choice options appear in `seededOrder`, a click calls `onResponse` with the option ID, and with `final` the right option has `result="right"`, the wrong pick `result="wrong"`, and every button is disabled. True or false: `aria-pressed` follows `response`. Match: tapping left 0 then a right item calls `onResponse({ '0': <its index> })`, the select does the same, and choosing a used right item moves it. With `revealed`, the right answer is marked with no pick.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/questions`. Expected: FAIL.
-- [ ] **Step 3:** implement, with the styles approved in `21-lesson-additions.html`.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(questions): choice, true or false, and matching views`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/questions`. Expected: FAIL.
+- [x] **Step 3:** implement, with the styles approved in `21-lesson-additions.html`.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(questions): choice, true or false, and matching views`.
 
 ### Task 7: The player shell and the reading steps (needs Tasks 1 to 5)
 
