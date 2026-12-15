@@ -69,7 +69,7 @@ Part of **Path home**. Building popovers, the Resume bar, the desktop nav and si
   - Desktop (900px and wider): the frame's nav column is 200px. On the path home, the main column is a grid of `minmax(0, 1fr)` and a right panel of `clamp(220px, 24vw, 300px)` (220px at 900, 300px at 1250 and wider). At exactly 900px that leaves the path column 480px, room for a 300px island and its 80px zigzag on each side. The panel is `position: sticky` at the top and scrolls on its own when taller than the viewport.
   - Phone: only the header's logo row (logo, streak, toggle) is sticky at the top. The daily card sits under it and scrolls away with the page, so it takes no room on a short screen or at 200% text; the path opens centered on the suggested unit. The Resume bar is fixed 10px above the tab bar, 12px from each side, and the path gets that much extra space at its end.
   - The frame defines `--tabbar-h` (design-system Task 9's height: `10px + var(--tap-min) + max(12px, env(safe-area-inset-bottom)) + var(--border-w)`) and reserves it at the end of `.content`.
-- **Approved by the lead as proxy (2026-12-15), from `docs/design/explorations/15-navigation.html`.** Later tasks use these values:
+- **Approved by the lead as proxy (2026-12-16, after the browser checks), from `docs/design/explorations/15-navigation.html`. The selected-tab underline color stays the user's call.** Later tasks use these values:
   - **Layout widths:** nav column 200px; right panel `clamp(220px, 24vw, 300px)`; path column 480px at exactly 900px. The daily card wrapping to two lines in the 220px panel at 900px is accepted. Island 236px wide on the phone (54px zigzag) and 300px on desktop (80px zigzag).
   - **Header and daily card:** under 900px only the logo row (logo, streak, toggle) is sticky. The daily card sits under it and scrolls away with the path (the path opens centered on the suggested unit). The Resume bar is fixed 10px above the tabs, 12px from each side.
   - **Copy:** as in the popover, Resume bar, panel, and nav tables above. The popovers use the kicker `<unit> · Lesson <n> · <state>`. The streak is a number with "days" or "day streak", with no icon or reward.
@@ -228,7 +228,7 @@ docs/design/explorations/15-navigation.html the Task 1 mockup (14 is taken by 14
   - desktop: the left nav with every item, the counts, the logo, the toggle, and `Sign in to sync` (plus the username variant); the right panel with every card (both daily states, review with a count and with nothing due) and the MVP set (Up next and course progress only); the 900px frame with nothing scrolling sideways
   - motion: the popover growing from its building (`pop-enter` from `12-motion.html`, or 07's feel if 12 isn't approved yet), the tab press state, the Resume bar press, and the reduced-motion fades
 - [x] **Step 2:** open it with Playwright MCP at 360 by 800, 900 by 800, and 1280 by 800 in both themes, save screenshots to `/tmp/swk-shots/navigation/`, and check that nothing scrolls sideways and text at 360 is at least 11px.
-- [x] **Step 3 (user):** approved by the lead as proxy (2026-12-15), not by the user directly; the user's own sign-off is still open (see Decisions). The user reviews and approves the mockup in this session (or names the lead as proxy for it; record who approved). A message from another session isn't approval by itself.
+- [x] **Step 3 (user):** approved by the lead as proxy (2026-12-16), not by the user directly; the user's own sign-off is still open (see Decisions). The user reviews and approves the mockup in this session (or names the lead as proxy for it; record who approved). A message from another session isn't approval by itself.
 - [x] **Step 4:** (done, under Decisions, marked approved by the lead as proxy) record the approved layout widths, header and daily card placement, copy, and press states under Decisions (mark them approved). If the user changed any, list the new values there; later tasks use them.
 
 ### Task 2: Popover copy and routes
@@ -673,10 +673,10 @@ For each source:
 
 ## Tracker
 
-- [ ] Task 1: Navigation mockup (user approval)
+- [x] Task 1: Navigation mockup (user approval)
   - [x] Step 1: Build `15-navigation.html`
   - [x] Step 2: Check at 360, 900, and 1280 wide, both themes
-  - [x] Step 3 (user): Approved by the lead as proxy (2026-12-15)
+  - [x] Step 3 (user): Approved by the lead as proxy (2026-12-16)
   - [x] Step 4: Decisions updated with the approved values
 - [ ] Task 2: Popover copy and routes
   - [ ] Step 1: Failing tests

@@ -1,10 +1,10 @@
 # Path home progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** plans approved by the lead as proxy; mockups 13 to 15 built and browser-checked (14 and 15 await the lead's approval); islands Phase A (Tasks 2 to 4) built
+- **Status:** plans and mockups 13 to 15 approved by the lead as proxy; islands Phase A (Tasks 2 to 4) built, verify running
 - **Active:** yes
 - **Next:** open the Phase A PR and hand off to the lead; then swek Task 2 and the popovers tests that don't need the engine
-- **Waiting on:** the lead's approval of mockups 14 and 15; the engine for Phase B
+- **Waiting on:** the Phase A review; the engine for Phase B
 
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 

@@ -5,7 +5,7 @@ Part of **Path home**. The mascot: a small, original cube builder bot with a vis
 ## Spec
 
 - **On the path home:** Swek stands on the top of the suggested lesson's building (the "You are here" unit) and idles by hopping between rooftops on that island. Hops move through world coordinates and are depth-sorted with `placeActor`, so Swek is never drawn over something in front of him.
-- **When nothing is suggested** (every lesson built): Swek stands on the last building of the top unit. **(my call, shown in the Task 1 mockup)**
+- **When nothing is suggested** (every lesson built): Swek stands on the last building of the top unit. **(approved by the lead as proxy (2026-12-16), from `14-swek.html`)**
 - **Idle hops:** a random built rooftop on his island, a short rest, then back home, repeated (07's loop). A hop over a taller building clears it. With no built rooftop on his island, he stands still.
 - **When the suggested lesson changes while the path is open** (another tab, or sync): on the same island he hops to the new building; on another island he appears there. There is only ever one Swek.
 - **In the feedback modal:** Swek stands on a built block when an answer is right, and on an empty lot when it isn't.
@@ -31,7 +31,7 @@ Part of **Path home**. The mascot: a small, original cube builder bot with a vis
 - **No snapping back:** the scene's `actors` prop holds the home from when Swek's island first rendered (kept in state per unit). Later moves go through the handle, so the engine never snaps him to a stale prop.
 - **Feedback poses (from `06-lesson.html`):** a single block, `learned` when right or `lot` when wrong, at (0, 0, 0), with a `robot` item at (0, 0, 1), at u 26 and pad 0.25. The robot is a static item (no actor), so the pose matches the engine's `feedback-right` and `feedback-wrong` fixtures. `<SwekPose>` fills the feedback dialog's 72px `art` slot and is `aria-hidden`.
 - **Finish pose (from `06-lesson.html`):** the lesson player builds the island with `islandScene(unit, theme, { u: 40, pad: 0.4 })`, and `finishPose(island, lessonId)` returns Swek's spot (`at`, the new building's `top`, which is 06's (2, 1, 2) for the third Hash Maps lesson), his starting point `from` (`LAND_DROP = 1.5` blocks above), and the IDs to rise. The lesson player runs the sequence: `riseIn(riseIds)`, then it adds the Swek actor at `from` and calls `playLanding`, then the text appears. `playLanding` is a straight drop (`height: 0`). With reduced motion, it only places him at `at`.
-- **Mockup (my call):** the approved mockups show Swek only on scaffolding, and never over a taller building. His spot on a lot or on dark scrap, the all-built spot, the arc over a tower, resting partly hidden behind one, the pause rules, and a changed suggestion are new, so Task 1 mocks them first. The feedback poses are 06's, unchanged.
+- **Mockup (approved by the lead as proxy (2026-12-16), after the browser checks; Swek must not resemble Wall-E):** the approved mockups show Swek only on scaffolding, and never over a taller building. His spot on a lot or on dark scrap, the all-built spot, the arc over a tower, resting partly hidden behind one, the pause rules, and a changed suggestion are new, so Task 1 mocks them first. The feedback poses are 06's, unchanged.
 
 ## Acceptance
 
@@ -154,8 +154,8 @@ Every Swek state below that 07 and 06 don't already show is visible, so it is mo
   - the right and wrong feedback poses at 72px, as in 06, for side-by-side review
   - a note listing what makes Swek original (cube body, flat visor with two small eyes, side ridges, one antenna) and what is never added (treads, arms, a neck, binocular eyes, a mouth)
 - [x] **Step 2:** open it with Playwright MCP at 360 by 800 and 1280 by 800 in both themes, with reduced motion on and off, and save screenshots to `/tmp/swk-shots/swek/`. Check that nothing scrolls sideways and that Swek never stands inside or over the front of the tower.
-- [ ] **Step 3 (user, or the lead as proxy):** the mockup is reviewed and approved. Record who approved it and when.
-- [ ] **Step 4:** record the approved all-built spot, clearance, idle numbers, landing drop, and hop duration under Decisions (replace "my call" with "approved"). If any value changed, list it there, and Tasks 3 and 4 use it.
+- [x] **Step 3 (user, or the lead as proxy):** approved by the lead as proxy (2026-12-16), not by the user directly; the user's own sign-off is still open.
+- [x] **Step 4:** (no value changed; the Decisions marked "shown in the Task 1 mockup" are now approved, the rest stay my call) record the approved all-built spot, clearance, idle numbers, landing drop, and hop duration under Decisions (replace "my call" with "approved"). If any value changed, list it there, and Tasks 3 and 4 use it.
 
 ### Task 2: Stage contract and poses
 
@@ -479,11 +479,11 @@ Waits for islands Task 10 on `main` (or on this branch).
 
 ## Tracker
 
-- [ ] Task 1: Swek mockup (approval)
+- [x] Task 1: Swek mockup (approval)
   - [x] Step 1: Build `14-swek.html`
   - [x] Step 2: Check at phone and desktop sizes, both themes, reduced motion
-  - [ ] Step 3 (user, or the lead as proxy): Approved
-  - [ ] Step 4: Decisions updated with the approved values
+  - [x] Step 3 (user, or the lead as proxy): Approved by the lead as proxy (2026-12-16)
+  - [x] Step 4: Decisions updated with the approved values
 - [ ] Task 2: Stage contract and poses
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
