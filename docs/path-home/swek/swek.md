@@ -144,7 +144,7 @@ Every Swek state below that 07 and 06 don't already show is visible, so it is mo
 
 **Files:** create `docs/design/explorations/14-swek.html` (loads `voxel-engine.js`, no other scripts).
 
-- [ ] **Step 1:** build the mockup from 07's styles, `islandScene` (with the islands slot rule), and its `hop`. Phone (360 wide) and desktop frames, a light and dark switch, a reduced-motion switch, and a 5x slow switch. It shows:
+- [x] **Step 1:** build the mockup from 07's styles, `islandScene` (with the islands slot rule), and its `hop`. Phone (360 wide) and desktop frames, a light and dark switch, a reduced-motion switch, and a 5x slow switch. It shows:
   - Swek at home on every kind of here building in both themes: a light lot (z 1), dark scrap (z 2, and z 3 at index 1), and scaffolding (z 2)
   - the all-built spot: the top unit's last building, with no "You are here"
   - an island with levels 1, 3, and in progress: Swek hops from home over the level 3 tower to the level 1 roof with the `hopHeightOver` arc, rests there partly hidden behind the tower, and hops back
@@ -153,7 +153,7 @@ Every Swek state below that 07 and 06 don't already show is visible, so it is mo
   - the finish landing: the new building rises, then Swek drops 1.5 blocks with the squash (use 12-motion's sequence if approved)
   - the right and wrong feedback poses at 72px, as in 06, for side-by-side review
   - a note listing what makes Swek original (cube body, flat visor with two small eyes, side ridges, one antenna) and what is never added (treads, arms, a neck, binocular eyes, a mouth)
-- [ ] **Step 2:** open it with Playwright MCP at 360 by 800 and 1280 by 800 in both themes, with reduced motion on and off, and save screenshots to `/tmp/swk-shots/swek/`. Check that nothing scrolls sideways and that Swek never stands inside or over the front of the tower.
+- [x] **Step 2:** open it with Playwright MCP at 360 by 800 and 1280 by 800 in both themes, with reduced motion on and off, and save screenshots to `/tmp/swk-shots/swek/`. Check that nothing scrolls sideways and that Swek never stands inside or over the front of the tower.
 - [ ] **Step 3 (user, or the lead as proxy):** the mockup is reviewed and approved. Record who approved it and when.
 - [ ] **Step 4:** record the approved all-built spot, clearance, idle numbers, landing drop, and hop duration under Decisions (replace "my call" with "approved"). If any value changed, list it there, and Tasks 3 and 4 use it.
 
@@ -480,8 +480,8 @@ Waits for islands Task 10 on `main` (or on this branch).
 ## Tracker
 
 - [ ] Task 1: Swek mockup (approval)
-  - [ ] Step 1: Build `14-swek.html`
-  - [ ] Step 2: Check at phone and desktop sizes, both themes, reduced motion
+  - [x] Step 1: Build `14-swek.html`
+  - [x] Step 2: Check at phone and desktop sizes, both themes, reduced motion
   - [ ] Step 3 (user, or the lead as proxy): Approved
   - [ ] Step 4: Decisions updated with the approved values
 - [ ] Task 2: Stage contract and poses
