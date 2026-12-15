@@ -6,13 +6,11 @@ import { LESSON_COPY } from '../copy';
 import type { PlayerStep } from '../run';
 import { StepBody, StepHeading } from './common';
 
-// TODO(Task 8): replace the 'check' and 'again' placeholders with the Check step and the Again step.
-// TODO(Task 9): replace the 'build' placeholder with the Build step.
-// TODO(Task 10): replace the 'example' and 'probe' placeholders with the worked example tabs and the Probe.
-// Until then these steps show their question and body only, and the footer lets you continue.
+// Check, Again, and Build now have their own views (check-step.tsx, build-step.tsx). Nothing is pending.
 
 export function isPending(kind: PlayerStep['kind']): boolean {
-  return kind === 'check' || kind === 'again' || kind === 'build' || kind === 'example' || kind === 'probe';
+  void kind;
+  return false;
 }
 
 export function PendingView({ ps, figures }: { ps: PlayerStep; figures: LessonFigures }) {

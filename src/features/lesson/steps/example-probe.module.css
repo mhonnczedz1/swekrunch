@@ -1,0 +1,74 @@
+.code {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  background: var(--soft);
+  border: var(--border-w) solid var(--line);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.code code {
+  font: inherit;
+}
+
+.code [data-kw] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.reveal {
+  margin-top: var(--space-3);
+}
+
+.covers {
+  border-top: 1px solid var(--line-faint);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.coversList {
+  margin: var(--space-2) 0 0;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.rate {
+  margin-top: var(--space-4);
+  border: 0;
+  padding: 0;
+}
+
+.rateLabel {
+  display: block;
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: 600 0.6875rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.check {
+  margin-right: 6px;
+}
+
+.revealBtn {
+  margin-top: var(--space-3);
+}

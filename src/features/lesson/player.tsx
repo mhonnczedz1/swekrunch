@@ -10,11 +10,18 @@ import type { LessonDraft } from './draft';
 import { useLessonIO } from './io';
 import styles from './player.module.css';
 import { EMPTY_RESULTS, buildSteps, mergeResults, primaryAction, showSkip, startIndex } from './run';
-import type { RunResults } from './run';
+import type { ProbeRating, RunResults } from './run';
 import { FinishScene } from './seams';
 import type { BuiltLesson } from '@/content/types';
+import { BuildView } from './steps/build-step';
+import { CheckView } from './steps/check-step';
+import type { StepAction } from './steps/step-context';
+import { useStepContext } from './steps/use-step-context';
+import { useStepBlock } from './steps/use-step-block';
 import { ExplainView, HookView } from './steps/reading-step';
+import { ExampleView } from './steps/example-step';
 import { PendingView, isPending } from './steps/pending-step';
+import { ProbeView, probeStatus } from './steps/probe-step';
 import { RuleView } from './steps/rule-step';
 import { SeeView } from './steps/see-step';
 import { WorkshopView } from './steps/workshop-step';
@@ -67,13 +74,17 @@ export function LessonPlayer(props: {
   const draftRef = useRef<LessonDraft | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   // This session's results. Tasks 8 to 10 record into it so the screen never waits for the store.
-  const [local] = useState<RunResults>(EMPTY_RESULTS);
+  const [local, setLocal] = useState<RunResults>(EMPTY_RESULTS);
+  const [stepAction, setStepAction] = useState<StepAction | null>(null);
+  const { block, isBlocked } = useStepBlock();
   const [index, setIndex] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [exiting, setExiting] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const loggedKey = useRef<string | null>(null);
   const [savedRules] = useState(() => new Set<string>());
+  // Probe ratings picked in this mount, so the screen never waits for the store (Task 10).
+  const [probeRated, setProbeRated] = useState<ReadonlyMap<string, ProbeRating>>(() => new Map());
 
   const markFailed = useCallback(() => setSaveFailed(true), []);
   const saver = useMemo(() => createDraftSaver({ setMeta: io.setMeta, onError: markFailed }), [io, markFailed]);
@@ -152,6 +163,7 @@ export function LessonPlayer(props: {
 
   const isLast = at === steps.length - 1;
   const pending = current ? isPending(current.kind) : false;
+  const probeRevealed = current?.kind === 'probe' && draft !== null ? draft.revealedProbes.includes(current.step.id) : false;
   const seeStep = current && current.kind === 'see' && current.step.kind === 'see' ? current.step : null;
   const seeDone =
     seeStep !== null && current !== undefined && draft !== null
@@ -162,6 +174,18 @@ export function LessonPlayer(props: {
     if (isLast) setFinished(true);
     else setIndex(at + 1);
   };
+  const stepCtx = useStepContext({
+    lessonId: lesson.id,
+    io,
+    draft,
+    results,
+    updateDraft,
+    setLocal,
+    onSaveFailed: markFailed,
+    advance,
+    bind: setStepAction,
+    block,
+  });
   const exit = async () => {
     setExiting(true);
     await saver.flush();
@@ -184,11 +208,20 @@ export function LessonPlayer(props: {
   if (current) {
     action = pending
       ? { kind: isLast ? 'finish' : 'continue', enabled: true } // TODO(Tasks 8 to 10): the real gates
-      : primaryAction(current, results, { canCheck: false, probeRevealed: false, seeDone, isLast });
+      : primaryAction(current, results, {
+          canCheck: stepAction?.key === current.key && stepAction.enabled,
+          probeRevealed,
+          seeDone,
+          isLast,
+        });
     showSkipButton = showSkip(current, results);
   }
+  const probeRating: ProbeRating | undefined =
+    current?.kind === 'probe'
+      ? (probeRated.get(current.step.id) ?? (Object.hasOwn(results.probes, current.step.id) ? results.probes[current.step.id] : undefined))
+      : undefined;
   const gateText = seeStep !== null && !seeDone ? LESSON_COPY.seeGate : '';
-  const status = gateText || (saveFailed ? LESSON_COPY.saveFailed : '');
+  const status = gateText || (saveFailed ? LESSON_COPY.saveFailed : '') || probeStatus(probeRating);
 
   const barSteps = steps.map((s, i) => ({
     id: s.key,
@@ -199,8 +232,8 @@ export function LessonPlayer(props: {
   let body: React.ReactNode = null;
   if (current && draft) {
     const step = current.step;
-    if (current.kind === 'again') {
-      body = <PendingView ps={current} figures={figures} />;
+    if (current.kind === 'again' && stepCtx) {
+      body = <CheckView key={current.key} ps={current} figures={figures} ctx={stepCtx} />;
     } else {
       switch (step.kind) {
         case 'hook':
@@ -214,6 +247,12 @@ export function LessonPlayer(props: {
           body = <SeeView key={current.key} step={step} figures={figures} frame={frame} onFrame={onFrame} />;
           break;
         }
+        case 'check':
+          if (current.kind === 'check' && stepCtx) body = <CheckView key={current.key} ps={current} figures={figures} ctx={stepCtx} />;
+          break;
+        case 'build':
+          if (stepCtx) body = <BuildView key={current.key} id={step.id} step={step} figures={figures} ctx={stepCtx} />;
+          break;
         case 'rule':
           body = (
             <RuleView
@@ -225,6 +264,40 @@ export function LessonPlayer(props: {
               figures={figures}
               savedRules={savedRules}
               onSaveFailed={markFailed}
+            />
+          );
+          break;
+        case 'example':
+          body = (
+            <ExampleView
+              key={current.key}
+              step={step}
+              figures={figures}
+              exampleCode={lesson.exampleCode}
+              lang={prefsView?.exampleLang ?? 'pseudo'}
+              onLang={(lang) => {
+                Promise.resolve(io.append({ type: 'pref.example_lang', payload: { lang } })).catch(markFailed);
+              }}
+            />
+          );
+          break;
+        case 'probe':
+          body = (
+            <ProbeView
+              key={current.key}
+              step={step}
+              figures={figures}
+              revealed={probeRevealed}
+              rating={probeRating}
+              onReveal={() => {
+                const id = step.id;
+                updateDraft((d) => (d.revealedProbes.includes(id) ? d : { ...d, revealedProbes: [...d.revealedProbes, id] }));
+              }}
+              onRate={(rating) => {
+                const id = step.id;
+                setProbeRated((m) => new Map(m).set(id, rating));
+                Promise.resolve(io.append({ type: 'lesson.probe', payload: { lesson: lesson.id, probeId: id, rating } })).catch(markFailed);
+              }}
             />
           );
           break;
@@ -296,7 +369,15 @@ export function LessonPlayer(props: {
             </span>
           ) : null}
           <span className={styles.primary}>
-            <Button size="lg" disabled={!current || !action.enabled} onClick={advance}>
+            <Button
+              size="lg"
+              disabled={!current || !action.enabled}
+              onClick={() => {
+                if (isBlocked()) return;
+                if (action.kind === 'check' && stepAction) stepAction.run();
+                else advance();
+              }}
+            >
               {label}
             </Button>
           </span>

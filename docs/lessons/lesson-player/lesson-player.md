@@ -447,7 +447,7 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - In Practice, results go to `draft.practice` instead of the view.
   - A wrong answer will also show the retry-success line from `progress-stats` (Milestone 2) in `note`. Nothing for it here.
 
-- [ ] **Step 1: Write the failing tests** (memory IO):
+- [x] **Step 1: Write the failing tests** (memory IO):
   - A wrong choice appends one `lesson.check` with `{ checkId: 'fx-check-choice', correct: false, attempt: 1, again: false, hintsUsed: 0, response: <the pick> }`. The dialog's title is "Not quite.", its message is the picked option's `why` as plain text, and the step bar has one more segment.
   - A double click on Check appends one `lesson.check`, and the step doesn't change.
   - Esc closes the dialog, no new `lesson.step` is appended, and focus is back on the footer button.
@@ -457,10 +457,10 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - A remount after a wrong answer shows the marks and Continue, with exactly one Again step. A pick made before Check is still selected after a remount.
   - The true or false and matching checks in the fixture each play the same way.
   - With `fail: 'quota'`, the dialog still opens and the status line reads `saveFailed`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): check step, feedback modal, and the Again step`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): check step, feedback modal, and the Again step`.
 
 ### Task 9: The Build step
 
@@ -475,16 +475,16 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Wrong:** marks `problem` on `outcome.highlight`, and the dialog with `wrong`, message `outcome.message`, the note `wrongNote` (or `wrongNoteMissing` when the highlight is null), and Try again, which only closes it. The blocks stay.
   - **Reveal:** `placed` becomes `puzzle.answer`, marks `solved`, locked, and `puzzleRevealEvent` with `checksSoFar` is appended.
 
-- [ ] **Step 1: Write the failing tests** (memory IO, `fx-build`):
+- [x] **Step 1: Write the failing tests** (memory IO, `fx-build`):
   - Tapping a, b, c, d, g, e, f and Check appends `{ correct: true, attempt: 1, hintsUsed: 0, revealed: false }`, and Continue moves on.
   - A wrong order opens "Not quite." with rule 7's why and the Try again action. Try again closes the dialog with the blocks unchanged. A second Check appends `attempt: 2`.
   - Placing x fails with x marked.
   - A remount restores the order. A draft holding `['a', 'zz']` loads as `['a']`.
   - The reveal appends one event with `revealed: true`, shows the answer, and locks the puzzle.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): build step with the block puzzle`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): build step with the block puzzle`.
 
 ### Task 10: Worked example tabs and the Probe
 
@@ -496,14 +496,14 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Example:** kicker, title, body, figure, then `Tabs` labelled "Example language" with Pseudo, Python, JavaScript, and Go (only Pseudo when `exampleCode` is null). `value` is `prefs.exampleLang`. `onChange` appends `pref.example_lang { lang }`. The panel is `<pre><code>`: `step.pseudo` with keywords from `pseudoTokens` in `<span data-kw>`, or the language's text from `exampleCode` as plain text.
   - **Probe:** kicker, the question as `h1` in straight quotes, the body and figure, then "Reveal a strong answer" (secondary), which adds the step to `draft.revealedProbes`. Revealed, it shows a `Card` with the `answer` (`MdBody`, with `answerFigure` as its main figure), "A strong answer covers" with `points` as a list, then "How did you do?" and three secondary buttons with `aria-pressed` on the chosen one. Each press appends `lesson.probe { lesson, probeId, rating }` (the latest wins) and shows its confirmation in the status line. Continue is enabled once revealed, whether or not it's rated. An unrated probe goes to the first review like a skip (my call).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - With `exampleLang: 'pseudo'`, the Pseudo tab is selected and "for each" is in a `data-kw` span. Choosing Go appends `pref.example_lang { lang: 'go' }` and shows the Go text. A remount keeps Go selected.
   - A lesson with `exampleCode: null` shows one tab.
   - The probe's Continue is disabled until the reveal. "Partly" appends `{ rating: 'partly' }` and shows "Noted. This probe comes back in your next review." Then "Nailed it" appends again and shows "Nice. This one stays out of your next review." A remount keeps it revealed.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): worked example tabs and probe self-rating`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): worked example tabs and probe self-rating`.
 
 ### Task 11: The finish screen and Practice
 
