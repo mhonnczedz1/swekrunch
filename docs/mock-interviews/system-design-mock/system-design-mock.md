@@ -138,7 +138,7 @@ app/(learn)/mock/page.tsx, app/(learn)/mock/[mock]/page.tsx   the real routes
 tests/gallery/mock-*.spec.ts                     runner suites against the lab (Phases 2 to 4)
 tests/e2e/mock-*.spec.ts                         problem suites against the production build (Phases 5 and 6)
 content/mocks/<id>.yaml                          the six problems
-docs/design/explorations/<NN>-mock-interviews.html   the mockup (NN: the next free number, 13 or later)
+docs/design/explorations/30-system-design-mock.html   the mockup (mockup numbers 30 to 39 belong to Mock interviews)
 ```
 
 Tests sit next to their module as `*.test.ts` or `*.test.tsx`.
@@ -409,7 +409,7 @@ Rules (my call):
 It can run alongside Tasks 1 to 5.
 
 **Files:**
-- Create: `docs/design/explorations/<NN>-mock-interviews.html`. NN is the next free number (08 is settings, 11 and 12 belong to the design system, so 13 or later). Record the number here.
+- Create: `docs/design/explorations/30-system-design-mock.html`. Mockup numbers 30 to 39 belong to Mock interviews (root `PROGRESS.md`, "Mockup numbering").
 
 - [ ] **Step 1: Build the mockup** with `impeccable`, following `02-light-dark.html`, the lesson shell in `06-lesson.html`, layout B in `05-layouts.html`, and the design-system tokens (with the approved `10-contrast.html` and `11-choice-states.html` values). Every screen gets a phone frame (360 wide) and a desktop frame (1280), with light and dark switches:
   1. **Mock list:** each mock's title and summary, a Resume bar when a run is open, an Open link, and past runs with date, mode, and average self-score. No minutes or step counts.

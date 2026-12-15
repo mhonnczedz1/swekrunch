@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock interviews for approval (exploration 13)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    /* motion tokens: STARTING VALUES from the design system plan (Task 11), not yet approved. The slow switch multiplies them by 5. */
+    --k: 1;
+    --dur-quick: calc(120ms * var(--k)); --dur-base: calc(240ms * var(--k)); --dur-slow: calc(520ms * var(--k));
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-width: 380px; }
+
+  /* ===== theme tokens: the values in src/ui/tokens/theme.css ===== */
+  body[data-theme="light"] {
+    --bg: #f4f1e8; --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --code-bg: #f6f3ea; --soft: #1b2a8f14;
+    --line: #1b2a8f; --line-faint: #1b2a8f55; --line-control: #1b2a8f;
+    --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409;
+    --ok: #2a7043; --ok-bg: #e6f2e9; --bad: #b4400c; --bad-bg: #fbe9df; --progress-fill: #1b2a8f;
+    --backdrop: #0b0d1f66; --bar-bg: #f4f1e8ee; --bw: 1.5px; --rad-card: 4px;
+    --sh-card: none; --sh-hot: 5px 5px 0 var(--accent); --sh-primary: 4px 4px 0 var(--ink); --sh-resume: 4px 4px 0 var(--accent);
+    --frame-bg: var(--bg) linear-gradient(#1b2a8f10 1px, transparent 1px) 0 0 / 60px 60px, linear-gradient(90deg, #1b2a8f10 1px, transparent 1px) 0 0 / 60px 60px;
+    color: var(--ink); background: var(--bg);
+  }
+  body[data-theme="dark"] {
+    --bg: #17111d; --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --code-bg: #1d1511; --soft: #f2b23e14;
+    --line: #5a4434; --line-faint: #5a4434; --line-control: #927660;
+    --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e;
+    --ok: #9ad66a; --ok-bg: #22301a; --bad: #f08a5a; --bad-bg: #3a1f14; --progress-fill: #86c95a;
+    --backdrop: #000000aa; --bar-bg: #160f0cee; --bw: 1px; --rad-card: 6px;
+    --sh-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --sh-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080;
+    --sh-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006; --sh-resume: none;
+    --frame-bg: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%);
+    color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 100%) fixed;
+  }
+  body[data-sv="phone"] .desktop-only, body[data-sv="desktop"] .phone-only { display: none !important; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ===== page chrome ===== */
+  .page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 64px; }
+  .eyebrow { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page > header h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .lede { max-width: 66ch; margin-bottom: 10px; }
+  .sub { color: var(--muted); max-width: 72ch; font-size: 14px; margin-bottom: 14px; }
+  .ask { margin-top: 18px; max-width: 760px; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad-card); padding: 16px 20px 18px; box-shadow: var(--sh-hot); }
+  .ask h2 { margin: 0 0 8px; font: 800 18px/1.2 var(--font-display); }
+  .ask ol { padding-left: 22px; display: grid; gap: 6px; font-size: 15px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 22px 0 4px; position: sticky; top: 0; z-index: 40; padding: 10px 0; background: var(--bar-bg); border-bottom: 1px solid var(--line-faint); backdrop-filter: blur(6px); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button, .tabsw button, .rbtn { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 36px;
+    border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"], .tabsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  section.scr { margin-top: 44px; }
+  section.scr h2 { font: 800 22px/1.2 var(--font-display); margin: 0 0 6px; }
+  .tabsw { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+  .stage { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .scroller { overflow-x: auto; max-width: 100%; padding: 4px 4px 14px; }
+  .cap { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+
+  /* ===== frames ===== */
+  .frame { position: relative; overflow: hidden; container-type: inline-size; container-name: frame; background: var(--frame-bg); border: var(--bw) solid var(--line); border-radius: 12px; color: var(--ink); }
+  body[data-theme="light"] .frame { background-color: var(--bg); }
+  .frame.ph { width: 360px; }
+  .frame.dk { width: 1280px; }
+  .app { display: flex; flex-direction: column; min-height: 640px; }
+  .dk .app { min-height: 720px; }
+  .dshell { display: grid; grid-template-columns: 220px 1fr; min-height: 720px; }
+  .dnav { border-right: var(--bw) solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .logo { font: 800 20px var(--font-display); letter-spacing: -.01em; padding: 0 8px 12px; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  .dnav a { text-decoration: none; color: inherit; padding: 10px 10px; border-radius: 4px; font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; min-height: 44px; display: flex; align-items: center; }
+  .dnav a.on { background: var(--soft); color: var(--accent-text); box-shadow: inset 3px 0 0 var(--accent); }
+  .dnav .sp { flex: 1; }
+  .dmain { padding: 28px 40px 40px; min-width: 0; }
+  .phead { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px; }
+  .phead .r { font: 600 12px var(--font-mono); }
+  .ptabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px 12px; text-align: center; font: 600 11px var(--font-mono); text-transform: uppercase; border-top: var(--bw) solid var(--line); background: var(--bar-bg); margin-top: auto; }
+  .ptabs span { min-height: 36px; display: flex; align-items: center; justify-content: center; }
+  .ptabs .on { color: var(--accent-text); }
+  .pbody { padding: 8px 18px 22px; flex: 1; }
+
+  /* ===== shared pieces ===== */
+  h1.t { font: 800 clamp(24px, 4.6vw, 32px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 12px; }
+  h2.t { font: 800 19px/1.2 var(--font-display); margin: 20px 0 8px; }
+  .kicker { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; }
+  .kicker.m { color: var(--muted); }
+  p.b { font-size: 16px; margin-bottom: 12px; max-width: 64ch; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad-card); box-shadow: var(--sh-card); padding: 16px 18px; }
+  .btn { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: 11px 14px; border-radius: 4px; border: var(--bw) solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; background: none; }
+  .btn.p { background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: var(--sh-primary); font-size: 14px; padding: 13px 22px; min-width: 150px; }
+  .btn.s { border-color: var(--line-control); }
+  .btn.q { color: var(--muted); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chip { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; border: var(--bw) solid var(--line-control); padding: 4px 8px; border-radius: 3px; white-space: nowrap; }
+  .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .tag { display: inline-flex; gap: 5px; align-items: center; font: 600 11px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1.5px solid; white-space: nowrap; }
+  .tag.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+  .tag.bad { color: var(--bad); background: var(--bad-bg); border-color: var(--bad); }
+  .tag.part { color: var(--accent-text); background: var(--soft); border-color: var(--accent-text); }
+
+  /* resume bar */
+  .resume { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: var(--card); border: 1.5px solid var(--accent); border-radius: 6px; box-shadow: var(--sh-resume); text-decoration: none; color: inherit; max-width: 560px; }
+  .resume div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .resume .k { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .resume b { font: 800 15px/1.25 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resume .go { background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh-primary); font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 10px 14px; border-radius: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* mock list */
+  .mocks { display: grid; gap: 14px; margin-top: 14px; }
+  @container frame (min-width: 900px) { .mocks { grid-template-columns: 1fr 1fr; } .mocks .card.lead { grid-column: 1 / -1; } }
+  .mcard h3 { font: 800 19px/1.2 var(--font-display); margin: 2px 0 6px; }
+  .mcard p { font-size: 15px; max-width: 58ch; margin-bottom: 12px; }
+  .mcard .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .runs { list-style: none; margin-top: 10px; border-top: 1px solid var(--line-faint); }
+  .runs li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-faint); font-size: 14px; }
+  .runs .when { font: 600 12px var(--font-mono); color: var(--muted); min-width: 60px; }
+  .runs .avg { margin-left: auto; font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* start screen */
+  .modes { display: grid; gap: 10px; margin: 10px 0 16px; border: 0; }
+  .modes legend { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  @container frame (min-width: 900px) { .modes { grid-template-columns: 1fr 1fr; } }
+  .mode { text-align: left; font: inherit; color: inherit; background: var(--card); border: var(--bw) solid var(--line-control); border-radius: 4px; padding: 13px 15px; min-height: 44px; display: flex; gap: 12px; align-items: flex-start; cursor: pointer; width: 100%; }
+  .mode[aria-checked="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .mode i { flex: none; width: 18px; height: 18px; margin-top: 3px; border: var(--bw) solid var(--line-control); border-radius: 50%; position: relative; }
+  .mode[aria-checked="true"] i::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--focus); }
+  .mode b { display: block; font: 800 16px/1.2 var(--font-display); }
+  .mode span { font-size: 14.5px; color: var(--muted); }
+  .startwrap { display: grid; gap: 22px; }
+  @container frame (min-width: 900px) { .startwrap { grid-template-columns: 1.1fr .9fr; align-items: start; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* step shell */
+  .shead { display: grid; gap: 8px; padding: 14px 18px 8px; }
+  .dk .shead { padding: 18px 40px 10px; max-width: 1200px; width: 100%; margin: 0 auto; }
+  .srow { display: flex; align-items: center; gap: 12px; }
+  .x { width: 44px; height: 44px; margin: -6px 0 -6px -10px; border: 0; background: none; color: inherit; font-size: 24px; cursor: pointer; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .segs { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; list-style: none; }
+  .segs li { height: 24px; display: flex; align-items: center; }
+  .segs i { display: block; width: 100%; height: 8px; border-radius: 2px; background: var(--soft); border: 1px solid var(--line-control); }
+  .segs li.d i { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .segs li.n i { background: var(--accent); border-color: var(--accent); }
+  .modechip { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border: var(--bw) solid var(--line-control); padding: 5px 8px; border-radius: 4px; white-space: nowrap; }
+  .timers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .timers .tl { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+  .timers .over { color: var(--bad); }
+  .timers .soon { color: var(--accent-text); }
+  .timers .badge { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--bad); background: var(--bad-bg); border: 1.5px solid var(--bad); border-radius: 3px; padding: 1px 6px; margin-right: 6px; display: inline-block; }
+  .timers .total { margin-left: auto; }
+  .sbody { padding: 8px 18px 20px; flex: 1; }
+  .dk .sbody { padding: 8px 40px 28px; max-width: 1200px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .dk .sbody .side { position: sticky; top: 16px; }
+  .dk .sbody .main { max-width: 700px; }
+  .side .card { padding: 14px 16px; }
+  .side h2 { font: 800 17px/1.2 var(--font-display); margin-bottom: 6px; }
+  .side p { font-size: 14.5px; margin-bottom: 10px; }
+  details.prob { border: var(--bw) solid var(--line-control); border-radius: 4px; background: var(--card); margin: 4px 0 14px; }
+  details.prob summary { cursor: pointer; font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 12px 14px; min-height: 44px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.prob summary::after { content: '+'; font-size: 16px; }
+  details.prob[open] summary::after { content: '\2212'; }
+  details.prob .in { padding: 0 14px 14px; }
+  details.prob p { font-size: 14.5px; margin-bottom: 10px; }
+  .diagram { width: 100%; height: auto; display: block; }
+  .diagram text { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink); }
+  .diagram .nd { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+  .diagram .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .diagram .ah { fill: var(--ink); }
+  .diagram .ac { fill: var(--accent-text); font-weight: 600; }
+  fieldset.ex { border: 0; min-width: 0; }
+  fieldset.ex legend { font: 400 16px/1.5 var(--font-body); margin-bottom: 10px; max-width: 64ch; padding: 0; }
+  fieldset.ex legend b { font-weight: 600; }
+  .opts { display: grid; gap: 10px; }
+  .ow { display: flex; flex-direction: column; gap: 6px; }
+  .ch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 13px 15px; text-align: left; font: 16px/1.4 var(--font-body); color: inherit; background: var(--card); border: var(--bw) solid var(--line-control); border-radius: 4px; cursor: pointer; }
+  .ch .lb { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ch .bx { flex: none; width: 20px; height: 20px; border: var(--bw) solid var(--line-control); border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; line-height: 1; }
+  .ch.rd .bx { border-radius: 50%; }
+  .ch.sel { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .ch.sel .bx { background: var(--focus); color: var(--accent-ink); border-color: var(--focus); }
+  .ch.right { background: var(--ok-bg); border-color: var(--ok); }
+  .ch.wrong { background: var(--bad-bg); border-color: var(--bad); }
+  .ch.sel.right { box-shadow: inset 0 0 0 2px var(--ok); } .ch.sel.wrong { box-shadow: inset 0 0 0 2px var(--bad); }
+  .ch.sel.right .bx { background: var(--ok); border-color: var(--ok); color: var(--ok-bg); }
+  .ch.wrong .bx { background: var(--bad); border-color: var(--bad); color: var(--bad-bg); }
+  .ch.dis { opacity: .55; cursor: default; }
+  .ch .gl { flex: none; font: 600 11px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+  .ch.right .gl { color: var(--ok); } .ch.wrong .gl { color: var(--bad); }
+  .why { font-size: 14.5px; line-height: 1.45; padding: 0 4px 0 36px; color: var(--ink); }
+  .live { font: 600 12px var(--font-mono); color: var(--accent-text); margin-top: 10px; min-height: 20px; }
+  .hintcard { border: var(--bw) dashed var(--line-control); border-radius: var(--rad-card); padding: 12px 14px; margin: 0 0 10px; }
+  .hintcard .k { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .hintcard p { margin: 2px 0 0; font-size: 15px; }
+  .locknote { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .sfoot { display: flex; align-items: center; gap: 12px; padding: 12px 18px max(16px, env(safe-area-inset-bottom)); border-top: var(--bw) solid var(--line); background: var(--bar-bg); position: relative; }
+  .dk .sfoot { padding: 14px 40px 18px; }
+  .sfoot .fill { flex: 1; }
+  .sfoot .btn.p { min-width: 0; padding-inline: 20px; }
+  .sfoot .in { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1120px; margin: 0 auto; }
+  .dk .sfoot .in { padding-left: 380px; }
+  .dk .sfoot .in { max-width: 1200px; }
+  .exp { margin-top: 18px; }
+
+  /* exercise views */
+  .tf { display: grid; gap: 6px; padding: 0 0 2px 36px; }
+  .tf label { font-size: 14.5px; }
+  .nf { display: flex; align-items: center; gap: 8px; }
+  .nf input { font: 16px var(--font-mono); width: 7.5em; min-height: 44px; padding: 8px 10px; border: var(--bw) solid var(--line-control); border-radius: 4px; background: var(--card); color: var(--ink); }
+  .nf .u { font: 600 12px var(--font-mono); color: var(--muted); }
+  .nf .hint { font-size: 13px; color: var(--muted); }
+  .tf .err { font-size: 13.5px; color: var(--bad); }
+  .calc { margin-top: 14px; }
+  .calc label { display: block; font-size: 15px; margin-bottom: 6px; }
+  .grp { border: 0; margin-bottom: 18px; min-width: 0; }
+  .grp legend { font: 800 17px/1.3 var(--font-display); margin-bottom: 8px; padding: 0; }
+  .seg3 { display: grid; gap: 8px; }
+
+  /* sheet inside a frame */
+  .scrim { position: absolute; inset: 0; background: var(--backdrop); display: flex; z-index: 10; }
+  .scrim.ph { align-items: flex-end; }
+  .scrim.dk { align-items: center; justify-content: center; }
+  .sheet { width: 100%; background: var(--card); border: 2px solid var(--bd, var(--line)); border-bottom: 0; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+  .scrim.dk .sheet { width: 520px; border: 2px solid var(--bd); border-radius: 10px; }
+  .sheet.ok { --bd: var(--ok); } .sheet.bad { --bd: var(--bad); } .sheet.part { --bd: var(--accent-text); }
+  .sheet .in { padding: 20px 22px 8px; }
+  .sheet h2 { font: 800 21px/1.2 var(--font-display); margin-bottom: 6px; }
+  .sheet.ok h2 { color: var(--ok); } .sheet.bad h2 { color: var(--bad); } .sheet.part h2 { color: var(--accent-text); }
+  .sheet p { font-size: 15.5px; margin-bottom: 8px; }
+  .sheet .ft { padding: 12px 22px 18px; }
+  .sheet .ft .btn { width: 100%; }
+
+  /* debrief */
+  .dgrid { display: grid; gap: 14px; }
+  .miss { display: grid; gap: 8px; margin-top: 8px; }
+  .miss .r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; background: var(--card); border: var(--bw) solid var(--line); border-radius: 4px; }
+  .miss .r b { font: 800 16px/1.2 var(--font-display); flex: 1 1 140px; }
+  .miss .r a { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--accent-text); text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+  .scard { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad-card); box-shadow: var(--sh-card); }
+  .scard > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; min-height: 52px; }
+  .scard > summary b { font: 800 17px/1.2 var(--font-display); flex: 1 1 160px; }
+  .scard > summary::after { content: '+'; font: 600 16px var(--font-mono); margin-left: auto; }
+  .scard[open] > summary::after { content: '\2212'; }
+  .scard .bd { padding: 4px 16px 16px; display: grid; gap: 14px; }
+  .pair2 { display: grid; gap: 12px; }
+  @container frame (min-width: 900px) { .pair2 { grid-template-columns: 1fr 1fr; } }
+  .col { border: var(--bw) solid var(--line-faint); border-radius: 4px; padding: 12px 14px; background: var(--code-bg); }
+  .col h4 { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .col ul { list-style: none; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.4; }
+  .col li { display: flex; gap: 8px; align-items: baseline; }
+  .col li .g { flex: none; font: 600 11px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; min-width: 62px; }
+  .col li .g.ok { color: var(--ok); } .col li .g.bad { color: var(--bad); } .col li .g.mi { color: var(--accent-text); }
+  .col li small { display: block; color: var(--muted); font-size: 13.5px; }
+  .rubric { border: 0; min-width: 0; }
+  .rubric legend { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding: 0; }
+  .rub { display: grid; gap: 8px; }
+  @container frame (min-width: 900px) { .rub { grid-template-columns: repeat(3, 1fr); } }
+  .rb { text-align: left; font: inherit; color: inherit; background: var(--card); border: var(--bw) solid var(--line-control); border-radius: 4px; padding: 10px 12px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+  .rb[aria-checked="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .rb .n { flex: none; width: 28px; height: 28px; border-radius: 50%; border: var(--bw) solid var(--line-control); display: inline-flex; align-items: center; justify-content: center; font: 800 14px var(--font-mono); }
+  .rb[aria-checked="true"] .n { background: var(--focus); color: var(--accent-ink); border-color: var(--focus); }
+  .rb span.t { font-size: 14px; line-height: 1.4; }
+  .tm { font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .tm.over { color: var(--bad); }
+  .refd { display: grid; gap: 14px; align-items: center; }
+  @container frame (min-width: 900px) { .refd { grid-template-columns: 1fr 1fr; } }
+  .refd ol { padding-left: 20px; font-size: 14.5px; display: grid; gap: 4px; }
+  .dsave { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 4px; }
+
+  /* motion lab */
+  .lab { border: var(--bw) solid var(--line); border-radius: 12px; background: var(--frame-bg); overflow: hidden; position: relative; }
+  body[data-theme="light"] .lab { background-color: var(--bg); }
+  .lab.ph { width: 360px; } .lab.dk { width: 1280px; }
+  .lab .labbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line-faint); }
+  .lab .labbar .rbtn { min-height: 44px; }
+  .labstage { padding: 14px 18px 20px; min-height: 300px; container-type: inline-size; container-name: frame; position: relative; }
+  .dk .labstage { padding: 20px 40px 28px; }
+  .mini .segs { margin-bottom: 14px; }
+  .mini .pane { will-change: transform, opacity; }
+  .skel { display: grid; gap: 8px; margin-top: 10px; }
+  .skel i { display: block; height: 44px; border: var(--bw) solid var(--line-control); border-radius: 4px; background: var(--card); }
+  .skel i.s { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .tokens { font: 12px/1.6 var(--font-mono); color: var(--muted); max-width: 80ch; margin: 8px 0 0; }
+  .tokens b { color: var(--ink); }
+  .agree { font-size: 13.5px; color: var(--muted); margin-top: 8px; max-width: 68ch; }
+</style>
+</head>
+<body data-theme="light" data-sv="phone">
+<div class="page">
+  <header>
+    <div class="eyebrow">Exploration 13 · for approval</div>
+    <h1>Mock interviews: list, start, steps, debrief</h1>
+    <p class="lede">The system design mock, as the learner meets it. The mock steps carry no figure, so the exercise itself is the visual (options, number fields, Yes or No). A small system diagram sits beside the problem on desktop and inside the Problem disclosure on phones.</p>
+    <p class="sub">Copy comes from the fixture problem, a board game cafe lending desk. Light mode is Blueprint to Build, dark mode is Scrap Garden at night, using the design-system token values and the approved selected and marked choice styles from 11-choice-states. Colors from the approved 10-contrast set. Motion values are the design system's starting values (quick 120 ms, base 240 ms, slow 520 ms), not yet approved.</p>
+    <div class="ask">
+      <h2>What to look at</h2>
+      <ol>
+        <li><b>List and start:</b> no minutes or step counts anywhere. The timer shows only in Mock mode and the debrief.</li>
+        <li><b>Practice versus Mock:</b> Mock has no hint, no Check, no marks, and no why text. Overtime says "over" in words, not color alone.</li>
+        <li><b>Multi-pick options</b> get a small square box so "pick several" reads at a glance. One-pick options get a round one.</li>
+        <li><b>Debrief:</b> misses first, then Yours next to Reference (side by side at 900px and wider), the three-level rubric, and Save scores.</li>
+        <li><b>Motion:</b> section 7 (Replay, reduced motion, 5x slow).</li>
+      </ol>
+    </div>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Preview switches">
+    <div class="seg"><span>Theme</span><button data-theme-btn="light" aria-pressed="true">Light</button><button data-theme-btn="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg"><span>Size</span><button data-sv-btn="phone" aria-pressed="true">Phone 360</button><button data-sv-btn="desktop" aria-pressed="false">Desktop 1280</button></div>
+    <div class="seg"><span>Motion</span><button id="rmBtn" aria-pressed="false">Reduced motion</button><button id="slowBtn" aria-pressed="false">5x slow</button></div>
+  </div>
+
+  <main id="screens"></main>
+</div>
+
+<script>
+/* ================= data: the fixture problem (board game cafe lending desk) ================= */
+const OPTS = [
+  { id: 'a', t: 'Lend a game to a table', ok: 1, why: 'Lending is the whole job of the desk. Nothing else matters if a table cannot get a game.' },
+  { id: 'b', t: 'Check every piece when a game comes back', ok: 1, why: 'A box that returns short is the cafe’s biggest loss, so the return check is core.' },
+  { id: 'c', t: 'See which games are free right now', ok: 1, why: 'Guests choose by walking up, so the desk needs a live answer to "is it on the shelf?"' },
+  { id: 'd', t: 'Reserve a game for later tonight', ok: 0, why: 'A fair second version. It adds time slots and no-shows before the basics work.' },
+  { id: 'e', t: 'Rate and review games', ok: 0, why: 'Nice for guests, but it does not help a table get a game or return one.' },
+  { id: 'f', t: 'Post the weekly game night calendar', ok: 0, why: 'A different system. It shares guests with the desk but no data.' },
+  { id: 'g', t: 'Earn loyalty points for every loan', ok: 0, why: 'It adds money rules to every lending action. Leave it for later.' },
+  { id: 'h', t: 'Order snacks from the table', ok: 0, why: 'The kitchen has its own flow. Keep it out of this design.' },
+];
+const TARGETS = [
+  { id: 't1', t: 'The free-games board is fresh', label: 'Board lags the shelf by at most', unit: 'seconds', val: '5', range: '1 to 5' },
+  { id: 't2', t: 'A loan is recorded quickly', label: 'Recording a loan takes under', unit: 'seconds', val: '2', range: '1 to 2' },
+  { id: 't3', t: 'Nothing is lost if the desk tablet dies', label: 'Newest backup is at most', unit: 'minutes', val: '', range: '1 to 15' },
+  { id: 't4', t: 'Guests in 50 countries can borrow', label: '', unit: '', val: '' },
+  { id: 't5', t: 'Every copy agrees across continents at once', label: '', unit: '', val: '' },
+  { id: 't6', t: 'Holds ten million games', label: '', unit: '', val: '' },
+];
+const PROBLEM = 'A board game cafe lends about 400 games to guests at 60 tables. Staff hand out a game, then check every piece is back before it goes on the shelf. Design the lending desk.';
+const STEPS = [
+  { k: 'Requirements', h: 'Pick the three jobs the lending desk must do first' },
+  { k: 'Qualities', h: 'Choose what the desk must be good at, and put a number on each' },
+  { k: 'Estimates', h: 'Does the math change the design?' },
+  { k: 'Estimates', h: 'Does the math change the design?' },
+  { k: 'Core entities', h: 'Pick the nouns the desk keeps track of' },
+  { k: 'Shape', h: 'Pick how the desk and the shelf scanner share what is on loan' },
+  { k: 'Deep dives', h: 'Fix the two weak spots' },
+];
+
+/* ================= small builders ================= */
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const sz = s => (s === 'ph' ? 'ph' : 'dk');
+
+function diagram() {
+  return `<svg class="diagram" viewBox="0 0 280 150" role="img" aria-label="Diagram: a guest asks the desk tablet for a game, the tablet saves the loan in the ledger, and the shelf scanner reads returns into the same ledger.">
+    <rect class="nd" x="4" y="6" width="104" height="38" rx="3"/><text x="56" y="30" text-anchor="middle">Guest</text>
+    <rect class="nd" x="172" y="6" width="104" height="38" rx="3"/><text x="224" y="30" text-anchor="middle">Desk tablet</text>
+    <rect class="nd" x="172" y="104" width="104" height="38" rx="3"/><text x="224" y="128" text-anchor="middle">Ledger</text>
+    <rect class="nd" x="4" y="104" width="104" height="38" rx="3"/><text x="56" y="128" text-anchor="middle">Shelf scanner</text>
+    <path class="ln" d="M108 25 H162"/><path class="ah" d="M172 25 l-10 -5 v10z"/><text class="ac" x="140" y="18" text-anchor="middle">asks</text>
+    <path class="ln" d="M224 44 V94"/><path class="ah" d="M224 104 l-5 -10 h10z"/><text class="ac" x="230" y="78">saves</text>
+    <path class="ln" d="M108 123 H162"/><path class="ah" d="M172 123 l-10 -5 v10z"/><text class="ac" x="140" y="116" text-anchor="middle">returns</text>
+  </svg>`;
+}
+
+function chip(o, a) { // a: {sel, res: 'right'|'wrong'|null, radio, dis, glyph}
+  const cls = ['ch', a.radio ? 'rd' : '', a.sel ? 'sel' : '', a.res || '', a.dis ? 'dis' : ''].filter(Boolean).join(' ');
+  const mark = a.res === 'right' ? (a.sel ? '✓' : '') : a.res === 'wrong' ? '✕' : a.sel ? (a.radio ? '●' : '✓') : '';
+  const gl = a.res === 'right' ? (a.sel ? 'Right' : 'Missed') : a.res === 'wrong' ? 'Not this one' : '';
+  return `<div class="ow"><button class="${cls}" ${a.dis ? 'aria-disabled="true"' : ''} aria-pressed="${!!a.sel}"><span class="bx" aria-hidden="true">${mark}</span><span class="lb">${esc(o.t)}</span>${gl ? `<span class="gl">${gl}</span>` : ''}</button>${a.res && o.why ? `<p class="why">${esc(o.why)}</p>` : ''}</div>`;
+}
+
+function hintBlock(level) {
+  const cards = [
+    'Think about the first minute at the desk. What do staff and guests actually do?',
+    'One job is about knowing what is free. The other two are about a game leaving and coming back.',
+  ];
+  let h = '';
+  for (let i = 0; i < Math.min(level, 2); i++) h += `<div class="hintcard"><div class="k">Hint ${i + 1}</div><p>${cards[i]}</p></div>`;
+  return h;
+}
+
+/* ================= app shells ================= */
+function tabs(on) {
+  return `<nav class="ptabs" aria-label="Main">${['Path', 'Courses', 'Review', 'Mock', 'More'].map(n => `<span class="${n === on ? 'on' : ''}">${n}</span>`).join('')}</nav>`;
+}
+function dnav(on) {
+  return `<nav class="dnav" aria-label="Main"><div class="logo">SWE<em>Krunch</em></div>${['Path', 'Courses', 'Review', 'Mock', 'Cheat sheet', 'FAQ'].map(n => `<a href="#" class="${n === on ? 'on' : ''}">${n}</a>`).join('')}<div class="sp"></div><a href="#">Dark mode</a></nav>`;
+}
+function shell(size, inner) {
+  if (size === 'ph') return `<div class="frame ph"><div class="app"><div class="phead"><div class="logo" style="padding:0">SWE<em>Krunch</em></div><div class="r">12 days</div></div><div class="pbody">${inner}</div>${tabs('Mock')}</div></div>`;
+  return `<div class="frame dk"><div class="dshell">${dnav('Mock')}<div class="dmain">${inner}</div></div></div>`;
+}
+
+/* ================= screen 1: mock list ================= */
+function listScreen(size, st) {
+  const resume = st === 'resume';
+  const runs = `<ul class="runs"><li><span class="when">Dec 12</span><span class="chip">Mock</span><span>Average self-score</span><span class="avg">2.4 of 3</span></li><li><span class="when">Dec 9</span><span class="chip">Practice</span><span>Average self-score</span><span class="avg">2.0 of 3</span></li></ul>`;
+  const inner = `
+    <div class="kicker">Mock interviews</div>
+    <h1 class="t">System design</h1>
+    ${resume ? `<a class="resume" href="#" aria-label="Resume Board game lending desk, Practice"><div><span class="k">Resume · Practice</span><b>Board game lending desk</b></div><span class="go">Go</span></a>` : ''}
+    <div class="mocks">
+      <article class="card mcard lead ${resume ? '' : ''}"><div class="kicker">System design</div><h3>Board game lending desk</h3><p>Design the lending desk for a busy board game cafe: who borrows, who checks the pieces, and what the shelf shows.</p>
+        <div class="row"><a class="btn s" href="#">Open</a></div>
+        ${runs}</article>
+      <article class="card mcard"><div class="kicker">System design</div><h3>Short links for a newsletter</h3><p>Turn long web addresses into short ones that open fast from anywhere.</p><div class="row"><a class="btn s" href="#">Open</a></div></article>
+      <article class="card mcard"><div class="kicker">System design</div><h3>A reader's news feed</h3><p>Show each reader a fresh, ranked feed from the people they follow.</p><div class="row"><a class="btn s" href="#">Open</a></div></article>
+    </div>`;
+  return shell(size, inner);
+}
+
+/* ================= screen 2: start ================= */
+function startScreen(size, st) {
+  const open = st === 'open';
+  const modeSel = window.__mode || 'practice';
+  const modes = `<fieldset class="modes" role="radiogroup" aria-label="Mode"><legend>Choose a mode</legend>
+    <button class="mode" role="radio" aria-checked="${modeSel === 'practice'}"><i aria-hidden="true"></i><div><b>Practice</b><span>Hints and feedback after every step.</span></div></button>
+    <button class="mode" role="radio" aria-checked="${modeSel === 'mock'}"><i aria-hidden="true"></i><div><b>Mock</b><span>A soft timer, no hints, feedback at the end.</span></div></button></fieldset>`;
+  const left = `<div class="kicker">System design mock</div><h1 class="t">Board game lending desk</h1>
+    <p class="b">${PROBLEM}</p>
+    ${open ? `<a class="resume" href="#" style="margin-bottom:16px"><div><span class="k">Your open run · Practice</span><b>Pick up where you left off</b></div><span class="go">Resume</span></a>` : ''}
+    ${modes}
+    <div class="acts"><button class="btn p">${open ? 'Start a new run' : 'Start'}</button>${open ? '' : ''}<a class="btn q" href="#">Back to the list</a></div>
+    ${open ? `<p class="muted" style="font-size:14px;margin-top:12px">A new run leaves your open one saved.</p>` : ''}`;
+  const right = `<div class="card"><div class="kicker m">The desk at a glance</div>${diagram()}</div>`;
+  const inner = size === 'ph' ? left + `<div style="margin-top:18px">${right}</div>` : `<div class="startwrap"><div>${left}</div><div>${right}</div></div>`;
+  return shell(size, inner);
+}
+
+/* ================= step shell (screens 3, 4, 5) ================= */
+function segs(now) { return `<ol class="segs" aria-label="Mock progress">${STEPS.map((s, i) => `<li class="${i < now ? 'd' : i === now ? 'n' : ''}"><i></i></li>`).join('')}</ol>`; }
+function timersHtml(mode, t) {
+  if (mode !== 'mock') return '';
+  const step = t === 'over' ? `<span class="over"><span class="badge">Over time</span>1:12 over</span>` : t === 'soon' ? `<span class="soon">0:48 left</span>` : `<span>2:41 left</span>`;
+  return `<div class="timers" role="timer" aria-label="Mock timer"><span><span class="tl">Step</span>${step}</span><span class="total"><span class="tl">Total</span>${t === 'over' ? '17:42' : '12:05'} of 45:00</span></div>`;
+}
+function stepShell(size, o) { // o: mode, now, t, body, foot, scrim
+  const head = `<div class="shead"><div class="srow"><button class="x" aria-label="Exit mock (progress is saved)">×</button>${segs(o.now)}<span class="modechip">${o.mode === 'mock' ? 'Mock' : 'Practice'}</span></div>${timersHtml(o.mode, o.t)}</div>`;
+  const problem = `<p>${PROBLEM}</p>${diagram()}`;
+  const main = `<div class="kicker">${STEPS[o.now].k}</div><h1 class="t">${STEPS[o.now].h}</h1>${size === 'ph' ? `<details class="prob"><summary>Problem</summary><div class="in">${problem}</div></details>` : ''}${o.body}`;
+  const body = size === 'ph' ? `<div class="sbody">${main}</div>` : `<div class="sbody"><aside class="side" aria-label="Problem"><div class="card"><h2>The problem</h2>${problem}</div></aside><div class="main">${main}</div></div>`;
+  const foot = `<div class="sfoot"><div class="in">${o.foot}</div></div>`;
+  return `<div class="frame ${sz(size)}"><div class="app">${head}${body}${foot}</div>${o.scrim || ''}</div>`;
+}
+
+/* ---- pick exercise ---- */
+function pickBody(o) { // o: picks[], res (bool), mode, hint, locked, max
+  const pickedN = o.picks.length;
+  const legend = `<legend><b>Pick the first three jobs.</b> Not every good idea belongs in the first version.</legend>`;
+  const rows = OPTS.map(op => {
+    const sel = o.picks.includes(op.id);
+    let res = null;
+    if (o.res) res = op.ok ? 'right' : (sel ? 'wrong' : null);
+    if (o.res && !op.ok && !sel) return chip({ t: op.t }, { sel: false, res: null, dis: true });
+    return chip(op, { sel, res, dis: o.atMax && !sel && !o.res });
+  }).join('');
+  const live = `<div class="live" aria-live="polite">${o.atMax ? 'Pick up to 3. Unpick one first.' : ''}</div>`;
+  const lock = o.locked ? `<p class="locknote">The answer is shown, so this step is locked. Use the progress bar to go back to any step.</p>` : '';
+  return `${o.hint ? hintBlock(o.hint) : ''}<fieldset class="ex">${legend}<div class="opts">${rows}</div></fieldset>${live}${lock}<div class="exp"><button class="btn q" style="padding-left:0">Explain it out loud</button></div>`;
+}
+function hintLabel(l) { return ['Need a hint?', 'Another hint', 'Show the answer', null][l]; }
+
+function practiceFoot(o) { // o: hint, checked, canCheck
+  if (o.checked) return `<span class="fill"></span><button class="btn p">Next</button>`;
+  const hl = hintLabel(o.hint);
+  return `${hl ? `<button class="btn s">${hl}</button>` : `<span class="muted" style="font-size:14px">Answer shown</span>`}<span class="fill"></span>${o.hint === 3 ? '<button class="btn p">Next</button>' : `<button class="btn p" ${o.canCheck ? '' : 'disabled'}>Check</button>`}`;
+}
+
+function practiceScreen(size, st) {
+  const a = ['a', 'c'];
+  const states = {
+    pick: { picks: ['a', 'c'], hint: 0, canCheck: false },
+    max: { picks: ['a', 'c', 'd'], hint: 0, canCheck: true, atMax: true },
+    h1: { picks: ['a'], hint: 1 },
+    h2: { picks: ['a', 'c'], hint: 2 },
+    h3: { picks: ['a', 'b', 'c'], hint: 3, locked: true, res: false, answer: true },
+    checked: { picks: ['a', 'c', 'd'], hint: 0, res: true, checked: true },
+    sheet: { picks: ['a', 'c', 'd'], hint: 0, res: true, checked: true, sheet: true },
+  };
+  const s = states[st];
+  let body = pickBody({ picks: s.picks, res: s.res, hint: s.hint, locked: s.locked, atMax: s.atMax });
+  if (s.answer) body = body.replace(/class="ch sel"/g, 'class="ch sel right"');
+  const foot = practiceFoot(s);
+  let scrim = '';
+  if (s.sheet) {
+    const sheet = `<div class="sheet part" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="in"><h2 id="sh-t">Partly right</h2><p>You found two of the three jobs. One pick can wait for a later version, and one core job is missing.</p><p class="muted">Each option below now shows why it is in or out.</p></div><div class="ft"><button class="btn p">See each answer</button></div></div>`;
+    scrim = `<div class="scrim ${sz(size)}">${sheet}</div>`;
+  }
+  return stepShell(size, { mode: 'practice', now: 0, body, foot, scrim });
+}
+
+function mockScreen(size, st) {
+  const t = st === 'over' ? 'over' : st === 'soon' ? 'soon' : 'ok';
+  const body = pickBody({ picks: ['a', 'c'], hint: 0 });
+  const foot = `<button class="btn q">Back</button><span class="fill"></span><button class="btn p">Next</button>`;
+  return stepShell(size, { mode: 'mock', now: 0, t, body, foot });
+}
+
+/* ================= screen 5: other exercise views ================= */
+function otherScreen(size, st) {
+  const [view, mode] = st.split(':');
+  let body = '', now = 0, hintBtn = true;
+  if (view === 'targets') {
+    now = 1;
+    const rows = TARGETS.map((tg, i) => {
+      const sel = i < 3;
+      const o = chip({ t: tg.t }, { sel });
+      if (!sel) return o;
+      const err = i === 2 ? `<div class="err">Enter a number, like 5 or 1.5k</div>` : '';
+      return `<div class="ow">${o.replace('<div class="ow">', '').replace(/<\/div>$/, '')}<div class="tf"><label for="n${i}">${tg.label}</label><div class="nf"><input id="n${i}" inputmode="decimal" value="${i === 2 ? 'soon' : tg.val}" aria-invalid="${i === 2}"><span class="u">${tg.unit}</span></div>${err}</div></div>`;
+    }).join('');
+    body = `<fieldset class="ex"><legend><b>Choose three to five qualities,</b> then give each one a number.</legend><div class="opts">${rows}</div></fieldset><div class="live" aria-live="polite"></div>`;
+  } else if (view.startsWith('numeric')) {
+    now = 2;
+    const ans = view === 'numeric-yes' ? 'yes' : view === 'numeric-no' ? 'no' : null;
+    const two = `<div class="opts">${chip({ t: 'Yes, it changes the design' }, { sel: ans === 'yes', radio: true })}${chip({ t: 'No, the design stays the same' }, { sel: ans === 'no', radio: true })}</div>`;
+    const calc = ans === 'yes' ? `<div class="calc"><label for="calc">Reads per second on the free-games board</label><div class="nf"><input id="calc" inputmode="decimal" value="30"><span class="u">reads per second</span></div></div>` : '';
+    const nope = ans === 'no' ? `<p class="locknote">Fine to move on. Checking this answer happens in the debrief.</p>` : '';
+    body = `<fieldset class="ex"><legend><b>At the busiest hour, about 150 guests glance at the free-games board every 5 seconds.</b> Does that math change how you build the board?</legend>${two}${calc}${nope}</fieldset>`;
+  } else if (view === 'choice') {
+    now = 5;
+    const o = [['A shared ledger on a small server, read and written by both devices', 1], ['Each device keeps its own list and they sync overnight', 0], ['Staff type loans into a spreadsheet and guests ask them', 0], ['Every change is broadcast to every table phone', 0]];
+    body = `<fieldset class="ex"><legend><b>Pick one.</b> Both the desk tablet and the shelf scanner change what is on loan.</legend><div class="opts">${o.map((x, i) => chip({ t: x[0] }, { sel: i === 0, radio: true })).join('')}</div></fieldset>`;
+  } else {
+    now = 6;
+    const g1 = ['Lock the game’s record while a loan is saved', 'Let both go through and apologize later', 'Ask staff to shout across the room'];
+    const g2 = ['Serve the board from a copy refreshed every few seconds', 'Look up the ledger on every glance', 'Print the board once an hour'];
+    body = `<fieldset class="grp"><legend>Two staff hand out the last copy of a game at the same moment.</legend><div class="opts">${g1.map((x, i) => chip({ t: x }, { sel: i === 0, radio: true })).join('')}</div></fieldset>
+      <fieldset class="grp"><legend>The free-games board is hammered at rush hour.</legend><div class="opts">${g2.map((x, i) => chip({ t: x }, { sel: false, radio: true })).join('')}</div></fieldset>`;
+  }
+  const foot = mode === 'mock' ? `<button class="btn q">Back</button><span class="fill"></span><button class="btn p">Next</button>` : `<button class="btn s">Need a hint?</button><span class="fill"></span><button class="btn p" disabled>Check</button>`;
+  const o = { mode: mode === 'mock' ? 'mock' : 'practice', now, t: 'ok', body, foot };
+  return stepShell(size, o);
+}
+
+/* ================= screen 6: debrief ================= */
+const RUBRIC = {
+  needs: ['Listed ideas without choosing, or picked jobs that do not move a game over the desk.', 'Picked two core jobs and one extra, with a reason for each.', 'Picked lending, the return check, and the free-games view, and said why the rest wait.'],
+  est: ['Skipped the question, or did math that had no link to the design.', 'Did the math but did not say what it changes.', 'Did the math and said what it changes: serve the board from a copy.'],
+  shape: ['Left devices with separate lists and no plan to merge them.', 'Chose one source of truth but not how the devices reach it.', 'One shared ledger, and said how the scanner and the desk both reach it.'],
+  generic: ['Missed the main idea of this step.', 'Got the main idea but not the reason.', 'Got the main idea and the reason.'],
+};
+function rubric(id, rubKey, score) {
+  const d = RUBRIC[rubKey];
+  return `<fieldset class="rubric"><legend>How did this step go?</legend><div class="rub" role="radiogroup" aria-label="Self-score">${d.map((t, i) => `<button class="rb" role="radio" aria-checked="${score === i + 1}"><span class="n">${i + 1}</span><span class="t">${t}</span></button>`).join('')}</div></fieldset>`;
+}
+function yoursRef(yours, ref) {
+  return `<div class="pair2"><div class="col" data-yours><h4>Yours</h4><ul>${yours}</ul></div><div class="col" data-ref><h4>Reference</h4><ul>${ref}</ul></div></div>`;
+}
+const li = (g, cls, t, small) => `<li><span class="g ${cls}">${g}</span><span>${t}${small ? `<small>${small}</small>` : ''}</span></li>`;
+function debriefScreen(size, st) {
+  const mock = st === 'mock';
+  const tm = (spent, over) => mock ? `<span class="tm ${over ? 'over' : ''}">${spent}${over ? ', ' + over + ' over' : ''}</span>` : '';
+  const cards = [
+    { id: 'needs', title: 'Requirements', tag: ['part', 'Partly right'], time: tm('4:10 of 5:00'), open: true,
+      yours: li('Right', 'ok', 'Lend a game to a table') + li('Right', 'ok', 'See which games are free right now') + li('Not this', 'bad', 'Reserve a game for later tonight', 'A fair second version. It adds time slots and no-shows before the basics work.') + li('Missed', 'mi', 'Check every piece when a game comes back', 'A box that returns short is the cafe’s biggest loss.'),
+      ref: li('Core', 'ok', 'Lend a game to a table') + li('Core', 'ok', 'Check every piece when a game comes back') + li('Core', 'ok', 'See which games are free right now'), rk: 'needs', score: 2 },
+    { id: 'qual', title: 'Qualities', tag: ['ok', 'Right'], time: tm('5:20', '0:20'), open: false,
+      yours: li('Right', 'ok', 'Board lags by 5 seconds') + li('Right', 'ok', 'A loan is recorded in 2 seconds') + li('Right', 'ok', 'Newest backup is 10 minutes old'),
+      ref: li('Target', 'ok', 'Board lag 1 to 5 seconds') + li('Target', 'ok', 'Recording 1 to 2 seconds') + li('Target', 'ok', 'Backup 1 to 15 minutes old'), rk: 'generic', score: 3 },
+    { id: 'math', title: 'Estimates', tag: ['part', 'Partly right'], time: tm('3:05 of 4:00'), open: true,
+      yours: li('Yes', 'ok', 'The math changes the design') + li('Not close', 'bad', '22 reads per second', 'Within 20 percent of the reference would count.'),
+      ref: li('Yes', 'ok', 'About 30 reads per second', '150 guests, one glance each 5 seconds: 150 ÷ 5 = 30. Loans are about one a minute, so the board should read from a copy, not the ledger.'), rk: 'est', score: 2 },
+    { id: 'math2', title: 'Estimates, catalog size', tag: ['ok', 'Right'], time: tm('2:10 of 3:00'), open: false,
+      yours: li('No', 'ok', 'The math does not change the design'), ref: li('No', 'ok', 'About 800 KB for 400 games, so it fits anywhere'), rk: 'generic', score: 3 },
+    { id: 'nouns', title: 'Core entities', tag: ['ok', 'Right'], time: tm('3:40 of 4:00'), open: false,
+      yours: li('Right', 'ok', 'Game, Copy, Loan, Guest'), ref: li('Core', 'ok', 'Game, Copy, Loan, Guest'), rk: 'generic', score: 3 },
+    { id: 'shape', title: 'Shape', tag: ['bad', 'Not quite'], time: tm('14:30', '2:30'), open: true,
+      yours: li('Not this', 'bad', 'Each device keeps its own list and they sync overnight', 'Two devices would disagree about the last copy for hours.'),
+      ref: li('Core', 'ok', 'A shared ledger on a small server, read and written by both devices', 'One place to ask means one answer to "is it free?"'), rk: 'shape', score: 1 },
+    { id: 'dives', title: 'Deep dives', tag: ['ok', 'Right'], time: tm('11:20', '0:00'), open: false,
+      yours: li('Right', 'ok', 'Lock the record while a loan is saved') + li('Right', 'ok', 'Serve the board from a copy refreshed every few seconds'),
+      ref: li('Core', 'ok', 'Lock the record while a loan is saved') + li('Core', 'ok', 'Serve the board from a copy refreshed every few seconds'), rk: 'generic', score: 3 },
+  ];
+  const misses = cards.filter(c => c.tag[0] !== 'ok');
+  const cardHtml = cards.map(c => `<details class="scard" ${c.open ? 'open' : ''} data-card><summary><b>${c.title}</b><span class="tag ${c.tag[0]}">${c.tag[0] === 'ok' ? '✓' : c.tag[0] === 'bad' ? '✕' : '◐'} ${c.tag[1]}</span>${c.time}</summary><div class="bd">${yoursRef(c.yours, c.ref)}${rubric(c.id, c.rk, c.score)}</div></details>`).join('');
+  const inner = `
+    <div class="kicker">Debrief</div>
+    <h1 class="t">Board game lending desk</h1>
+    ${mock ? `<div class="timers" role="timer" aria-label="Total time" style="margin-bottom:10px"><span><span class="tl">Total</span>43:53 of 45:00</span></div>` : ''}
+    <h2 class="t" style="margin-top:6px">Start with the misses</h2>
+    <div class="miss" id="missList">${misses.map(m => `<div class="r" data-miss><b>${m.title}</b><span class="tag ${m.tag[0]}">${m.tag[0] === 'bad' ? '✕' : '◐'} ${m.tag[1]}</span><a href="#">Go back to this step</a></div>`).join('')}</div>
+    <h2 class="t">Each step, yours next to the reference</h2>
+    <div class="dgrid">${cardHtml}</div>
+    <h2 class="t">The reference design</h2>
+    <div class="card refd"><div>${diagram()}</div><div><ol><li>Guests see the board, a copy of the ledger refreshed every few seconds.</li><li>The desk tablet saves each loan to the ledger and locks that game while it does.</li><li>The shelf scanner reads returns into the same ledger and flags missing pieces.</li></ol></div></div>
+    <div class="dsave"><button class="btn p">Save scores</button><span class="muted" style="font-size:14px">Your scores stay on this device, and show in your history.</span></div>`;
+  return `<div class="frame ${sz(size)}"><div class="app">${size === 'ph'
+    ? `<div class="shead"><div class="srow"><button class="x" aria-label="Back to the list">×</button><span class="kicker" style="margin:0">Debrief</span><span class="fill" style="flex:1"></span><span class="modechip">${mock ? 'Mock' : 'Practice'}</span></div></div><div class="sbody" style="display:block">${inner.replace('<div class="kicker">Debrief</div>', '')}</div>`
+    : `<div class="shead"><div class="srow"><button class="x" aria-label="Back to the list">×</button><span class="kicker" style="margin:0">Debrief</span><span class="fill" style="flex:1"></span><span class="modechip">${mock ? 'Mock' : 'Practice'}</span></div></div><div class="sbody" style="display:block;max-width:1100px">${inner.replace('<div class="kicker">Debrief</div>', '')}</div>`}</div></div>`;
+}
+
+/* ================= registry: sections with state tabs ================= */
+const SECTIONS = [
+  { id: 's1', title: '1. Mock list', note: 'Past runs show the date, the mode, and the average self-score. Open links go to the start screen. No minutes or step counts.',
+    states: [['resume', 'Run open (Resume bar)'], ['none', 'No run open']], render: listScreen },
+  { id: 's2', title: '2. Start screen', note: 'The problem, the two modes in one line each, and Resume or Start a new run. The modes are a radio group.',
+    states: [['fresh', 'No run open'], ['open', 'Run open']], render: startScreen },
+  { id: 's3', title: '3. Step screen, Practice mode', note: 'Segments in the header jump between steps. Hints go one level at a time. Check marks each option and shows its why. The feedback sheet is the design-system sheet: a bottom sheet on phone, a centered dialog on desktop.',
+    states: [['pick', 'Picking'], ['max', 'At max picks'], ['h1', 'Hint 1'], ['h2', 'Hint 2'], ['h3', 'Hint 3: answer shown'], ['checked', 'Checked'], ['sheet', 'Feedback sheet']], render: practiceScreen },
+  { id: 's4', title: '4. Step screen, Mock mode', note: 'The same step. No hint, no Check, no marks, no why text in the page. The header carries the step clock and the total clock. Overtime never stops the learner.',
+    states: [['ok', 'On time'], ['soon', 'Under a minute left'], ['over', 'Over time']], render: mockScreen },
+  { id: 's5', title: '5. The other exercise views', note: 'Targets (a number field and unit under each picked quality), numeric (Yes or No, and only after Yes the calculation), choice, and deep dives (one group per bottleneck). Shown in Practice, with a Mock switch.',
+    states: [['targets:practice', 'Targets'], ['numeric:practice', 'Numeric, unanswered'], ['numeric-yes:practice', 'Numeric, Yes'], ['numeric-no:practice', 'Numeric, No'], ['choice:practice', 'Choice'], ['deep:practice', 'Deep dives'], ['targets:mock', 'Targets in Mock mode']], render: otherScreen },
+  { id: 's6', title: '6. Debrief', note: 'Misses first, then each step with Yours next to Reference (side by side at 900px and wider, stacked below), the rubric with the three descriptions, time per step in Mock mode, the reference design, and Save scores.',
+    states: [['practice', 'After Practice'], ['mock', 'After Mock (with time)']], render: debriefScreen },
+];
+
+const root = document.getElementById('screens');
+SECTIONS.forEach(sec => {
+  const el = document.createElement('section'); el.className = 'scr'; el.id = sec.id;
+  el.innerHTML = `<h2>${sec.title}</h2><p class="sub">${sec.note}</p><div class="tabsw" role="group" aria-label="${sec.title} states"></div>
+    <div class="stage"><div class="phone-only"><p class="cap">Phone 360</p><div data-slot="ph"></div></div><div class="desktop-only scroller" style="width:100%"><p class="cap">Desktop 1280</p><div data-slot="dk"></div></div></div>`;
+  root.appendChild(el);
+  const tabsEl = el.querySelector('.tabsw');
+  const paint = st => {
+    tabsEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === st));
+    el.querySelector('[data-slot="ph"]').innerHTML = sec.render('ph', st.includes(':') && sec.id === 's5' ? st : st);
+    el.querySelector('[data-slot="dk"]').innerHTML = sec.render('dk', st);
+  };
+  sec.states.forEach(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.st = k; b.setAttribute('aria-pressed', 'false'); b.onclick = () => paint(k); tabsEl.appendChild(b); });
+  paint(sec.states[0][0]);
+});
+/* deep dives key normalise */
+(function () { const s5 = document.getElementById('s5'); s5.querySelectorAll('.tabsw button').forEach(b => { if (b.dataset.st.startsWith('deep')) b.dataset.st = 'deep:practice'; }); })();
+
+/* ================= section 7: motion prototypes ================= */
+const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', in: 'cubic-bezier(.4,0,1,1)', spring: 'linear(0, 0.32 10%, 0.8 25%, 1.06 45%, 1.04 60%, 0.99 80%, 1)' };
+const DUR = { quick: 120, base: 240, slow: 520 };
+const state = { rm: matchMedia('(prefers-reduced-motion: reduce)').matches, k: 1 };
+const live = [];
+function play(el, kf, o) { // kf: movement keyframes (transform and opacity only); under reduced motion: an opacity fade at quick
+  const k = state.k;
+  let frames = kf, dur = DUR[o.dur] * k, easing = EASE[o.ease];
+  if (state.rm) { frames = [{ opacity: kf[0].opacity ?? 1 }, { opacity: kf[kf.length - 1].opacity ?? 1 }]; if (frames[0].opacity === frames[1].opacity) frames = [{ opacity: .4 }, { opacity: 1 }]; dur = DUR.quick * k; easing = EASE.out; }
+  const a = el.animate(frames, { duration: dur, easing, delay: (o.delay || 0) * k, fill: 'both' });
+  live.push(a); return a;
+}
+function stopAll() { live.splice(0).forEach(a => a.cancel()); }
+
+function lab(id, size, title, builder) {
+  const el = document.createElement('div'); el.className = `lab ${size}`;
+  el.innerHTML = `<div class="labbar"><button class="rbtn" data-replay>Replay</button>${builder.extra || ''}</div><div class="labstage mini" data-stage></div>`;
+  builder.mount(el.querySelector('[data-stage]'), size, el);
+  el.querySelector('[data-replay]').onclick = () => builder.replay(el.querySelector('[data-stage]'), el);
+  return el;
+}
+
+/* A. Moving between steps */
+const protoSteps = {
+  extra: `<button class="rbtn" data-back>Back</button><button class="rbtn" data-fwd>Next</button>`,
+  mount(stage, size, lab) {
+    stage.__i = 0;
+    const draw = () => {
+      const i = stage.__i;
+      stage.innerHTML = `${segs(i)}<div class="pane"><div class="kicker">${STEPS[i].k}</div><h1 class="t">${STEPS[i].h}</h1><div class="skel"><i class="s"></i><i></i><i></i></div></div>`;
+    };
+    stage.__draw = draw; draw();
+    const go = async dir => {
+      const n = stage.__i + dir; if (n < 0 || n >= STEPS.length) return;
+      stopAll();
+      const pane = stage.querySelector('.pane');
+      const out = play(pane, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 20}px)` }], { dur: 'quick', ease: 'in' });
+      await out.finished.catch(() => 0);
+      stage.__i = n; draw();
+      const np = stage.querySelector('.pane');
+      play(np, [{ opacity: 0, transform: `translateX(${dir * 20}px)` }, { opacity: 1, transform: 'none' }], { dur: 'base', ease: 'out' });
+      const seg = stage.querySelector(`.segs li:nth-child(${n + 1}) i`);
+      play(seg, [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { dur: 'base', ease: 'spring' });
+    };
+    lab.querySelector('[data-fwd]').onclick = () => go(1);
+    lab.querySelector('[data-back]').onclick = () => go(-1);
+  },
+  replay(stage, lab) { stopAll(); stage.__i = 1; stage.__draw(); lab.querySelector('[data-fwd]').click(); },
+};
+
+/* B. Overtime badge */
+const protoOver = {
+  mount(stage) { stage.innerHTML = `<div class="shead" style="padding:0">${timersHtml('mock', 'soon')}</div><p class="agree" data-live></p>`; },
+  replay(stage) {
+    stopAll();
+    stage.querySelector('.shead').innerHTML = timersHtml('mock', 'soon');
+    stage.querySelector('[data-live]').textContent = '';
+    const delay = 700 * state.k;
+    clearTimeout(stage.__t);
+    stage.__t = setTimeout(() => {
+      stage.querySelector('.shead').innerHTML = timersHtml('mock', 'over');
+      const badge = stage.querySelector('.badge');
+      play(badge, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { dur: 'base', ease: 'out' });
+      stage.querySelector('[data-live]').textContent = 'Screen readers hear once: "Over time on this step. Carry on when you’re ready." The digits never animate.';
+    }, delay);
+  },
+};
+
+/* C. Debrief arriving */
+const protoDebrief = {
+  mount(stage) {
+    stage.innerHTML = `<div class="kicker">Debrief</div><h2 class="t" style="margin-top:0">Start with the misses</h2>
+      <div class="miss" data-m>${['Requirements', 'Estimates', 'Shape'].map(t => `<div class="r"><b>${t}</b><span class="tag part">◐ Not quite</span></div>`).join('')}</div>
+      <div class="dgrid" data-p style="margin-top:14px">${['Requirements', 'Estimates'].map(t => `<div class="scard"><div class="bd" style="padding-top:14px"><b style="font:800 17px var(--font-display)">${t}</b>${yoursRef(li('Right', 'ok', 'Lend a game to a table'), li('Core', 'ok', 'Lend a game to a table'))}</div></div>`).join('')}</div>`;
+  },
+  replay(stage) {
+    stopAll();
+    const rows = [...stage.querySelectorAll('[data-m] .r')];
+    rows.forEach((r, i) => play(r, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { dur: 'slow', ease: 'spring', delay: i * 70 }));
+    const base = 70 * rows.length + 200;
+    [...stage.querySelectorAll('[data-p] .scard')].forEach((c, i) => {
+      const y = c.querySelector('[data-yours]'), r = c.querySelector('[data-ref]');
+      play(c, [{ opacity: 0 }, { opacity: 1 }], { dur: 'base', ease: 'out', delay: base + i * 140 });
+      play(y, [{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], { dur: 'base', ease: 'out', delay: base + i * 140 });
+      play(r, [{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], { dur: 'base', ease: 'out', delay: base + i * 140 + 90 });
+    });
+  },
+};
+
+const motion = document.createElement('section'); motion.className = 'scr'; motion.id = 's7';
+motion.innerHTML = `<h2>7. Motion prototypes</h2>
+  <p class="sub">Use Replay on each, and the switches at the top (Reduced motion, 5x slow). Only transform and opacity animate. Typing, option taps, hint presses, and the timer tick never animate. Reduced motion swaps every movement for a short fade.</p>
+  <p class="tokens"><b>Tokens in use (starting values):</b> quick 120 ms, base 240 ms, slow 520 ms. out cubic-bezier(.2, .8, .2, 1), in cubic-bezier(.4, 0, 1, 1), spring linear() with about 6 percent overshoot. Step move: old content leaves in quick (ease in, 20px sideways), new content arrives in base (ease out), the new segment jumps 5px on the spring. Overtime: the badge arrives in base (4px rise). Debrief: misses rise in slow on the spring, 70 ms apart, then each pair fades in with Yours from the left and Reference 90 ms later.</p>
+  <div id="protos"></div>`;
+root.appendChild(motion);
+[['A. Moving between steps (forward and back)', protoSteps], ['B. The overtime badge appearing', protoOver], ['C. The debrief arriving', protoDebrief]].forEach(([t, p]) => {
+  const wrap = document.createElement('div'); wrap.style.marginTop = '22px';
+  wrap.innerHTML = `<h3 style="font:800 18px var(--font-display);margin-bottom:8px">${t}</h3><div class="stage"><div class="phone-only" data-a></div><div class="desktop-only scroller" style="width:100%" data-b></div></div>`;
+  motion.querySelector('#protos').appendChild(wrap);
+  wrap.querySelector('[data-a]').appendChild(lab('p', 'ph', t, p));
+  wrap.querySelector('[data-b]').appendChild(lab('p', 'dk', t, p));
+});
+
+/* ================= switches ================= */
+const body = document.body;
+document.querySelectorAll('[data-theme-btn]').forEach(b => b.onclick = () => { body.dataset.theme = b.dataset.themeBtn; document.querySelectorAll('[data-theme-btn]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.querySelectorAll('[data-sv-btn]').forEach(b => b.onclick = () => { body.dataset.sv = b.dataset.svBtn; document.querySelectorAll('[data-sv-btn]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+const rmBtn = document.getElementById('rmBtn'), slowBtn = document.getElementById('slowBtn');
+rmBtn.setAttribute('aria-pressed', state.rm);
+rmBtn.onclick = () => { state.rm = !state.rm; rmBtn.setAttribute('aria-pressed', state.rm); };
+slowBtn.onclick = () => { state.k = state.k === 1 ? 5 : 1; document.documentElement.style.setProperty('--k', state.k); slowBtn.setAttribute('aria-pressed', state.k === 5); };
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.querySelector(`[data-theme-btn="${q.get('theme')}"]`).click();
+if (q.get('size')) document.querySelector(`[data-sv-btn="${q.get('size')}"]`).click();
+</script>
+</body>
+</html>
