@@ -76,6 +76,7 @@ export function islandScene(unit: PathUnit, theme: 'light' | 'dark', opts: { u?:
         topZ = 1;
       } else {
         add(1, 'locked', false);
+        // The rust block follows the lesson index, as in 07 (not the slot), so a layout change must not move it.
         if (i === 1) {
           add(2, 'rust', false);
           topZ = 3;
@@ -118,10 +119,8 @@ export function islandScene(unit: PathUnit, theme: 'light' | 'dark', opts: { u?:
 
   let swekHome: Vec3 | null = null;
   if (unit.here) {
-    const at =
-      unit.lessons.findIndex((l) => l.state.kind === 'in-progress') >= 0
-        ? unit.lessons.findIndex((l) => l.state.kind === 'in-progress')
-        : unit.lessons.findIndex((l) => l.state.kind === 'not-started');
+    const inProgress = unit.lessons.findIndex((l) => l.state.kind === 'in-progress');
+    const at = inProgress >= 0 ? inProgress : unit.lessons.findIndex((l) => l.state.kind === 'not-started');
     if (at >= 0) swekHome = buildings[at]!.top;
   }
 

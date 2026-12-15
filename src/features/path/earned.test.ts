@@ -42,6 +42,9 @@ describe('parseSeen', () => {
     ['no version', '{"floors":{},"raised":[]}'],
     ['floors with a string value', '{"v":1,"floors":{"a":"2"},"raised":[]}'],
     ['floors that is an array', '{"v":1,"floors":[],"raised":[]}'],
+    ['floors with a negative value', '{"v":1,"floors":{"a":-1},"raised":[]}'],
+    ['floors with a fractional value', '{"v":1,"floors":{"a":1.5},"raised":[]}'],
+    ['floors with an infinite value', '{"v":1,"floors":{"a":1e999},"raised":[]}'],
     ['raised with a number', '{"v":1,"floors":{},"raised":[1]}'],
     ['no raised list', '{"v":1,"floors":{}}'],
   ])('gives null for %s', (_name, raw) => {

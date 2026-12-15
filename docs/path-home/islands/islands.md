@@ -275,7 +275,7 @@ function earnedIds(seen: SeenSnapshot | null, model: PathModel, scenes: readonly
   - A lesson in the snapshot that is no longer in the content is ignored.
 - [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/earned.test.ts`. Expected: FAIL.
 - [x] **Step 3:** implement.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS. (Path tests, lint, typecheck, and build pass locally. The full `verify` stops at `examples:test` on this machine because Python 3.15 isn't installed, so CI runs the rest.)
 - [ ] **Step 5:** tick Tasks 1 to 4. Update `docs/path-home/PROGRESS.md` (header and Status row) and the root Status row in step. `git status`: no screenshots or tool output staged. Commit with the tracker: `feat(path): earned-change diff`. Then open the Phase A PR per `CLAUDE.md` and hand off to the lead: the lesson player can import `buildPathModel`, `islandScene`, and `IslandBuilding.floorIds` and `top` from `@/features/path` for the finish screen.
 
 ### Task 5: Engine fit and hit boxes
@@ -302,6 +302,8 @@ Waits for voxel-engine Tasks 1 to 4 on `main`.
 Waits for voxel-engine Tasks 6 and 8 and design-system Task 1 on `main`, and the Task 1 approval.
 
 **Files:** create `src/features/path/island.tsx`, `path-home.module.css`, and `island.test.tsx`. Modify `index.ts`.
+
+**Barrel note (from the Phase A review):** the lesson player's finish screen imports the pure API from `@/features/path`. When the components are added, keep the pure exports free of React and CSS-module imports, for example by adding a separate `@/features/path/pure` entry (allowed in the import-restriction lint rule) that the finish screen uses, so it doesn't pull the components into its bundle.
 
 **Interfaces:**
 - Consumes: `VoxelScene`, `VoxelSceneHandle`, `useVoxelRender` from `@/engine/react`; `cullHidden` from `@/engine`; Tasks 2, 3, and 5.
@@ -473,7 +475,7 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 1: Failing tests
   - [x] Step 2: Seen failing
   - [x] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes (all but examples:test, which needs python 3.15 locally)
+  - [x] Step 4: Passing (all but `examples:test` locally, which needs Python 3.15; CI runs the full `verify`)
   - [ ] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 5: Engine fit and hit boxes (waits for voxel-engine Tasks 1 to 4)
   - [ ] Step 1: Failing tests

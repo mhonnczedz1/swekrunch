@@ -22,7 +22,7 @@ export function parseSeen(raw: string | null): SeenSnapshot | null {
   const { v, floors, raised } = data as Record<string, unknown>;
   if (v !== 1) return null;
   if (typeof floors !== 'object' || floors === null || Array.isArray(floors)) return null;
-  if (!Object.values(floors).every((n) => typeof n === 'number')) return null;
+  if (!Object.values(floors).every((n) => Number.isInteger(n) && (n as number) >= 0)) return null;
   if (!Array.isArray(raised) || !raised.every((r) => typeof r === 'string')) return null;
   return { v: 1, floors: { ...(floors as Record<string, number>) }, raised: [...(raised as string[])] };
 }
@@ -37,7 +37,7 @@ export function snapshotOf(model: PathModel): SeenSnapshot {
   return { v: 1, floors, raised };
 }
 
-/** unitId -> item IDs to rise, back to front. Empty on the first visit. */
+/** unitId -> item IDs to rise, in lesson order with each building's bottom floor first. Empty on the first visit. */
 export function earnedIds(seen: SeenSnapshot | null, model: PathModel, scenes: readonly IslandScene[]): Map<string, string[]> {
   const result = new Map<string, string[]>();
   if (!seen) return result;
