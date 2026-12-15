@@ -1,6 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 const WIDE = 900;
+
+/** React stores its props on a DOM node under a `__reactProps$` key once it hydrates that node. */
+async function hydrated(target: Locator) {
+  await expect(async () => {
+    const ok = await target.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps$')));
+    expect(ok).toBe(true);
+  }).toPass();
+}
 
 test.describe('More tab (phone)', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,6 +18,7 @@ test.describe('More tab (phone)', () => {
   test('Escape closes it and focuses the summary', async ({ page }) => {
     await page.goto('/');
     const summary = page.locator('nav[aria-label="Tabs"] summary');
+    await hydrated(page.locator('nav[aria-label="Tabs"] details'));
     await summary.click();
     const settings = page.getByRole('link', { name: 'Settings' });
     await expect(settings).toBeVisible();
@@ -18,18 +27,36 @@ test.describe('More tab (phone)', () => {
     await expect(summary).toBeFocused();
   });
 
-  test('a tap outside closes it', async ({ page }) => {
+  test('its listeners are gone after it closes', async ({ page }) => {
     await page.goto('/');
+    const summary = page.locator('nav[aria-label="Tabs"] summary');
+    await hydrated(page.locator('nav[aria-label="Tabs"] details'));
+    await summary.click();
+    const settings = page.getByRole('link', { name: 'Settings' });
+    await expect(settings).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    const outside = page.locator('nav[aria-label="Tabs"] a').first();
+    await outside.focus();
+    await expect(outside).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(outside).toBeFocused();
+  });
+
+  test('a touch tap outside closes it', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page.locator('nav[aria-label="Tabs"] details'));
     await page.locator('nav[aria-label="Tabs"] summary').click();
     const settings = page.getByRole('link', { name: 'Settings' });
     await expect(settings).toBeVisible();
     const box = (await page.locator('main').boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + Math.min(box.height / 2, 200));
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + Math.min(box.height / 2, 200));
     await expect(settings).toBeHidden();
   });
 
   test('tapping the link to the current page closes it', async ({ page }) => {
     await page.goto('/settings');
+    await hydrated(page.locator('nav[aria-label="Tabs"] details'));
     await page.locator('nav[aria-label="Tabs"] summary').click();
     const settings = page.locator('nav[aria-label="Tabs"] details').getByRole('link', { name: 'Settings' });
     await settings.click();
@@ -59,9 +86,11 @@ test.describe('Theme toggle (desktop)', () => {
   test('a click flips data-theme, survives a reload, and ignores a later system change', async ({ page }) => {
     await page.goto('/');
     const html = page.locator('html');
+    const toggle = page.locator('nav[aria-label="Main"]').getByRole('button', { name: /mode$/ });
+    await hydrated(toggle);
     const before = (await html.getAttribute('data-theme')) as 'light' | 'dark';
     const after = before === 'dark' ? 'light' : 'dark';
-    await page.locator('nav[aria-label="Main"]').getByRole('button', { name: /mode$/ }).click();
+    await toggle.click();
     await expect(html).toHaveAttribute('data-theme', after);
 
     await page.reload();
@@ -78,7 +107,13 @@ test.describe('Theme toggle (desktop)', () => {
     });
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
-    await expect(page.locator('nav[aria-label="Main"]').getByRole('button', { name: /mode$/ })).toBeVisible();
+    const html = page.locator('html');
+    const toggle = page.locator('nav[aria-label="Main"]').getByRole('button', { name: /mode$/ });
+    await hydrated(toggle);
+    const before = (await html.getAttribute('data-theme')) as 'light' | 'dark';
+    await expect(toggle).toHaveText(before === 'dark' ? 'Light mode' : 'Dark mode');
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-theme', before === 'dark' ? 'light' : 'dark');
     expect(errors).toEqual([]);
   });
 });

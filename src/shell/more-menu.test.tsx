@@ -117,3 +117,37 @@ test('listens only while open', async () => {
   add.mockRestore();
   remove.mockRestore();
 });
+
+test('closes when the pathname changes', async () => {
+  await setOpen(true);
+  expect(details().open).toBe(true);
+  pathname = '/settings';
+  await act(async () =>
+    root.render(
+      <MoreMenu>
+        <ul />
+      </MoreMenu>,
+    ),
+  );
+  expect(details().open).toBe(false);
+});
+
+test('Escape and outside pointerdown do nothing after it closes', async () => {
+  await setOpen(true);
+  await setOpen(false);
+  const input = document.createElement('input');
+  document.body.append(input);
+  input.focus();
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  await act(async () => {
+    document.dispatchEvent(event);
+  });
+  expect(document.activeElement).toBe(input);
+  expect(event.defaultPrevented).toBe(false);
+  details().open = true;
+  await act(async () => {
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  });
+  expect(details().open).toBe(true);
+  input.remove();
+});
