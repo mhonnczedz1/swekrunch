@@ -273,7 +273,7 @@ new vm.Script(src).runInContext(ctx);
 
   Until Task 3, tests pass the adapted reference as both `port` and `ref`, so the `yard` fixture's `decor`, `under`, and `over` are only proven against the ported themes in Task 3.
 
-- [ ] **Step 1: Write the failing tests** in `render.test.ts` (node environment):
+- [x] **Step 1: Write the failing tests** in `render.test.ts` (node environment):
   - Parity: for every case in `PARITY_CASES`, in both themes, `expectParity(case, name, adaptReferenceTheme(ref.LIGHT or ref.DARK, name))`.
   - `REFERENCE_DIFFS` guard (F9): the ids are exactly the seven above, and every `reason` is non-empty. For every case in `PARITY_CASES` in both themes (built with the adapted reference as both themes): no item has an `id`; no tag text or dimension label contains `&`, `<`, `>`, `"`, or `'`; the reference comparator puts `reference.items` in the same order as `sortByDepth`; and every item type exists in that reference theme (`styles`, `special`, `lamp`, or `robot`), so no fallback is exercised.
   - Deep-frozen input items render without throwing and keep their order.
@@ -284,10 +284,10 @@ new vm.Script(src).runInContext(ctx);
   - Unknown type (Review focus 4): `t: 'nope' as ItemType` throws `Unknown item type "nope" in theme "dark"`.
   - `cachedRender` with the same scene, theme, and layers returns the same object (`toBe`). Another theme or another layers object returns a different one, equal to a fresh `render`.
   - `EXPORTS` in `core.test.ts` adds `render`, `cachedRender`, `robot`, and `escapeXml`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
-- [ ] **Step 3:** port `robot` and `render`, and write the testing helpers. Use `sortByDepth` for ordering, read `bounds` and `tags` from the scene, and escape tag text and IDs.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): render and robot match the reference`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
+- [x] **Step 3:** port `robot` and `render`, and write the testing helpers. Use `sortByDepth` for ordering, read `bounds` and `tags` from the scene, and escape tag text and IDs.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): render and robot match the reference`.
 
 ### Task 3: LIGHT and DARK themes, defs, and standalone SVG
 
@@ -572,7 +572,7 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 ## Tracker
 
 - [x] Task 1: Core geometry, depth keys, reference loader
-- [ ] Task 2: `render`, `robot`, and tags
+- [x] Task 2: `render`, `robot`, and tags
 - [ ] Task 3: Themes, defs, standalone SVG
 - [ ] Task 4: Backdrop and scene helpers
 - [ ] Task 5: DOM placement, defs, hop math
