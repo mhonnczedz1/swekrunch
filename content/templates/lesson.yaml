@@ -1,0 +1,173 @@
+# Copy this file to content/courses/<course>/<unit>/<lesson>/lesson.yaml and fill it in.
+# Straight quotes and spaces only. No em or en dashes. See content/README.md.
+# Placeholder IDs and text below are valid on their own; replace every one.
+id: my-lesson
+title: Lesson title
+summary: One sentence on what the learner can do afterwards.
+sources:
+  - title: Public page the facts were checked against
+    url: https://example.com/page
+concepts:
+  - { id: first-concept, title: First concept }
+  - { id: second-concept, title: Second concept }
+steps:
+  # hook: the opening analogy. Plain words, one idea, a figure.
+  - id: hook
+    kind: hook
+    title: Hook title
+    body: |
+      An original analogy in plain words.
+
+      [[figure]]
+    figure:
+      name: firstFigure
+      caption: "Fig. 1 · What the figure shows"
+      props: { size: 8 }
+  # explain: teach one idea. Plain words first, then the term. May add `figures` for [[figure:key]] lines.
+  - id: explain-idea
+    kind: explain
+    title: Explain title
+    body: |
+      Teach one idea. Define a term in the step that first uses it.
+    figure:
+      name: firstFigure
+      caption: "Fig. 2 · What the figure shows"
+      alt: Optional plain-words description for a screen reader.
+  # see: a figure that steps through frames. Each frame has a note and the props for that moment.
+  - id: see-it
+    kind: see
+    title: See title
+    body: |
+      Watch it happen, one frame at a time.
+    figure:
+      name: firstFigure
+      caption: "Fig. 3 · What the figure shows"
+    frames:
+      - note: What changes in the first frame.
+        props: { size: 8 }
+      - note: What changes in the second frame.
+        props: { size: 8, hot: 1 }
+  # check: a question inside the lesson. Its id is a question ID, so it is unique across all content.
+  # Needs two hints, an `again` variant (new numbers or keys, same idea), a concept, and a difficulty.
+  # The figure sets up the question and never shows the answer.
+  - id: first-check
+    kind: check
+    question: A question that tests the idea?
+    body: |
+      Setup for the question.
+    figure:
+      name: firstFigure
+      caption: "Fig. 4 · The setup, not the answer"
+    options:
+      - { id: a, text: A wrong option, why: Why this option is wrong. }
+      - { id: b, text: The right option, why: Right. Why this option is right. }
+      - { id: c, text: Another wrong option, why: Why this option is wrong. }
+    answer: b
+    again:
+      question: The same idea with new numbers?
+      options:
+        - { id: a, text: The right option, why: Right. Why this option is right. }
+        - { id: b, text: A wrong option, why: Why this option is wrong. }
+        - { id: c, text: Another wrong option, why: Why this option is wrong. }
+      answer: a
+    hints:
+      - A first nudge that doesn't give the answer away.
+      - A second nudge that points closer.
+    concept: first-concept
+    difficulty: 1
+  # build: order the pieces. `rules` name only blocks in `answer`; each distractor has a `why`.
+  # Types: first, last, before, adjacent, indent. The build fails if a rule accepts a wrong order.
+  - id: build-it
+    kind: build
+    body: |
+      Put the pieces in order, and leave out the ones that don't belong.
+    puzzle:
+      prompt: Put the pieces in order.
+      blocks:
+        - { id: a, text: "start", indent: 0 }
+        - { id: b, text: "repeat for each item", indent: 0 }
+        - { id: c, text: "handle the item", indent: 1 }
+        - { id: d, text: "finish", indent: 0 }
+        - { id: e, text: "a piece that breaks it", indent: 1, distractor: Why this piece doesn't belong. }
+      rules:
+        - { type: first, block: a, why: Why this goes first. }
+        - { type: indent, block: c, parent: b, why: Why this sits inside the loop. }
+        - { type: last, block: d, why: Why this goes last. }
+      answer: [a, b, c, d]
+      hints:
+        - A first nudge.
+        - A second nudge.
+  # example: the idea in code. Needs the six files in examples/ next to this file. `pseudo` is the language-free outline.
+  - id: example-code
+    kind: example
+    title: Example title
+    body: |
+      Say what the code does and why it matters.
+    figure:
+      name: firstFigure
+      caption: "Fig. 5 · The code, traced"
+    pseudo: |
+      function doIt(x):
+          return x
+  # probe: an interview-style question. The learner answers in their own words, then reveals `answer`.
+  # `points` are the self-check list. `answerFigure` is optional.
+  - id: probe-it
+    kind: probe
+    question: An interview question in the learner's voice?
+    body: |
+      Why an interviewer asks this. Answer in your own words first.
+    figure:
+      name: firstFigure
+      caption: "Fig. 6 · The setup"
+    answer: |
+      A model answer in plain words.
+    points:
+      - A point a good answer makes.
+      - Another point.
+  # rule: the recap, one line for the cheat sheet. Set `spot: true` for a "when you see X, reach for Y" rule.
+  - id: the-rule
+    kind: rule
+    text: One line the learner should remember.
+    spot: false
+  # workshop: hands the learner to a tool. tool is mock (ref: the mock ID), stories (ref: a story theme), or research (no ref).
+  - id: try-it
+    kind: workshop
+    title: Workshop title
+    body: |
+      What to do in the tool.
+    tool: research
+# Common questions: what a learner asks next. At least 3 in a real lesson.
+questions:
+  - q: A question a learner would ask next?
+    a: A short answer.
+# The question pool. A real lesson needs 15 questions in total (checks plus pool), at least 3 at
+# difficulty 3, every concept covered, and all three formats. Replace these samples with the real pool.
+pool:
+  - id: my-lesson-pool-1
+    question: A choice question?
+    options:
+      - { id: a, text: A wrong option, why: Why this is wrong. }
+      - { id: b, text: The right option, why: Right. Why. }
+      - { id: c, text: Another wrong option, why: Why this is wrong. }
+    answer: b
+    concept: second-concept
+    difficulty: 2
+  - id: my-lesson-pool-2
+    format: truefalse
+    question: A statement that is true or false.
+    answer: false
+    why: Why it is false.
+    concept: first-concept
+    difficulty: 1
+  - id: my-lesson-pool-3
+    format: match
+    question: Match each idea to what it does.
+    pairs:
+      - { left: Idea one, right: What one does }
+      - { left: Idea two, right: What two does }
+      - { left: Idea three, right: What three does }
+    why: Why these pairs belong together.
+    concept: second-concept
+    difficulty: 3
+# Optional: IDs of the pool questions that open a review session.
+# review: [my-lesson-pool-1]
