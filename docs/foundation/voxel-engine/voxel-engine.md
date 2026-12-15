@@ -367,7 +367,7 @@ export const missingLamp: Theme['special'] = noLamp;
   - `referenceSquash(t: number): number`, which is `t > 0.88 ? 1 - 0.16 * ((t - 0.88) / 0.12) : 1` (from 07-path)
   - `squashTransform(u: number, squash: number): string`, which is `''` when `squash` is 1, otherwise `` ` translate(0,${fmt(f)}) scale(${fmt(1 + (1 - squash) * 0.6)},${squash.toFixed(3)}) translate(0,${fmt(-f)})` `` with `f = footY(u)`
 
-- [ ] **Step 1: Write the failing tests.** In `dom.test.ts`, the svg is built from the `finish` fixture's `render` output, without its robot item:
+- [x] **Step 1: Write the failing tests.** In `dom.test.ts`, the svg is built from the `finish` fixture's `render` output, without its robot item:
   - After `placeActor(svg, g, [0, 1, 2], 40)`, the number of `g[data-k]` siblings before `g` equals `actorSlot(result.keys, [0, 1, 2])`.
   - Tie (Review focus 1): with children `data-k="1.0000"`, `"2.0025"`, `"3.0000"` and an actor at `[0, 0, 2]`, `g` sits right after the middle child.
   - `placeActor(svg, g, [1, 0, 0], 30)` sets `transform` to `translate(26.0,15.0)`. With `squashTransform(30, 0.92)` as the extra, it's `translate(26.0,15.0) translate(0,15.0) scale(1.0,0.920) translate(0,-15.0)`.
@@ -382,10 +382,10 @@ export const missingLamp: Theme['special'] = noLamp;
   - `referenceSquash` is 1 at 0.5, close to 0.92 at 0.94, and 0.84 at 1.
   - `squashTransform(30, 1)` is `''`, and `squashTransform(30, 0.92)` is ` translate(0,15.0) scale(1.0,0.920) translate(0,-15.0)`.
   - `EXPORTS` in `core.test.ts` adds `footY`, `hopHeight`, `hopPoint`, `referenceSquash`, and `squashTransform`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
-- [ ] **Step 3:** implement the four modules.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (end of the core phase):** tick Tasks 1 to 5 in the Tracker. In `docs/foundation/PROGRESS.md`, set the Voxel engine row of the Status table to `5 of 9` and `Tasks 1 to 5 done; 6 to 8 next`. If the four-line header changes, copy it into the root `PROGRESS.md` in the same commit. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run progress:check`. Check `git status`, then commit them with the code: `feat(engine): DOM actor placement, defs, and hop math`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
+- [x] **Step 3:** implement the four modules.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (end of the core phase):** tick Tasks 1 to 5 in the Tracker. In `docs/foundation/PROGRESS.md`, set the Voxel engine row of the Status table to `5 of 9` and `Tasks 1 to 5 done; 6 to 8 next`. If the four-line header changes, copy it into the root `PROGRESS.md` in the same commit. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run progress:check`. Check `git status`, then commit them with the code: `feat(engine): DOM actor placement, defs, and hop math`.
 
 ### Task 6: `<VoxelScene>` and the actor handle
 
@@ -574,8 +574,8 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 - [x] Task 1: Core geometry, depth keys, reference loader
 - [x] Task 2: `render`, `robot`, and tags
 - [x] Task 3: Themes, defs, standalone SVG
-- [ ] Task 4: Backdrop and scene helpers
-- [ ] Task 5: DOM placement, defs, hop math
+- [x] Task 4: Backdrop and scene helpers
+- [x] Task 5: DOM placement, defs, hop math
 - [ ] Task 6: `VoxelScene` and the actor handle
 - [ ] Task 7: Rise-in animations
 - [ ] Task 8: Viewport culling, lab page, performance check

@@ -13,3 +13,4 @@ export { DARK, LIGHT, THEMES } from './themes/index.ts';
 export { sky, skyline } from './backdrop/sky.ts';
 export { cullHidden } from './core/cull.ts';
 export { toElementPoint } from './core/geometry.ts';
+export { footY, hopHeight, hopPoint, referenceSquash, squashTransform } from './core/hop.ts';

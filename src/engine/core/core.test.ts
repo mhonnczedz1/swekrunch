@@ -11,8 +11,8 @@ const U = [18, 30, 58];
 
 const EXPORTS = [
   'ACTOR_BIAS', 'DARK', 'DEFS_ID', 'DEFS_SVG', 'LIGHT', 'SPECIAL_KEYS', 'STYLE_KEYS', 'THEMES', 'actorKey', 'actorSlot',
-  'cullHidden', 'depthKey', 'dot', 'edge', 'faceMaps', 'cachedRender', 'escapeXml', 'fmt', 'line', 'points', 'project', 'quad',
-  'render', 'rng', 'robot', 'sky', 'skyline', 'sortByDepth', 'toElementPoint', 'toSvgString', 'wave',
+  'cullHidden', 'depthKey', 'dot', 'edge', 'faceMaps', 'cachedRender', 'escapeXml', 'fmt', 'footY', 'hopHeight', 'hopPoint', 'line', 'points', 'project', 'quad',
+  'referenceSquash', 'render', 'rng', 'robot', 'sky', 'skyline', 'sortByDepth', 'squashTransform', 'toElementPoint', 'toSvgString', 'wave',
 ].sort();
 
 describe('projection and geometry parity with the reference', () => {
