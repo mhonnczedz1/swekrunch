@@ -363,6 +363,8 @@ function lessonTextIssues(lesson: Lesson): string[];
 
 ### Task 6: Figure sheet and the phase 1 PR
 
+> **Ruling, approved by the lead as proxy (2026-12-16):** the separate `08-hash-maps-figures.html` sheet is dropped. Task 7 builds `figures.tsx` straight on the `@/ui` primitives, and the `SWK_FIGURE_DUMP` page (light and dark, 360 and 1280 wide) is the standalone page the lead approves. Task 6's sheet steps (1 to 3) are replaced by that. Task 7 now comes before the phase 1 PR, and the PR carries the figures. Content-format Task 10 comes after Task 7, because its real catalog needs `figures.tsx`.
+
 **Files:** create `docs/design/explorations/08-hash-maps-figures.html`. Modify this doc's tracker, `docs/content/PROGRESS.md`, and the Content row of the root `PROGRESS.md`.
 
 - [ ] **Step 1:** the figure builder draws every figure in the Figures list on one standalone page, grouped by lesson and step, each with its caption, using the final numbers and keys from the fact-checked YAML. It uses the approved tokens (`02-light-dark.html`, as amended by `10-contrast.html`), the 360-unit frame, and the design-system text sizes (12.5, 13.5, and 15 units, not the old mockups' 11), with a light and dark switch and a phone and desktop width.
@@ -416,10 +418,12 @@ Blocked until content-format Task 10 is on this branch.
 
 - [x] Plan approved by the lead as proxy (2026-12-15), with the three rulings: 22 questions per new lesson (61 total), the standalone `08-hash-maps-figures.html` mockup before `figures.tsx`, and the content-format Task 9 adjustment
 - [x] Task 1: Lesson 1 example (break-it: dropping the mod from `bucketOf` fails `bucket lands inside the table` in Python, JavaScript, and Go, naming each folder. Review found the JavaScript `>>> 0` step unprotected, because the pinned long-key value is below 2^31; fixed by pinning `hash("zzzzzz") == 3609181632` and `bucketOf("zzzzzz", 5) == 2` in all three languages, and a `| 0` mutant now fails two tests. Note for the lesson text: the hash is ASCII-only here, since Python hashes code points, JavaScript UTF-16 code units, and Go UTF-8 bytes)
-- [ ] Task 2: Lesson 1 lesson.yaml and its test (parked, see Waiting on: the test infrastructure is committed, the failing lesson test is committed as work in progress, and `lesson.yaml` is not written yet)
+- [x] Task 2: Lesson 1 lesson.yaml and its test (22 questions, 44 tests pass)
 - [x] Task 3: Lesson 3 example (break-it: a `tally` that starts every count at 1 and never adds fails `tally counts repeated words` in Python, JavaScript, and Go, naming each folder; the reviewer's other mutants were all caught)
-- [ ] Task 4: Lesson 3 lesson.yaml and its test
-- [ ] Task 5: Fact-check lessons 1 and 3 (approvals and change lists recorded here)
+- [x] Task 4: Lesson 3 lesson.yaml and its test (22 questions, 48 tests pass)
+- [x] Task 5: Fact-check lessons 1 and 3 (2026-12-16). Both approved, no ID, kind, or right answer changed. The checkers could not open web pages (proxy refused), so claims were verified by running Python 3.15.2, Node 26.0.0, and Go 1.27.4, and the sources are from the checkers' knowledge of the public docs (the "since 3.3" hash randomization wording is the one item worth a read against docs.python.org).
+  - Lesson 1: `good-hash` and `hw-pool-9` say randomization stays on unless `PYTHONHASHSEED` is a fixed number; `hw-pool-19` question now says the map hashes by contents (a JavaScript `Map` matches by identity); five sources added.
+  - Lesson 3: `scg-check-2` again option d `why` corrected; `scg-check-3` again options evened out in length (a length giveaway); `scg-pool-2` options reworded so only the right one doesn't stand apart; `iteration-order` says non-negative whole numbers; the "any value as a key" common question mentions JavaScript identity; three sources added.
 - [ ] Task 6: Figure sheet and the phase 1 PR (the lead's approval of the sheet recorded here)
 - [ ] Task 7: figures.tsx for lessons 1 and 3 (figure fact-check recorded here)
 - [ ] Task 8: Wire the unit and lock the IDs
