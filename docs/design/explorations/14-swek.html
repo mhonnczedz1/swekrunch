@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWEKrunch: Swek, where he stands and how he hops (exploration 14)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; -webkit-tap-highlight-color: transparent; min-height: 100vh; overflow-x: hidden; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* colors: the design-system tokens on main (src/ui/tokens/theme.css), light and dark */
+  .tA { --bg: #f4f1e8; --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --soft: #1b2a8f14; --line: #1b2a8f; --line-faint: #1b2a8f55;
+        --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409; --ok: #2a7043; --ok-bg: #e6f2e9; --bad: #b4400c; --bad-bg: #fbe9df;
+        color: var(--ink); background-color: var(--bg);
+        background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+        background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB { --bg: #17111d; --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --soft: #f2b23e14; --line: #5a4434; --line-faint: #5a4434;
+        --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e; --ok: #9ad66a; --ok-bg: #22301a; --bad: #f08a5a; --bad-bg: #3a1f14;
+        color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .logo { font: 800 21px 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  code { font: 12px 'IBM Plex Mono', ui-monospace, monospace; }
+
+  /* control bar */
+  .bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1.5px solid var(--line); }
+  .bar h1 { font: 800 16px 'Bricolage Grotesque', system-ui, sans-serif; flex: 1 1 100%; }
+  .bar .grp { display: flex; }
+  .sw { font: 600 11px 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .05em; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1.5px solid var(--line); background: none; cursor: pointer; }
+  .grp .sw:first-child { border-radius: 3px 0 0 3px; } .grp .sw:last-child { border-radius: 0 3px 3px 0; border-left-width: 0; }
+  .sw.solo { border-radius: 3px; }
+  .sw[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .btn { display: inline-block; font: 600 12px 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: 0 16px; border: 0; border-radius: 3px; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+  .btn.ghost { background: none; border: 1.5px solid var(--line); color: inherit; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+
+  /* page sections */
+  section.blk { padding: 22px 12px 8px; max-width: 1280px; margin: 0 auto; }
+  section.blk h2 { font: 800 21px/1.2 'Bricolage Grotesque', system-ui, sans-serif; margin-bottom: 4px; }
+  section.blk > p { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; max-width: 72ch; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 6px; max-width: 72ch; }
+  .ro { font: 600 11.5px 'IBM Plex Mono', ui-monospace, monospace; color: var(--accent-text); margin-top: 6px; min-height: 18px; }
+
+  /* the path frames, as in 13 */
+  .frames { display: flex; gap: 24px; align-items: flex-start; justify-content: center; }
+  .col { min-width: 0; }
+  .col.phone { flex: none; width: 360px; }
+  .col.desk { flex: 1; }
+  .cap { font: 600 11.5px 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .frame { position: relative; overflow: hidden; border: 1.5px solid var(--line); border-radius: 6px; }
+  .phone .frame { --iw: 236px; --shift: 54px; }
+  .desk .frame { --iw: 300px; --shift: 80px; }
+  .skylayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .skylayer svg { position: absolute; left: 0; width: 100%; }
+  .skylayer .sky { top: 0; height: 420px; }
+  .skylayer .skyline { bottom: 0; height: 200px; }
+  .fhead { position: relative; z-index: 3; padding: 14px 18px 4px; }
+  .isles { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: center; padding: 16px 0 40px; }
+  .isle { position: relative; width: var(--iw); transform: translateX(calc(var(--zig) * var(--shift))); }
+  .isle svg, .art svg { width: 100%; height: auto; display: block; }
+  .isle .lbl { text-align: center; font: 600 11.5px 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; margin-top: -2px; }
+  .isle .lbl small { display: block; font: 12.5px 'IBM Plex Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .isle.here .lbl small { color: var(--accent-text); font-weight: 600; }
+  .link { width: 2px; height: 30px; margin: 4px 0; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px); }
+  .tB .link { background: repeating-linear-gradient(#f2b23e 0 3px, transparent 3px 9px); }
+
+  /* specimens (both themes at once) */
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .spec { display: flex; flex-direction: column; justify-content: flex-end; border: 1.5px solid var(--line); border-radius: 6px; padding: 8px 8px 10px; min-width: 0; background-color: var(--bg); }
+  .spec .art { width: 100%; }
+  .spec .k { font: 600 11px 'IBM Plex Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .spec .n { font: 800 15px 'Bricolage Grotesque', system-ui, sans-serif; }
+  .spec p { font-size: 12.5px; color: var(--muted); }
+  .pairs h3 { font: 800 15px 'Bricolage Grotesque', system-ui, sans-serif; margin: 12px 0 6px; }
+  .pairs .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 720px; }
+  .pairs .note { max-width: 720px; }
+  .live { max-width: 440px; }
+  .live .spec { padding: 10px 10px 12px; }
+  .two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
+  .two .spec { height: auto; }
+
+  /* feedback cards, as 06's sheet */
+  .fcards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .fcard { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 2px solid var(--bd); border-radius: 10px; padding: 16px; }
+  .fcard.ok { --bd: var(--ok); }
+  .fcard.bad { --bd: var(--bad); }
+  .fcard svg { width: 72px; height: 72px; flex: 0 0 72px; display: block; }
+  .fcard h3 { font: 800 21px/1.2 'Bricolage Grotesque', system-ui, sans-serif; margin: 2px 0 4px; }
+  .fcard.ok h3 { color: var(--ok); } .fcard.bad h3 { color: var(--bad); }
+  .fcard p { font-size: 14px; }
+  .zoom svg { width: 144px; height: 144px; display: block; }
+  .bigswek { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .bigswek .spec { width: 200px; }
+  .lists { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); flex: 1 1 320px; }
+  .lists h3 { font: 800 15px 'Bricolage Grotesque', system-ui, sans-serif; margin-bottom: 4px; }
+  .lists ul { list-style: none; font-size: 13.5px; }
+  .lists li { padding: 3px 0 3px 18px; position: relative; }
+  .lists li::before { content: ''; position: absolute; left: 2px; top: 11px; width: 8px; height: 2px; background: var(--ok); }
+  .lists .no li::before { background: var(--bad); }
+  .fin-text { margin-top: 8px; font-size: 14px; min-height: 22px; }
+  footer { padding: 24px 12px 40px; font-size: 12.5px; color: var(--muted); max-width: 1280px; margin: 0 auto; }
+
+  @media (max-width: 900px) {
+    .bar { position: static; }
+    #path { padding-left: 0; padding-right: 0; }
+    #path > h2, #path > p { padding: 0 12px; }
+    .frames { display: block; }
+    .col.phone { width: 100%; }
+    .col.desk { display: none; }
+    .col.phone .frame { border-left: 0; border-right: 0; border-radius: 0; }
+    .col.phone .cap, .col.phone .ro { padding: 0 12px; }
+  }
+  body.rm * { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="tA">
+<header class="bar" role="toolbar" aria-label="Mockup controls">
+  <h1>Swek, exploration 14</h1>
+  <div class="grp" role="group" aria-label="Theme">
+    <button class="sw" data-theme="A" aria-pressed="true">Light</button>
+    <button class="sw" data-theme="B" aria-pressed="false">Dark</button>
+  </div>
+  <button class="sw solo" id="rmBtn" aria-pressed="false">Reduced motion</button>
+  <button class="sw solo" id="slowBtn" aria-pressed="false">5x slow</button>
+</header>
+
+<section class="blk" id="path">
+  <h2>Swek on the path home</h2>
+  <p>07's state: Hash Maps at levels 2, 1 and in progress. Swek stands on the scaffolding (the lesson that is next), then idles: a hop to a finished rooftop, a short rest, a hop back. One Swek at a time, always drawn behind anything in front of him. The light and dark switch above changes the frames.</p>
+  <div class="frames">
+    <div class="col phone"><div class="cap">Phone, 360 wide (islands 236px)</div>
+      <div class="frame" id="framePhone"><div class="skylayer" aria-hidden="true"></div>
+        <div class="fhead"><div class="logo">SWE<em>Krunch</em></div></div>
+        <main class="isles" aria-label="Learning path: SWE Interview Prep"></main></div>
+      <p class="ro" id="roPhone" aria-live="off"></p></div>
+    <div class="col desk"><div class="cap">Desktop (islands 300px)</div>
+      <div class="frame" id="frameDesk"><div class="skylayer" aria-hidden="true"></div>
+        <div class="fhead"><div class="logo">SWE<em>Krunch</em></div></div>
+        <main class="isles" aria-label="Learning path: SWE Interview Prep (desktop)"></main></div>
+      <p class="ro" id="roDesk" aria-live="off"></p></div>
+  </div>
+</section>
+
+<section class="blk pairs" id="home">
+  <h2>Where he stands: every kind of "here" building</h2>
+  <p>Swek stands on the top of the suggested lesson's building. Light (Blueprint to Build) on the left, dark (Scrap Garden at night) on the right. The z value is the height of the roof he stands on.</p>
+  <div id="homeList"></div>
+</section>
+
+<section class="blk pairs" id="allbuilt">
+  <h2>Everything built: the top unit's last building (proposed)</h2>
+  <p>With no suggested lesson there is no "You are here" label. Swek stands on the roof of the last building of the top unit and idles between that unit's other roofs, as before (both frames below hop live).</p>
+  <div id="allList"></div>
+</section>
+
+<section class="blk" id="tower">
+  <h2>Idle hops over a taller building, and the pauses</h2>
+  <p>Levels 1, 2 and in progress. Home is the scaffolding (z 2). A hop to the level 1 roof must clear the level 2 tower (top z 3, one floor taller), so the arc grows to 1.6 blocks. He rests behind the tower, partly hidden, then hops back. Hop 520ms (the <code>slow</code> token), rest 650ms, every 3400ms. Targets are picked at random from the finished rooftops, which can also be the tower's own roof.</p>
+  <div class="two">
+    <div><div class="spec" id="towerSpec"><div class="art"><svg id="towerSvg" aria-hidden="true"></svg></div></div>
+      <p class="ro" id="roTower" aria-live="off"></p>
+      <div class="btns"><button class="btn" id="overBtn">Hop over the tower now</button><button class="btn ghost" id="quietBtn">Simulate a quiet minute</button></div>
+      <p class="note">The quiet minute stops him at home after the next due hop. Any key, tap, scroll or wheel wakes him, and he hops a full period later. He also stops when the tab is hidden, when this island is scrolled out of range, and with reduced motion.</p></div>
+    <div class="cell">
+      <div class="spec" id="arcSpec"><div class="art"><svg id="arcSvg" role="img" aria-label="Copies of Swek along the arc from the scaffolding over the tower to the level 1 roof"></svg></div>
+        <div class="k">The arc, frozen</div><p id="arcNote"></p></div></div>
+    <div class="cell">
+      <div class="spec" id="restSpec"><div class="art"><svg id="restSvg" role="img" aria-label="Swek resting on the level 1 roof, partly behind the tower"></svg></div>
+        <div class="k">Resting on the level 1 roof</div><p>He is drawn before the tower's floors, so the tower covers part of him. He is never drawn inside it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="change">
+  <h2>The suggestion changes while the path is open</h2>
+  <p>A four-lesson unit: level 1, in progress, then two not started. Build the lesson in progress and the next one becomes the suggestion: the floor rises, then Swek hops to the new building (same island). On another island he would just appear there. Reduced motion: the floor fades and he is placed at once.</p>
+  <div class="live"><div class="spec"><div class="art"><svg id="changeSvg" aria-hidden="true"></svg></div></div>
+    <p class="ro" id="roChange" aria-live="off"></p>
+    <div class="btns"><button class="btn" id="buildBtn">Build the here lesson</button><button class="btn ghost" id="resetBtn">Reset</button></div></div>
+</section>
+
+<section class="blk" id="finish">
+  <h2>Finish screen: he lands on the new building</h2>
+  <p>06's finish island. The new building rises, then Swek drops 1.5 blocks straight down onto it in 520ms (the <code>slow</code> token) and squashes on landing, then the text appears. Reduced motion: the building fades in, Swek is already standing on it, and the text is there.</p>
+  <div class="live"><div class="spec"><div class="art"><svg id="finSvg" aria-hidden="true"></svg></div>
+    <div class="fin-text" id="finText"></div></div>
+    <p class="ro" id="roFin" aria-live="off"></p>
+    <div class="btns"><button class="btn" id="finBtn">Replay the finish</button></div></div>
+</section>
+
+<section class="blk" id="poses">
+  <h2>Feedback poses, as in 06</h2>
+  <p>72px, as in the feedback sheet: Swek on a built block when the answer is right, on an empty lot when it is not. The larger copies are for inspection only. They never move.</p>
+  <div class="fcards" id="fcards"></div>
+  <div class="grid" id="zoomGrid" style="margin-top:10px"></div>
+</section>
+
+<section class="blk" id="who">
+  <h2>Who Swek is</h2>
+  <p>Swek is the engine's <code>robot()</code> drawing, unchanged. He is a small cube builder bot. Nothing here changes his look.</p>
+  <div class="bigswek"><div id="bigSwek" style="display:contents"></div>
+    <div class="lists">
+      <div><h3>What makes him original</h3><ul>
+        <li>One cube body, as wide as it is tall, standing on its own base</li>
+        <li>A flat visor with two small square eyes</li>
+        <li>Ridges on the side</li>
+        <li>One antenna with a round tip</li>
+        <li>Light: white and cream with ink lines and orange eyes. Dark: teal with amber glow</li></ul></div>
+      <div class="no"><h3>Never added</h3><ul>
+        <li>Treads or tracks</li><li>Arms or hands</li><li>A neck</li>
+        <li>Binocular or goggle eyes</li><li>A mouth</li><li>Speech bubbles or text near him</li></ul></div>
+    </div></div>
+</section>
+
+<footer>Mockup only. Loads <code>voxel-engine.js</code> and nothing else. There is no text inside any figure, so every label stays at least 11px on a phone. Swek is decoration: the figures are hidden from screen readers and nothing here takes focus.</footer>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= numbers from the plan ================= */
+const T = { slow: 520, base: 240, period: 3400, rest: 650, quiet: 60000 };   /* slow and base are the motion tokens (the hop and the landing both use slow; base is only the reduced-motion fade); the rest is IDLE_TIMING */
+const LAND_DROP = 1.5, CLEAR = 0.2;
+const q = new URLSearchParams(location.search);
+let theme = q.get('theme') === 'B' ? 'B' : 'A', RM = q.get('rm') === '1', SLOWX = q.get('slow') === '1' ? 5 : 1;
+const sysRM = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = () => RM || sysRM.matches;
+const ms = v => v * SLOWX;
+const wait = t => new Promise(r => setTimeout(r, t));
+const U = 30;
+
+/* ================= islands: 13's slot rule ================= */
+function islandScene(un, k) {
+  const n = un.lessons.length, W = Math.max(3, n), v = [], spots = [];
+  /* the dark rust cap (a second scrap block) sits on lot 1, except when Swek's home is lot 0: then a cap on lot 1 would stand
+     right beside him and cover his side, so it moves to lot 2 (and is left out when the unit has fewer than 3 lessons).
+     A pure function of the unit, so every island follows the same rule. */
+  const rustAt = homeIndex(un) === 0 ? 2 : 1;
+  for (let x = 0; x < W; x++) for (let y = 0; y < 3; y++)
+    v.push({ x, y, z: -1, t: 'cliff' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === W - 1 && y === 0) ? 'park' : 'base' });
+  const ground = (x, y) => v.find(it => it.x === x && it.y === y && it.z === 0);
+  un.lessons.forEach(([, h, due], i) => {
+    const x = n === 1 ? 1 : i, y = 1;
+    if (h === null) {
+      if (k === 'A') ground(x, y).t = 'lot'; else { v.push({ x, y, z: 1, t: 'locked' }); if (i === rustAt) v.push({ x, y, z: 2, t: 'rust' }); }
+      spots.push([x, y, k === 'A' ? 1 : i === rustAt ? 3 : 2]); return;
+    }
+    if (h === 0) { v.push({ x, y, z: 1, t: 'build' }); spots.push([x, y, 2]); return; }
+    for (let z = 1; z <= h; z++) v.push({ x, y, z, t: z < h ? 'floor' : due ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+    spots.push([x, y, h + 1]);
+  });
+  return { v, spots };
+}
+/* the home spot: the first lesson that is in progress or not started; with none, the last building */
+function homeIndex(un) { const i = un.lessons.findIndex(l => l[1] === 0 || l[1] === null); return i < 0 ? un.lessons.length - 1 : i; }
+function paint(svg, un, k, o = {}) {
+  const { v, spots } = islandScene(un, k), top = Math.max(...spots.map(s => s[2]));
+  render(svg, v, TH[k], o.u || U, { pad: o.pad ?? .35, over: (u, track) => { spots.forEach(s => track([P(s[0], s[1], s[2] + 1.4, u)])); track([P(0, 1, top + (o.lift || 0) + 1.4, u)]); return ''; } });
+  return { spots };
+}
+
+/* ================= Swek: an actor on an island svg ================= */
+function swekG(svg, k, u = U) { svg.insertAdjacentHTML('beforeend', `<g class="swek" data-swek><g class="body">${robot({ x: 0, y: 0, z: 0 }, u, TH[k].robot, () => {})}</g></g>`); return svg.lastElementChild; }
+function hopHeight(from, to) { return .9 + Math.max(0, to[2] - from[2]) * .5; }
+/* the arc grows over a taller building between home and target (clearance 0.2) */
+function hopHeightOver(from, to, tops) {
+  let h = hopHeight(from, to);
+  const lo = Math.min(from[0], to[0]), hi = Math.max(from[0], to[0]);
+  for (const b of tops) {
+    if (b[1] !== from[1] || !(b[0] > lo && b[0] < hi)) continue;
+    for (const xe of [b[0] - .5, b[0] + .5]) {
+      const t = (xe - from[0]) / (to[0] - from[0]);
+      if (t > 0 && t < 1) h = Math.max(h, (b[2] + CLEAR - (from[2] + (to[2] - from[2]) * t)) / (4 * t * (1 - t)));
+    }
+  }
+  return h;
+}
+const arcPoint = (from, to, t, H) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t + 4 * H * t * (1 - t)];
+
+function makeActor(svg, k, u, at) {
+  const g = swekG(svg, k, u), FOOT = P(.5, .5, 0, u)[1];
+  let pos = at, token = 0, raf = 0, pending = null;
+  const put = (p, extra = '') => placeActor(svg, g, p[0], p[1], p[2], u, extra);
+  const stop = () => { token++; cancelAnimationFrame(raf); if (pending) { pending('interrupted'); pending = null; } };
+  const actor = {
+    g, at: () => pos, moving: () => !!pending,
+    place(p) { stop(); pos = p; put(p); },
+    /* a linear hop (the engine's default easing) with 07's squash on the last 12% */
+    hop(to, { height, dur, squash = true }) {
+      stop();
+      if (reduced() || dur <= 0) { pos = to; put(to); return Promise.resolve('done'); }
+      const from = pos, my = token, t0 = performance.now();
+      return new Promise(res => {
+        pending = res;
+        const step = now => {
+          if (my !== token) return;
+          const t = Math.min(1, (now - t0) / dur), sq = squash && t > .88 ? 1 - .16 * ((t - .88) / .12) : 1;
+          pos = arcPoint(from, to, t, height);
+          put(pos, ` translate(0,${f1(FOOT)}) scale(${(1 + (1 - sq) * .6).toFixed(3)},${sq.toFixed(3)}) translate(0,${f1(-FOOT)})`);
+          if (t < 1) raf = requestAnimationFrame(step);
+          else { pos = to; put(to); pending = null; res('done'); }
+        };
+        raf = requestAnimationFrame(step);
+      });
+    },
+    dispose: stop,
+  };
+  put(at);
+  return actor;
+}
+
+/* ================= the idle loop (07's loop, with the plan's pause rules) ================= */
+const live = [], io = new IntersectionObserver(es => es.forEach(e => live.filter(c => c.el === e.target).forEach(c => e.isIntersecting ? c.resume('offscreen') : c.pause('offscreen'))), { rootMargin: '120px' });
+const PAUSE_TEXT = { hidden: 'tab hidden', offscreen: 'island scrolled out of range', quiet: 'a quiet minute, press a key or tap to wake him', reduced: 'reduced motion, he stays still' };
+function idleLoop(actor, input, el, onState) {
+  const st = { input, phase: 'standing', paused: new Set(), last: performance.now(), nextHopAt: null, restUntil: null, timer: 0, epoch: 0 };
+  const now = () => performance.now();
+  const text = () => st.paused.size ? 'Standing at home. Paused: ' + [...st.paused].map(r => PAUSE_TEXT[r]).join('; ')
+    : { standing: 'Standing at home', out: 'Hopping to a rooftop', resting: 'Resting on a rooftop', back: 'Hopping home' }[st.phase];
+  const report = () => onState && onState(text());
+  const wake = () => {
+    clearTimeout(st.timer); st.timer = 0;
+    if (st.paused.size) return;
+    const t = st.phase === 'standing' ? st.nextHopAt : st.phase === 'resting' ? st.restUntil : null;
+    if (t != null) st.timer = setTimeout(tick, Math.max(0, t - now()));
+  };
+  const arm = () => { st.nextHopAt = st.input.targets.length ? now() + ms(T.period) : null; };
+  function go(phase, to) {
+    const my = ++st.epoch, from = actor.at();
+    st.phase = phase; report();
+    actor.hop(to, { height: hopHeightOver(from, to, st.input.tops), dur: ms(T.slow) }).then(o => {
+      if (o !== 'done' || my !== st.epoch) return;
+      if (phase === 'out') { st.phase = 'resting'; st.restUntil = now() + ms(T.rest); }
+      else { st.phase = 'standing'; arm(); }
+      report(); wake();
+    });
+  }
+  function tick() {
+    st.timer = 0;
+    if (st.paused.size) return;
+    if (st.phase === 'standing') {
+      if (now() - st.last >= T.quiet) { st.paused.add('quiet'); st.nextHopAt = null; report(); return; }
+      const n = st.input.targets.length; if (!n) return;
+      go('out', st.input.targets[Math.min(n - 1, Math.floor(Math.random() * n))]);
+    } else if (st.phase === 'resting') go('back', st.input.home);
+  }
+  const c = {
+    el, st,
+    pause(r) { if (st.paused.has(r)) return; st.paused.add(r); clearTimeout(st.timer); st.timer = 0; st.nextHopAt = null; st.epoch++;
+      if (st.phase !== 'standing' || actor.moving()) { actor.place(st.input.home); st.phase = 'standing'; } report(); },
+    resume(r) { if (!st.paused.delete(r)) return; if (!st.paused.size) { arm(); wake(); } report(); },
+    interact() { st.last = now(); if (st.paused.has('quiet')) c.resume('quiet'); },
+    quietMinute() { st.last = now() - T.quiet - 1; },
+    /* manual: one out, rest, back cycle to a given target (the demo button) */
+    cycle(to) { if (st.paused.size || st.phase !== 'standing') return false; clearTimeout(st.timer); go('out', to); return true; },
+    /* the suggestion changed: hop to the new home (or place him there when paused) */
+    retarget(input) {
+      st.input = input; st.epoch++; clearTimeout(st.timer); st.timer = 0;
+      if (st.paused.size) { actor.place(input.home); st.phase = 'standing'; report(); return; }
+      go('back', input.home);
+    },
+    dispose() { clearTimeout(st.timer); actor.dispose(); io.unobserve(el); const i = live.indexOf(c); if (i >= 0) live.splice(i, 1); },
+  };
+  live.push(c); io.observe(el);
+  if (reduced()) st.paused.add('reduced');
+  if (document.hidden) st.paused.add('hidden');
+  if (!st.paused.size) arm();
+  report(); wake();
+  return c;
+}
+const poke = () => live.forEach(c => c.interact());
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(e => addEventListener(e, poke, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => live.forEach(c => document.hidden ? c.pause('hidden') : c.resume('hidden')));
+function syncReduced() { live.forEach(c => reduced() ? c.pause('reduced') : c.resume('reduced')); document.getElementById('overBtn').disabled = reduced(); }
+sysRM.addEventListener('change', syncReduced);
+
+/* ================= the path frames ================= */
+const HASH = { name: 'Hash Maps', lessons: [['What a hash map really is', 2], ['Hashing: the coat-check analogy', 1], ['Collisions and load factor', 0]] };
+const FRAME_UNITS = [
+  { name: 'Arrays', lessons: [['What an array really is', 3], ['Two pointers on arrays', 2], ['Prefix sums', 2]] },
+  HASH,
+  { name: 'Trees', lessons: [['Trees and their terms', null], ['Traversals', null], ['Binary search trees', null]] },
+];
+const builtOf = un => un.lessons.filter(l => l[1] > 0).length;
+function inputFor(un, spots) {
+  const hi = homeIndex(un), home = spots[hi];
+  const built = un.lessons.map((l, i) => l[1] > 0 ? i : -1).filter(i => i >= 0);
+  return { home, targets: built.filter(i => i !== hi).map(i => spots[i]), tops: built.map(i => spots[i]) };
+}
+function drawFrame(frame, ro) {
+  frame.className = 'frame t' + theme;
+  frame.querySelector('.skylayer').innerHTML = theme === 'B' ? sky(3, true) + skyline(4) : '';
+  const isles = frame.querySelector('.isles'); let html = '';
+  FRAME_UNITS.forEach((un, n) => {
+    const here = un === HASH;
+    html += `<section class="isle${here ? ' here' : ''}" style="--zig:${[0, 1, 0, -1][n % 4]}" aria-label="Unit ${un.name}"><div class="art"><svg aria-hidden="true"></svg></div>
+      <div class="lbl">${un.name}<small>${here ? 'You are here' : `${builtOf(un)} of ${un.lessons.length} built`}</small></div></section>`;
+    if (n < FRAME_UNITS.length - 1) html += '<div class="link" aria-hidden="true"></div>';
+  });
+  isles.innerHTML = html;
+  isles.querySelectorAll('.isle').forEach((el, n) => {
+    const un = FRAME_UNITS[n], svg = el.querySelector('svg'), { spots } = paint(svg, un, theme);
+    if (un !== HASH) return;
+    const inp = inputFor(un, spots), actor = makeActor(svg, theme, U, inp.home);
+    idleLoop(actor, inp, el, s => { ro.textContent = 'Mockup readout: ' + s; });
+  });
+}
+
+/* ================= at home specimens ================= */
+function specimen(un, k, title, sub, at) {
+  const d = document.createElement('div'); d.className = 'spec t' + k;
+  d.innerHTML = `<div class="art"><svg role="img" aria-label="${title}, ${k === 'A' ? 'light' : 'dark'}"></svg></div><div class="k">${k === 'A' ? 'Light' : 'Dark'}</div><div class="n">${title}</div>${sub ? '<p></p>' : ''}`;
+  let actor = null, spotsOf = null;
+  return { d, idle(u2) { if (actor && spotsOf) idleLoop(actor, inputFor(u2, spotsOf), d, () => {}); },
+    build() { const svg = d.querySelector('svg'), { spots } = paint(svg, un, k), p = at(un, spots, k); actor = makeActor(svg, k, U, p); spotsOf = spots; d.querySelector('.n').textContent = title; if (sub) d.querySelector('p').textContent = sub(p, k); return p; } };
+}
+function drawSpecimens() {
+  const L = ls => ({ lessons: ls.map((h, i) => ['L' + (i + 1), h]) });
+  const cases = [
+    ['First lesson not started', 'Light: the surveyed lot, ground level. Dark: a scrap cube. The rusted cap that would sit on the next lot moves one lot further, so nothing taller stands beside him and covers his side.', L([null, null, null]), (un, s) => s[homeIndex(un)]],
+    ['Second lesson not started', 'Dark: a scrap cube with a rusted block on top, so he stands higher.', L([3, null, null]), (un, s) => s[homeIndex(un)]],
+    ['In progress (scaffolding)', 'The same height in both themes.', L([2, 1, 0]), (un, s) => s[homeIndex(un)]],
+  ];
+  const list = document.getElementById('homeList'); list.innerHTML = '';
+  cases.forEach(([title, sub, un, at], ci) => {
+    const h = document.createElement('div'); h.innerHTML = `<h3>${title}</h3><div class="row"></div><p class="note">${sub}</p>`; list.appendChild(h);
+    ['A', 'B'].forEach(k => { const s = specimen(un, k, title, (p) => 'Stands at z ' + p[2], at); h.querySelector('.row').appendChild(s.d); s.build(); });
+  });
+  const all = document.getElementById('allList'); all.innerHTML = '';
+  const un = L([3, 2, 2]);
+  const h = document.createElement('div'); h.innerHTML = `<div class="row"></div><p class="note">Three of three built, no "You are here". He stands on the last building (level 2, z 3) of the unit.</p>`; all.appendChild(h);
+  ['A', 'B'].forEach(k => { const s = specimen(un, k, 'All built', p => 'Stands at z ' + p[2] + ', on the last building', (u, sp) => sp[sp.length - 1]); h.querySelector('.row').appendChild(s.d); s.build(); s.idle(un); });
+}
+
+/* ================= the tower ================= */
+const TOWER = { lessons: [['Hashing: the coat-check analogy', 1], ['Collisions and load factor', 2], ['Resizing a table', 0]] };
+let towerCtl = null;
+function drawTower() {
+  const spec = document.getElementById('towerSpec'); spec.className = 'spec t' + theme;
+  const svg = document.getElementById('towerSvg'), { spots } = paint(svg, TOWER, theme, { lift: 1.2 });
+  const inp = inputFor(TOWER, spots), actor = makeActor(svg, theme, U, inp.home);
+  towerCtl = idleLoop(actor, inp, spec, s => { document.getElementById('roTower').textContent = 'Mockup readout: ' + s; });
+  towerCtl.roofLow = spots[0];
+  window.__swek = window.__swek || {}; window.__swek.tower = { pos: () => actor.at(), ctl: towerCtl, spots };
+  /* the frozen arc: ghosts along the hop from home over the tower to the level 1 roof */
+  const arc = document.getElementById('arcSvg'), from = spots[2], to = spots[0], tops = [spots[0], spots[1], spots[2]];
+  const H = hopHeightOver(from, to, tops);
+  document.getElementById('arcSpec').className = 'spec t' + theme; document.getElementById('restSpec').className = 'spec t' + theme;
+  paint(arc, TOWER, theme, { lift: 1.2 });
+  let minClear = 99;
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8, p = arcPoint(from, to, t, H), g = swekG(arc, theme);
+    if (i && i < 8) g.setAttribute('opacity', '.4'); placeActor(arc, g, p[0], p[1], p[2], U);
+  }
+  for (let i = 0; i <= 200; i++) { const p = arcPoint(from, to, i / 200, H); if (p[0] >= .5 && p[0] <= 1.5) minClear = Math.min(minClear, p[2] - spots[1][2]); }
+  document.getElementById('arcNote').textContent = `Arc height ${H.toFixed(2)} blocks (07's formula alone would give 0.9). At the tower the lowest point of his cell origin is ${minClear.toFixed(2)} above its roof.`;
+  window.__swek.arc = { H, minClear };
+  const rest = document.getElementById('restSvg'); paint(rest, TOWER, theme, { lift: 1.2 }); makeActor(rest, theme, U, to);
+}
+
+/* ================= the suggestion changes ================= */
+let changeCtl = null, changeBuilt = false;
+const CHANGE = built => ({ lessons: [['Prefix sums', 1], ['Hashing: the coat-check analogy', built ? 1 : 0], ['Collisions and load factor', built ? 0 : null], ['Resizing a table', null]] });
+function drawChange() {
+  changeBuilt = false;
+  const spec = document.getElementById('changeSvg').closest('.spec'); spec.className = 'spec t' + theme;
+  const svg = document.getElementById('changeSvg'), un = CHANGE(false), { spots } = paint(svg, un, theme);
+  const inp = inputFor(un, spots), actor = makeActor(svg, theme, U, inp.home);
+  changeCtl = { actor, ...idleLoop(actor, inp, spec, s => { document.getElementById('roChange').textContent = 'Mockup readout: ' + s; }) };
+  Object.assign(changeCtl, { actor });
+  window.__swek = window.__swek || {}; window.__swek.change = { pos: () => actor.at(), ctl: changeCtl };
+  document.getElementById('buildBtn').disabled = false;
+}
+async function buildHere() {
+  if (changeBuilt) return; changeBuilt = true; document.getElementById('buildBtn').disabled = true;
+  const svg = document.getElementById('changeSvg'), c = changeCtl, actor = c.actor;
+  c.st.epoch++; clearTimeout(c.st.timer); actor.place(actor.at());
+  /* 1. the scaffolding becomes a level 1 roof: a floor rises. Swek is standing on it, so he is placed on the same spot */
+  const mid = { lessons: [['Prefix sums', 1], ['Hashing: the coat-check analogy', 1], ['Collisions and load factor', null], ['Resizing a table', null]] };
+  paint(svg, mid, theme); actor.place(actor.at());
+  await riseBlock(svg, 1, 1, 1, actor.g.querySelector('.body'));
+  /* 2. the suggestion moves on: the next lesson is now the scaffolding, and Swek hops there */
+  const un = CHANGE(true), { spots } = paint(svg, un, theme); actor.place(actor.at());
+  c.retarget(inputFor(un, spots));
+}
+/* the new floor: rises 14 units and fades (13's rise); with reduced motion it only fades, 240ms. Only transform and opacity. */
+async function riseBlock(svg, x, y, z, carry) {
+  const g = svg.querySelector(`:scope > g[data-k="${depthKey(x, y, z).toFixed(4)}"]`); if (!g) return;
+  const rm = reduced(), ease = 'cubic-bezier(.22,1,.36,1)';
+  const a = rm ? g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(T.base), easing: 'ease-out', fill: 'backwards' })
+    : g.animate([{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: .6 }, { transform: 'translateY(0)', opacity: 1 }], { duration: ms(480), easing: ease, fill: 'backwards' });
+  /* Swek stands on the rising floor: he moves with it (transform only, he never fades) */
+  if (carry && !rm) carry.animate([{ transform: 'translateY(14px)' }, { transform: 'translateY(0)', offset: .6 }, { transform: 'translateY(0)' }], { duration: ms(480), easing: ease, fill: 'backwards' });
+  await a.finished.catch(() => {});
+}
+
+/* ================= finish landing ================= */
+const FIN = h3 => ({ lessons: [['a', 2], ['b', 1], ['c', h3]] });   /* 06's Hash Maps island: levels 2, 1, and the new one */
+let finRun = 0;
+async function replayFinish() {
+  const my = ++finRun, svg = document.getElementById('finSvg'), txt = document.getElementById('finText'), ro = document.getElementById('roFin'), btn = document.getElementById('finBtn');
+  btn.disabled = true; txt.textContent = ''; document.getElementById('finSvg').closest('.spec').className = 'spec t' + theme;
+  const dim = { u: 40, pad: .4 }, show = '. Floor 1 is up. Your first review comes back tomorrow.';
+  paint(svg, FIN(null), theme, dim);
+  ro.textContent = 'Mockup readout: the plot is empty';
+  await wait(ms(450)); if (my !== finRun) return;
+  paint(svg, FIN(1), theme, dim);
+  ro.textContent = 'Mockup readout: the building rises';
+  await riseBlock(svg, 2, 1, 1); if (my !== finRun) return;
+  const at = [2, 1, 2], from = [2, 1, 2 + LAND_DROP], actor = makeActor(svg, theme, 40, reduced() ? at : from);
+  window.__swek = window.__swek || {}; window.__swek.fin = { pos: () => actor.at() };
+  if (!reduced()) { ro.textContent = 'Mockup readout: Swek drops 1.5 blocks'; await actor.hop(at, { height: 0, dur: ms(T.slow) }); if (my !== finRun) return; }
+  ro.textContent = 'Mockup readout: Swek is standing on the new building';
+  txt.textContent = 'Floor 1 is up. Your first review comes back tomorrow.';
+  txt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? ms(T.base) : ms(T.base), easing: 'ease-out' });
+  btn.disabled = false;
+}
+function drawFinishStatic() {
+  finRun++;
+  const svg = document.getElementById('finSvg'); document.getElementById('finSvg').closest('.spec').className = 'spec t' + theme;
+  paint(svg, FIN(1), theme, { u: 40, pad: .4 }); makeActor(svg, theme, 40, [2, 1, 2]);
+  document.getElementById('finText').textContent = 'Floor 1 is up. Your first review comes back tomorrow.';
+  document.getElementById('roFin').textContent = 'Mockup readout: the end state (press Replay)';
+  document.getElementById('finBtn').disabled = false;
+}
+
+/* ================= feedback poses ================= */
+function drawPoses() {
+  const box = document.getElementById('fcards'), zoom = document.getElementById('zoomGrid'); box.innerHTML = ''; zoom.innerHTML = '';
+  ['A', 'B'].forEach(k => ['right', 'wrong'].forEach(o => {
+    const ok = o === 'right', c = document.createElement('div');
+    c.className = 't' + k; c.style.cssText = 'padding:10px;border-radius:6px;border:1.5px solid var(--line);background-color:var(--bg)';
+    c.innerHTML = `<div class="fcard ${ok ? 'ok' : 'bad'}"><svg aria-hidden="true"></svg><div><h3>${ok ? 'That works.' : 'Not quite.'}</h3><p>${ok ? 'Swek stands on a built block.' : 'Swek stands on an empty lot.'}</p></div></div><p class="note">${k === 'A' ? 'Light' : 'Dark'}, ${o}</p>`;
+    box.appendChild(c);
+    const items = [{ x: 0, y: 0, z: 0, t: ok ? 'learned' : 'lot' }, { x: 0, y: 0, z: 1, t: 'robot' }];
+    render(c.querySelector('svg'), items, TH[k], 26, { pad: .25 });
+    const z = document.createElement('div'); z.className = 'spec zoom t' + k; z.innerHTML = '<div class="art"><svg aria-hidden="true"></svg></div><div class="k">' + (k === 'A' ? 'Light' : 'Dark') + ', ' + o + ', enlarged</div>';
+    z.querySelector('svg').style.cssText = 'width:100%;max-width:144px;height:auto;aspect-ratio:1';
+    render(z.querySelector('svg'), items, TH[k], 26, { pad: .25 }); zoom.appendChild(z);
+  }));
+}
+function drawBig() {
+  const box = document.getElementById('bigSwek'); box.innerHTML = '';
+  ['A', 'B'].forEach(k => { const d = document.createElement('div'); d.className = 'spec t' + k; d.innerHTML = `<div class="art"><svg role="img" aria-label="Swek, ${k === 'A' ? 'light' : 'dark'}"></svg></div><div class="k">${k === 'A' ? 'Light' : 'Dark'}</div>`;
+    box.appendChild(d); render(d.querySelector('svg'), [{ x: 0, y: 0, z: 0, t: 'robot' }], TH[k], 80, { pad: .35 }); });
+}
+
+/* ================= switches ================= */
+function setTheme(k) {
+  theme = k; document.body.className = 't' + k + (RM ? ' rm' : '');
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
+  rebuild();
+}
+function rebuild() {
+  [...live].forEach(c => c.dispose());
+  drawFrame(document.getElementById('framePhone'), document.getElementById('roPhone'));
+  drawFrame(document.getElementById('frameDesk'), document.getElementById('roDesk'));
+  drawTower(); drawChange(); drawFinishStatic(); drawPoses(); drawBig(); drawSpecimens();
+  syncReduced();
+}
+document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+document.getElementById('rmBtn').onclick = e => { RM = !RM; document.body.classList.toggle('rm', RM); e.currentTarget.setAttribute('aria-pressed', String(RM)); syncReduced(); };
+document.getElementById('slowBtn').onclick = e => { SLOWX = SLOWX === 1 ? 5 : 1; e.currentTarget.setAttribute('aria-pressed', String(SLOWX === 5)); };
+document.getElementById('overBtn').onclick = () => { if (towerCtl) towerCtl.cycle(towerCtl.roofLow); };
+document.getElementById('quietBtn').onclick = () => live.forEach(c => c.quietMinute());
+document.getElementById('buildBtn').onclick = buildHere;
+document.getElementById('resetBtn').onclick = () => { if (changeCtl) changeCtl.dispose(); drawChange(); };
+document.getElementById('finBtn').onclick = replayFinish;
+
+if (RM) { document.body.classList.add('rm'); document.getElementById('rmBtn').setAttribute('aria-pressed', 'true'); }
+if (SLOWX === 5) document.getElementById('slowBtn').setAttribute('aria-pressed', 'true');
+setTheme(theme);
+window.__swek = Object.assign(window.__swek || {}, { live, T, hopHeightOver });
+</script>
+</body>
+</html>

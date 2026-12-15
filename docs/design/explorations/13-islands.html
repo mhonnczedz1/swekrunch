@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWEKrunch: islands, slot rule, landmark, banners (exploration 13)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; -webkit-tap-highlight-color: transparent; min-height: 100vh; overflow-x: hidden; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* same two themes as 07 */
+  .tA { --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --line: #1b2a8f; --soft: #1b2a8f12; --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409;
+        color: var(--ink); background-color: #f4f1e8;
+        background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+        background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB { --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --line: #5a4434; --soft: #f2b23e14; --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e;
+        color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .logo { font: 800 21px 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* control bar */
+  .bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1.5px solid var(--line); }
+  .bar h1 { font: 800 16px 'Bricolage Grotesque', system-ui, sans-serif; flex: 1 1 100%; }
+  .bar .grp { display: flex; }
+  .sw { font: 600 11px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .05em; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1.5px solid var(--line); background: none; cursor: pointer; }
+  .grp .sw:first-child { border-radius: 3px 0 0 3px; } .grp .sw:last-child { border-radius: 0 3px 3px 0; border-left-width: 0; }
+  .sw.solo { border-radius: 3px; }
+  .sw[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+
+  /* page sections */
+  section.blk { padding: 22px 12px 8px; max-width: 1280px; margin: 0 auto; }
+  section.blk h2 { font: 800 21px/1.2 'Bricolage Grotesque', system-ui, sans-serif; margin-bottom: 4px; }
+  section.blk > p { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; max-width: 70ch; }
+  code { font: 12px 'IBM Plex Mono', monospace; }
+
+  /* the path frames (phone and desktop) */
+  .frames { display: flex; gap: 24px; align-items: flex-start; justify-content: center; }
+  .col { min-width: 0; }
+  .col.phone { flex: none; width: 360px; }
+  .col.desk { flex: 1; }
+  .cap { font: 600 11.5px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .frame { position: relative; overflow: hidden; border: 1.5px solid var(--line); border-radius: 6px; }
+  .phone .frame { --iw: 236px; --shift: 54px; }
+  .desk .frame { --iw: 300px; --shift: 80px; }
+  .skylayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .skylayer svg { position: absolute; left: 0; width: 100%; }
+  .skylayer .sky { top: 0; height: 420px; }
+  .skylayer .skyline { bottom: 0; height: 200px; }
+  .fhead { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 4px; }
+  .fhead .r { font: 12px 'IBM Plex Mono', monospace; }
+  .fhead .r b { font: 800 20px 'Bricolage Grotesque', system-ui, sans-serif; }
+  .isles { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: center; padding: 16px 0 60px; }
+  .isle { position: relative; width: var(--iw); transform: translateX(calc(var(--zig) * var(--shift))); }
+  .isle .art { position: relative; }
+  .isle svg, .art svg { width: 100%; height: auto; display: block; }
+  .isle .lbl { text-align: center; font: 600 11.5px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; margin-top: -2px; }
+  .isle .lbl small { display: block; font: 12.5px 'IBM Plex Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .isle.here .lbl small { color: var(--accent-text); font-weight: 600; }
+  .hit { position: absolute; height: 58px; margin: -34px 0 0 0; transform: translateX(-50%); border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+  .hit:hover { background: var(--soft); }
+  .show-hits .hit { background: var(--soft); outline: 1px dashed var(--accent); }
+  .link { width: 2px; height: 30px; margin: 4px 0; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px); }
+  .tB .link { background: repeating-linear-gradient(#f2b23e 0 3px, transparent 3px 9px); }
+  .banner { margin: 18px 0 10px; text-align: center; padding: 10px 18px; border: 1.5px solid var(--line); background: var(--card); border-radius: 4px; width: 100%; max-width: 300px; position: relative; z-index: 2; }
+  .banner.tB, .tB .banner { border-color: #f2b23e88; }
+  .banner b { display: block; font: 800 17px 'Bricolage Grotesque', system-ui, sans-serif; }
+  .banner span { font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  /* specimens (both themes at once) */
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .spec { display: flex; flex-direction: column; justify-content: flex-end; border: 1.5px solid var(--line); border-radius: 6px; padding: 8px 8px 10px; min-width: 0; }
+  .spec .art { width: 100%; }
+  .spec .k { font: 600 11px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .spec .n { font: 800 15px 'Bricolage Grotesque', system-ui, sans-serif; }
+  .spec p { font-size: 12.5px; color: var(--muted); }
+  .strip { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .strip .spec { flex: none; }
+  .btn { display: inline-block; font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: 0 16px; border: 0; border-radius: 3px; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .bnrs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .bnrs .spec { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bnrs .banner { margin: 0; }
+  footer { padding: 24px 12px 40px; font-size: 12.5px; color: var(--muted); max-width: 1280px; margin: 0 auto; }
+
+  @media (max-width: 900px) {
+    .bar { position: static; }
+    #path { padding-left: 0; padding-right: 0; }
+    #path > h2, #path > p { padding: 0 12px; }
+    .frames { display: block; }
+    .col.phone { width: 100%; }
+    .col.desk { display: none; }
+    .col.phone .frame { border-left: 0; border-right: 0; border-radius: 0; }
+    .col.phone .cap { padding: 0 12px; }
+  }
+  body.rm * { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="tA">
+<header class="bar" role="toolbar" aria-label="Mockup controls">
+  <h1>Islands, exploration 13</h1>
+  <div class="grp" role="group" aria-label="Theme">
+    <button class="sw" data-theme="A" aria-pressed="true">Light</button>
+    <button class="sw" data-theme="B" aria-pressed="false">Dark</button>
+  </div>
+  <button class="sw solo" id="rmBtn" aria-pressed="false">Reduced motion</button>
+  <button class="sw solo" id="hitBtn" aria-pressed="false">Hit areas</button>
+</header>
+
+<section class="blk" id="path">
+  <h2>The path: 1 to 5 lessons, landmark, two courses</h2>
+  <p>Course 1 runs bottom to top: Warm-up (1 lesson), Arrays (2), Big-O (3), Hash Maps (4), Trees (5), Graphs (3 plus the landmark). Course 2 sits above it. The light and dark switch above changes these two frames. Swek is on the lesson in progress.</p>
+  <div class="frames">
+    <div class="col phone"><div class="cap">Phone, 360 wide (islands 236px)</div>
+      <div class="frame" id="framePhone"><div class="skylayer" aria-hidden="true"></div>
+        <div class="fhead"><div class="logo">SWE<em>Krunch</em></div><div class="r"><b>12</b> days</div></div>
+        <main class="isles" aria-label="Learning path: SWE Interview Prep"></main></div></div>
+    <div class="col desk"><div class="cap">Desktop (islands 300px)</div>
+      <div class="frame" id="frameDesk"><div class="skylayer" aria-hidden="true"></div>
+        <div class="fhead"><div class="logo">SWE<em>Krunch</em></div><div class="r"><b>12</b> days</div></div>
+        <main class="isles" aria-label="Learning path: SWE Interview Prep (desktop)"></main></div></div>
+  </div>
+</section>
+
+<section class="blk" id="slots">
+  <h2>Slot rule</h2>
+  <p>The plate is W by 3 cells, W = max(3, lessons + landmark). Lessons sit on the middle row from the left. One lesson alone takes the middle cell. Parks sit at the front-left and back-right corners. Same scale for all six.</p>
+  <div class="strip" id="slotStrip"></div>
+</section>
+
+<section class="blk" id="states">
+  <h2>Building states, both themes</h2>
+  <p>Every state in light (Blueprint to Build) and dark (Scrap Garden at night). In dark, level 3 grows a tree on top. A due building keeps its floors and washes out (light) or wilts (dark).</p>
+  <div id="stateList"></div>
+</section>
+
+<section class="blk" id="landmark">
+  <h2>Course landmark: planned and raised</h2>
+  <p>The landmark takes the cell after the last lesson of the course's last unit. Planned: a surveyed lot (light) or a scrap cube (dark) with a flag. Raised (when every lesson in the course is built, proposed): three floors, a level 3 roof, and the flag on top.</p>
+  <div class="grid wide" id="lmGrid"></div>
+</section>
+
+<section class="blk" id="banners">
+  <h2>Course banner copy</h2>
+  <p>Format: <code>Course n of count</code>, the title, <code>built of total built</code> (always shown, even at 0). No "Unlocks after" line and no "Test out" button anywhere. Unit captions read "You are here" or "built of total built".</p>
+  <div class="bnrs" id="bnrGrid"></div>
+</section>
+
+<section class="blk" id="replay">
+  <h2>Replay earned floor</h2>
+  <p>A level 1 building gains floor 2. Rise preset (07's feel, since 12-motion is not approved yet): the new floor moves up 14 units and fades in, 480ms, ease-out. With reduced motion it only fades, 240ms, and nothing moves. The switch above sets the mode.</p>
+  <div class="grid wide"><div class="spec" id="demoCard">
+    <div class="art"><svg id="demoSvg" aria-label="Demo island"></svg></div>
+    <div class="k" id="demoMode">Motion: rise</div>
+    <div class="n" id="demoState">Level 1</div>
+    <p>Hashing: the coat-check analogy</p>
+    <button class="btn" id="replayBtn">Replay earned floor</button>
+    <p class="note" id="demoNote">Press the button.</p>
+  </div></div>
+</section>
+
+<footer>Mockup only. Loads <code>voxel-engine.js</code> and nothing else. Hit buttons are 58 tall and as wide as the building pitch (under 44 wide for 5 lessons, above the 24px WCAG 2.2 minimum), invisible in the product.</footer>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= data: courses -> units -> lessons ================= */
+/* per lesson: [title, floors]. floors: 1 to 3 = built, 0 = in progress, null = not started; third item 'due' */
+const COURSES = [
+  { name: 'Data Structures', units: [
+    { name: 'Warm-up', lessons: [['How this course works', 3]] },
+    { name: 'Arrays', lessons: [['What an array really is', 3], ['Two pointers on arrays', 2]] },
+    { name: 'Big-O', lessons: [['Counting steps', 1, 'due'], ['Common growth rates', 2], ['Space vs. time', 1]] },
+    { name: 'Hash Maps', lessons: [['What a hash map really is', 3, 'due'], ['Hashing: the coat-check analogy', 2], ['Collisions and load factor', 0], ['Resizing a table', null]] },
+    { name: 'Trees', lessons: [['Trees and their terms', null], ['Traversals', null], ['Binary search trees', null], ['Heaps', null], ['Tries', null]] },
+    { name: 'Graphs', lessons: [['Graphs and how to store them', null], ['BFS and DFS', null], ['Shortest paths', null]], landmark: 'planned' } ] },
+  { name: 'Core Patterns', units: [
+    { name: 'Two Pointers', lessons: [['Opposite ends', null], ['Fast and slow', null], ['Merging sorted lists', null]] },
+    { name: 'Sliding Window', lessons: [['Fixed windows', null], ['Growing and shrinking', null]] } ] },
+];
+const UNITS = COURSES.flatMap((c, ci) => c.units.map((u, i) => ({ ...u, course: c, ci, first: i === 0 })));
+const HERE = UNITS.findIndex(u => u.lessons.some(l => l[1] === 0));
+const nBuilt = ls => ls.filter(l => l[1] > 0).length;
+
+/* ================= one island, with the proposed slot rule ================= */
+const U = 30;
+function islandScene(un, k) {
+  const n = un.lessons.length, lm = un.landmark, W = Math.max(3, n + (lm ? 1 : 0));
+  const v = [], spots = [];
+  for (let x = 0; x < W; x++) for (let y = 0; y < 3; y++)
+    v.push({ x, y, z: -1, t: 'cliff' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === W - 1 && y === 0) ? 'park' : 'base' });
+  const ground = (x, y) => v.find(it => it.x === x && it.y === y && it.z === 0);
+  un.lessons.forEach(([, h, due], i) => {
+    const x = n === 1 && !lm ? 1 : i, y = 1;
+    if (h === null) {
+      if (k === 'A') ground(x, y).t = 'lot'; else { v.push({ x, y, z: 1, t: 'locked' }); if (i === 1) v.push({ x, y, z: 2, t: 'rust' }); }
+      spots.push([x, y, k === 'A' ? 1 : i === 1 ? 3 : 2]); return;
+    }
+    if (h === 0) { v.push({ x, y, z: 1, t: 'build' }); spots.push([x, y, 2]); return; }
+    for (let z = 1; z <= h; z++) v.push({ x, y, z, t: z < h ? 'floor' : due ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+    spots.push([x, y, h + 1]);
+  });
+  if (lm === 'planned') {
+    if (k === 'A') ground(n, 1).t = 'lot'; else v.push({ x: n, y: 1, z: 1, t: 'rust' });
+    v.push({ x: n + .15, y: 1.15, z: 1, t: 'flag' });
+  } else if (lm === 'raised') {
+    for (let z = 1; z <= 3; z++) v.push({ x: n, y: 1, z, t: 'floor' });
+    v.push({ x: n, y: 1, z: 4, t: 'roofM' }, { x: n + .15, y: 1.15, z: 5, t: 'flag' });
+  }
+  return { v, spots };
+}
+/* draw one island into an svg; returns its spots and the viewBox */
+function paint(svg, un, k) {
+  const { v, spots } = islandScene(un, k);
+  const lmx = un.landmark === 'planned' ? un.lessons.length : -1;
+  render(svg, v, TH[k], U, { pad: .35, over: (u, track) => { spots.forEach(s => track([P(s[0], s[1], s[2] + 1.4, u)]));
+    if (k !== 'B' || lmx < 0) return '';
+    /* dark planned landmark: a bigger, brighter lamp so it reads at 360px (engine glow and lamp gradients, amber accent) */
+    const t = P(lmx + .65, 1.65, 2.1, u); track([[t[0], t[1] - u * .8]]);
+    return `<circle cx="${f1(t[0])}" cy="${f1(t[1])}" r="${f1(u * .95)}" fill="url(#lampGlow)"/><circle cx="${f1(t[0])}" cy="${f1(t[1])}" r="${f1(u * .22)}" fill="#ffd27a" stroke="#f2b23e" stroke-width="1.5" filter="url(#glowAmber)"/>`; } });
+  return { spots, vb: svg.getAttribute('viewBox').split(' ').map(Number) };
+}
+const stateLabel = ([title, h, due]) => `${title}: ${h === 0 ? 'in progress' : h === null ? 'not started' : `level ${h} of 3${due ? ', due for review' : ''}`}`;
+/* one invisible button per lesson, placed over its building (percentages, so it scales with the island) */
+function addHits(art, un, spots, vb) {
+  un.lessons.forEach((l, i) => {
+    const s = spots[i], p = P(s[0] + .5, s[1] + .5, s[2] - .4, U), b = document.createElement('button');
+    b.className = 'hit'; b.style.width = (.866 * U / vb[2] * 100) + '%';   /* as wide as the building pitch, so neighbours never overlap */
+    b.style.left = ((p[0] - vb[0]) / vb[2] * 100) + '%'; b.style.top = ((p[1] - vb[1]) / vb[3] * 100) + '%';
+    b.setAttribute('aria-label', stateLabel(l));
+    art.appendChild(b);
+  });
+}
+
+/* ================= the path frames ================= */
+let theme = 'A';
+function drawPath(frame) {
+  frame.className = 'frame t' + theme;
+  frame.querySelector('.skylayer').innerHTML = theme === 'B' ? sky(3, true) + skyline(4) : '';
+  const isles = frame.querySelector('.isles');
+  let html = '';
+  UNITS.forEach((un, n) => {
+    if (un.first) {
+      const all = un.course.units.flatMap(u => u.lessons);
+      html += `<div class="banner"><span>Course ${un.ci + 1} of ${COURSES.length}</span><b>${un.course.name}</b><span>${nBuilt(all)} of ${all.length} built</span></div>`;
+    }
+    const here = n === HERE;
+    html += `<section class="isle${here ? ' here' : ''}" style="--zig:${[0, 1, 0, -1][n % 4]}" data-n="${n}" aria-label="Unit ${un.name}">
+      <div class="art"><svg aria-hidden="true"></svg></div>
+      <div class="lbl">${un.name}<small>${here ? 'You are here' : `${nBuilt(un.lessons)} of ${un.lessons.length} built`}</small></div></section>`;
+    if (n < UNITS.length - 1 && !UNITS[n + 1].first) html += '<div class="link" aria-hidden="true"></div>';
+  });
+  isles.innerHTML = html;
+  isles.querySelectorAll('.isle').forEach(el => {
+    const n = +el.dataset.n, un = UNITS[n], art = el.querySelector('.art'), svg = art.querySelector('svg');
+    const { spots, vb } = paint(svg, un, theme);
+    addHits(art, un, spots, vb);
+    if (n === HERE) {   // Swek stands on the lesson in progress (static here; his idle hops are the swek feature)
+      const cur = un.lessons.findIndex(l => l[1] === 0);
+      svg.insertAdjacentHTML('beforeend', `<g class="swek">${robot({ x: 0, y: 0, z: 0 }, U, TH[theme].robot, () => {})}</g>`);
+      placeActor(svg, svg.querySelector('.swek'), ...spots[cur], U);
+    }
+  });
+}
+
+/* ================= static specimens: both themes side by side ================= */
+function specimen(un, k, title, sub, wide) {
+  const d = document.createElement('div');
+  d.className = 'spec t' + k;
+  d.innerHTML = `<div class="art"><svg role="img" aria-label="${title}, ${k === 'A' ? 'light' : 'dark'}"></svg></div><div class="k">${k === 'A' ? 'Light' : 'Dark'}</div><div class="n">${title}</div>${sub ? `<p>${sub}</p>` : ''}`;
+  paint(d.querySelector('svg'), un, k);
+  return d;
+}
+function drawSpecimens() {
+  const L = t => [['Lesson', ...t]];
+  const states = [
+    ['Not started', 'A surveyed lot with stakes (light), scrap (dark).', L([null])],
+    ['In progress', 'Scaffolding.', L([0])],
+    ['Level 1', 'One floor.', L([1])],
+    ['Level 2', 'Two floors.', L([2])],
+    ['Level 3', 'Three floors. A small tree on top in dark.', L([3])],
+    ['Due, level 1', 'Faded, washed-out ink (light) or wilting (dark).', L([1, 'due'])],
+    ['Due, level 3', 'Keeps all three floors.', L([3, 'due'])],
+  ];
+  const list = document.getElementById('stateList');
+  list.innerHTML = '<div class="grid" id="stateGrid"></div>';
+  const g = document.getElementById('stateGrid');
+  states.forEach(([name, sub, ls]) => ['A', 'B'].forEach(k => g.appendChild(specimen({ lessons: ls }, k, name, k === 'A' ? sub : ''))));
+
+  const lm = document.getElementById('lmGrid');
+  const planned = { lessons: [['a', 2], ['b', 1], ['c', null]], landmark: 'planned' };
+  const raised = { lessons: [['a', 3], ['b', 2], ['c', 1]], landmark: 'raised' };
+  [['Landmark planned', 'Course not finished yet.', planned], ['Landmark raised', 'Every lesson in the course is built.', raised]].forEach(([n, sub, un]) =>
+    ['A', 'B'].forEach(k => lm.appendChild(specimen(un, k, n, k === 'A' ? sub : ''))));
+
+  const strip = document.getElementById('slotStrip');
+  const mk = (n, lmk) => ({ lessons: Array.from({ length: n }, (_, i) => ['L' + (i + 1), 2]), landmark: lmk });
+  [[1], [2], [3], [4], [5], [3, 'planned']].forEach(([n, l]) => {
+    const un = mk(n, l), d = specimen(un, theme, `${n} ${n === 1 ? 'lesson' : 'lessons'}${l ? ' + landmark' : ''}`, `W = ${Math.max(3, n + (l ? 1 : 0))}`);
+    d.dataset.slot = n + (l ? 'L' : ''); d.dataset.un = JSON.stringify(un);
+    strip.appendChild(d);
+    const vb = d.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
+    d.querySelector('.art').style.width = Math.round(vb[2] * .62) + 'px';
+  });
+
+  const bn = document.getElementById('bnrGrid');
+  const all1 = COURSES[0].units.flatMap(u => u.lessons), all2 = COURSES[1].units.flatMap(u => u.lessons);
+  [['A', 0, all1], ['A', 1, all2], ['B', 0, all1], ['B', 1, all2]].forEach(([k, ci, all]) => {
+    const d = document.createElement('div'); d.className = 'spec t' + k;
+    d.innerHTML = `<div class="banner"><span>Course ${ci + 1} of ${COURSES.length}</span><b>${COURSES[ci].name}</b><span>${nBuilt(all)} of ${all.length} built</span></div><p>${k === 'A' ? 'Light' : 'Dark'}${ci ? ', nothing built yet' : ''}</p>`;
+    bn.appendChild(d);
+  });
+}
+
+/* ================= replay earned floor ================= */
+const reduced = () => document.body.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const DEMO = lvl => ({ lessons: [['Hashing: the coat-check analogy', lvl], ['Prefix sums', null], ['Two pointers on arrays', null]] });
+function drawDemo(lvl) { paint(document.getElementById('demoSvg'), DEMO(lvl), theme); document.getElementById('demoState').textContent = 'Level ' + lvl; }
+let replaying = false;
+async function replay() {
+  if (replaying) return; replaying = true;
+  const note = document.getElementById('demoNote'), rm = reduced();
+  document.getElementById('replayBtn').disabled = true;
+  drawDemo(1); note.textContent = 'Level 1, one floor.';
+  await wait(450);
+  drawDemo(2);
+  /* the new floor is the block at (0, 1, 2); animate only transform and opacity */
+  const g = document.getElementById('demoSvg').querySelector(`g[data-k="${depthKey(0, 1, 2).toFixed(4)}"]`);
+  const ease = 'cubic-bezier(.22,1,.36,1)';
+  const a = rm ? g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out', fill: 'backwards' })
+               : g.animate([{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: .6 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 480, easing: ease, fill: 'backwards' });
+  note.textContent = rm ? 'Reduced motion: fade only, 240ms.' : 'Rise: 14 units up and fade in, 480ms.';
+  await a.finished.catch(() => {});
+  document.getElementById('replayBtn').disabled = false; replaying = false;
+}
+document.getElementById('replayBtn').onclick = replay;
+
+/* ================= switches ================= */
+function setTheme(k) {
+  theme = k; document.body.className = 't' + k + (document.body.classList.contains('rm') ? ' rm' : '') + (document.body.classList.contains('show-hits') ? ' show-hits' : '');
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
+  drawPath(document.getElementById('framePhone')); drawPath(document.getElementById('frameDesk'));
+  document.getElementById('framePhone').className = 'frame t' + k; document.getElementById('frameDesk').className = 'frame t' + k;
+  drawDemo(2);
+  document.getElementById('slotStrip').querySelectorAll('.spec').forEach(d => {
+    const un = JSON.parse(d.dataset.un), nk = k; d.className = 'spec t' + nk;
+    d.querySelector('.k').textContent = nk === 'A' ? 'Light' : 'Dark'; paint(d.querySelector('svg'), un, nk);
+  });
+}
+document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+document.getElementById('rmBtn').onclick = e => {
+  const on = document.body.classList.toggle('rm'); e.currentTarget.setAttribute('aria-pressed', String(on));
+  document.getElementById('demoMode').textContent = 'Motion: ' + (reduced() ? 'fade (reduced)' : 'rise');
+};
+document.getElementById('hitBtn').onclick = e => { const on = document.body.classList.toggle('show-hits'); e.currentTarget.setAttribute('aria-pressed', String(on)); };
+
+const q = new URLSearchParams(location.search);
+drawSpecimens();
+setTheme(q.get('theme') === 'B' ? 'B' : 'A');
+if (q.get('rm') === '1') document.getElementById('rmBtn').click();
+document.getElementById('demoMode').textContent = 'Motion: ' + (reduced() ? 'fade (reduced)' : 'rise');
+</script>
+</body>
+</html>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWEKrunch: navigation, popovers, Resume bar, side panel (exploration 15)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5; -webkit-tap-highlight-color: transparent; min-height: 100vh; overflow-x: hidden; }
+  button { font: inherit; color: inherit; }
+  a { color: inherit; }
+  code { font: 12px 'IBM Plex Mono', monospace; }
+
+  /* the two approved themes (07 / 13), with the design-system tokens that 07 lacks */
+  .tA { --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --line: #1b2a8f; --line-faint: #1b2a8f55; --soft: #1b2a8f14; --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409;
+        --progress-fill: #1b2a8f; --bar-bg: #f4f1e8ee; --panel-bg: transparent; --bw: 1.5px; --rc: 4px;
+        --shadow-card: none; --shadow-hot: 5px 5px 0 var(--accent); --shadow-pop: 5px 5px 0 var(--line); --shadow-resume: 4px 4px 0 var(--accent);
+        color: var(--ink); background-color: #f4f1e8;
+        background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+        background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB { --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --line: #5a4434; --line-faint: #5a4434; --soft: #f2b23e14; --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e;
+        --progress-fill: #86c95a; --bar-bg: #160f0cee; --panel-bg: #0d0a0e99; --bw: 1px; --rc: 6px;
+        --shadow-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --shadow-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080; --shadow-pop: 0 10px 28px #0003; --shadow-resume: none;
+        color: var(--ink); background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%) fixed; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- page chrome (not part of the product) ---------- */
+  .bar { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1.5px solid var(--line); }
+  .bar h1 { font: 800 16px 'Bricolage Grotesque', system-ui, sans-serif; flex: 1 1 100%; }
+  .bar .grp { display: flex; }
+  .bar .lbl { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); flex: 1 1 100%; margin-bottom: -4px; }
+  .sw { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .05em; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1.5px solid var(--line); background: none; cursor: pointer; }
+  .grp .sw:first-child { border-radius: 3px 0 0 3px; } .grp .sw:last-child { border-radius: 0 3px 3px 0; } .grp .sw + .sw { border-left-width: 0; }
+  .sw.solo { border-radius: 3px; }
+  .sw[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  section.blk { padding: 22px 0 8px; max-width: 1360px; margin: 0 auto; }
+  section.blk > h2 { font: 800 21px/1.2 'Bricolage Grotesque', system-ui, sans-serif; margin: 0 12px 4px; }
+  section.blk > p { font-size: 14px; color: var(--muted); margin: 0 12px 12px; max-width: 80ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px 24px; justify-content: center; align-items: flex-start; margin-bottom: 14px; }
+  .item { min-width: 0; }
+  .cap { font: 600 12px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; padding: 0 12px; }
+  .cap small { display: block; font: 13px 'IBM Plex Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .fit { position: relative; }
+  @media (max-width: 899px) { .bar { position: static; } }
+  footer { padding: 24px 12px 40px; font-size: 13px; color: var(--muted); max-width: 1280px; margin: 0 auto; }
+
+  /* ---------- a frame: one screen of the product ---------- */
+  .frame { --x: 1; --f11: calc(11px * var(--x)); --f12: calc(12px * var(--x)); --f13: calc(13px * var(--x)); --f14: calc(14px * var(--x)); --f15: calc(15px * var(--x)); --f17: calc(17px * var(--x)); --f18: calc(18px * var(--x)); --f21: calc(21px * var(--x)); --f22: calc(22px * var(--x)); --f24: calc(24px * var(--x)); --f44: calc(44px * var(--x));
+           --fd: 'Bricolage Grotesque', system-ui, sans-serif; --fm: 'IBM Plex Mono', ui-monospace, monospace; --fs: 'IBM Plex Sans', system-ui, sans-serif;
+           position: absolute; top: 0; left: 0; width: var(--w); height: var(--h); transform-origin: 0 0; overflow: hidden; container-type: inline-size;
+           border: var(--bw) solid var(--line); border-radius: 6px; font-family: var(--fs); font-size: 16px; line-height: 1.5; }
+  .frame.phone, .frame.cellp { --iw: 236px; --shift: 54px; }
+  .frame.desk, .frame.celld { --iw: 300px; --shift: 80px; }
+  /* each frame carries its own backdrop, so it reads the same wherever the page scrolls */
+  .tA .frame { background-color: #f4f1e8; background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px); background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB .frame { background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+  .skylayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .skylayer svg { position: absolute; left: 0; width: 100%; }
+  .skylayer .sky { top: 0; height: 420px; }
+  .skylayer .skyline { bottom: 0; height: 200px; }
+  .scroll { position: absolute; inset: 0; z-index: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+  .logo { font: 800 var(--f21) var(--fd); letter-spacing: -.02em; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .modebtn { font: 600 var(--f11) var(--fm); text-transform: uppercase; border: var(--bw) solid var(--line-control, var(--line)); background: none; padding: 0 12px; min-height: 44px; min-width: 44px; border-radius: 3px; cursor: pointer; }
+  .tB .modebtn { border-color: #927660; }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; font: 600 var(--f12) var(--fm); text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: 0 16px; border: 0; border-radius: 3px; cursor: pointer; background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .btn.ghost { background: none; border: var(--bw) solid var(--line); color: inherit; }
+  .btn.quiet { background: none; color: inherit; padding: 0 6px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+
+  /* islands (13's styles) */
+  .isles { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: center; padding: 16px 0 24px; }
+  .isle { position: relative; width: var(--iw); transform: translateX(calc(var(--zig) * var(--shift))); }
+  .isle .art { position: relative; }
+  .isle svg { width: 100%; height: auto; display: block; }
+  .isle .lbl { text-align: center; font: 600 var(--f12) var(--fm); text-transform: uppercase; letter-spacing: .06em; margin-top: -2px; }
+  .isle .lbl small { display: block; font: var(--f13) var(--fs); text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .isle.here .lbl small { color: var(--accent-text); font-weight: 600; }
+  .hit { position: absolute; height: 58px; margin: -34px 0 0 0; transform: translateX(-50%); border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+  .hit:hover { background: var(--soft); }
+  .link { width: 2px; height: 30px; margin: 4px 0; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px); }
+  .tB .link { background: repeating-linear-gradient(#f2b23e 0 3px, transparent 3px 9px); }
+  .banner { margin: 18px 0 10px; text-align: center; padding: 10px 18px; border: var(--bw) solid var(--line); background: var(--card); border-radius: var(--rc); width: calc(100% - 24px); max-width: 300px; position: relative; z-index: 2; }
+  .tB .banner { border-color: #f2b23e88; }
+  .banner b { display: block; font: 800 var(--f17) var(--fd); }
+  .banner span { font: var(--f11) var(--fm); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  /* lesson popover */
+  .pop { position: absolute; z-index: 5; width: 270px; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rc); padding: 14px 16px 10px; box-shadow: var(--shadow-pop); }
+  .pop .k { font: 600 var(--f11) var(--fm); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .pop h3 { font: 800 var(--f17)/1.2 var(--fd); margin: 4px 0; overflow-wrap: anywhere; }
+  .pop p { font-size: var(--f14); color: var(--muted); margin-bottom: 8px; }
+  .pop .acts { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
+  .isle[data-open="true"] { z-index: 10; }
+
+  /* cards */
+  .card { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rc); padding: 15px 16px; box-shadow: var(--shadow-card); }
+  .card.hot { border-color: var(--accent); box-shadow: var(--shadow-hot); }
+  .card .k { font: 600 var(--f11) var(--fm); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .card.hot .k { color: var(--accent-text); }
+  .card h3 { font: 800 var(--f18)/1.2 var(--fd); margin: 5px 0 4px; overflow-wrap: anywhere; }
+  .card p { font-size: var(--f14); color: var(--muted); margin-bottom: 10px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card .btn { margin-top: 2px; }
+  .streak { display: flex; align-items: baseline; gap: 8px; min-height: 44px; text-decoration: none; padding: 2px 4px; border-radius: 3px; }
+  .streak b { font: 800 var(--f44)/1 var(--fd); }
+  .streak span { font: var(--f12) var(--fm); }
+  .bar2 { height: 10px; border: var(--bw) solid var(--line); border-radius: 5px; margin: 8px 0 2px; overflow: hidden; }
+  .bar2 b { display: block; height: 100%; background: var(--progress-fill); }
+  .steps { display: flex; gap: 3px; margin: 8px 0 12px; }
+  .steps i { flex: 1; height: 6px; border-radius: 2px; background: var(--soft); border: 1px solid var(--line-faint); }
+  .steps i.d { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .steps i.n { background: var(--accent); border-color: var(--accent); }
+
+  /* daily card (a link). On the phone it sits under the sticky logo row and scrolls away. */
+  .dailyrow { position: relative; z-index: 2; padding: 10px 12px 0; }
+  .daily { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 14px; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rc); text-decoration: none; font: 600 var(--f14) var(--fs); }
+  .daily .chev { font: 600 var(--f18) var(--fm); color: var(--accent-text); }
+  .daily.done { border-color: var(--line-faint); color: var(--muted); font-weight: 400; }
+  .daily.done .chev { color: var(--muted); }
+
+  /* ---------- phone ---------- */
+  .phead { position: sticky; top: 0; z-index: 20; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--bar-bg); border-bottom: var(--bw) solid var(--line-faint); display: flex; flex-direction: column; gap: 8px; }
+  .prow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; }
+  .prow .r { display: flex; align-items: center; gap: 8px; font: var(--f12) var(--fm); }
+  .prow .r a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .prow .r b { font: 800 var(--f22) var(--fd); margin-right: 4px; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column; }
+  .resume { text-decoration: none; display: flex; align-items: center; gap: 12px; margin: 0 12px 10px; padding: 10px 12px 10px 14px; background: var(--card); border: var(--bw) solid var(--accent); border-radius: 6px; box-shadow: var(--shadow-resume); }
+  .resume > div { flex: 1; min-width: 0; }
+  .resume .k { display: block; font: 600 var(--f11) var(--fm); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .resume b { display: block; font: 800 calc(15px * var(--x))/1.25 var(--fd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resume .btn { flex: none; min-height: 40px; }
+  .resume:active, .resume.is-pressed { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--accent); transition: none; }
+  .tB .resume:active, .tB .resume.is-pressed { transform: scale(.985); box-shadow: none; background: var(--soft); }
+  body.rm .resume:active, body.rm .resume.is-pressed { transform: none; opacity: .8; }
+  .resume { transition: transform 120ms cubic-bezier(.22, 1, .36, 1); }
+  body.rm .resume { transition: none; }
+  .tabs { position: relative; }
+  .tabs > ul { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 6px max(12px, env(safe-area-inset-bottom)); border-top: var(--bw) solid var(--line); background: var(--bar-bg); text-align: center; }
+  .tabs li { min-width: 0; display: flex; }
+  .tab { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; min-height: 44px; padding: 2px 0; text-decoration: none; cursor: pointer; list-style: none; border-radius: 3px;
+         font: var(--f11) var(--fm); font-size: min(var(--f11), 13px); text-transform: uppercase; letter-spacing: .02em; color: inherit; background: none; border: 0; }
+  .tab::-webkit-details-marker { display: none; }
+  .tab[aria-current] { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .tab:active, .tab.is-pressed { background: var(--soft); }
+  .tab .n { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: min(var(--f11), 13px); font-weight: 600; text-decoration: none; line-height: 1.5; }
+  .tabs details { flex: 1; display: flex; min-width: 0; }
+  .tabs details > summary { width: 100%; }
+  .tabs details[open] > summary { background: var(--soft); }
+  .morelist { position: absolute; right: 8px; bottom: calc(100% + 8px); z-index: 40; width: 232px; max-height: calc(var(--h) - var(--tabs-h, 70px) - 16px); overflow-y: auto; background: var(--card); border: var(--bw) solid var(--line); border-radius: 6px; box-shadow: var(--shadow-pop); padding: 6px; text-align: left; }
+  .morelist a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: 3px; text-decoration: none; font: var(--f14) var(--fs); }
+  .morelist a[aria-current] { color: var(--accent-text); font-weight: 600; background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .morelist a:active { background: var(--soft); }
+  .morelist .n { font: 600 var(--f12) var(--fm); }
+
+  /* ---------- desktop ---------- */
+  .dgrid { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-columns: 200px minmax(0, 1fr) clamp(220px, 24cqw, 300px); }
+  .dgrid > nav { padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; border-right: var(--bw) solid var(--line); overflow-y: auto; scrollbar-width: thin; background: var(--panel-bg); }
+  .dgrid > nav .logo { font-size: var(--f24); margin: 0 0 14px 8px; }
+  .dgrid > nav ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .dgrid nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; text-decoration: none; color: inherit; font: var(--f12) var(--fm); text-transform: uppercase; letter-spacing: .06em; border-radius: 3px; }
+  .dgrid nav a [data-label] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dgrid nav a .n { font-weight: 600; flex: none; }
+  .dgrid nav a:hover { background: var(--soft); }
+  .tA .dgrid nav a[aria-current] { background: var(--ink); color: var(--card); }
+  .tB .dgrid nav a[aria-current] { background: #f2b23e1f; color: var(--accent-text); box-shadow: inset 3px 0 0 var(--accent); }
+  .dgrid nav .spacer { flex: 1; min-height: 8px; }
+  .dgrid nav .modebtn { width: 100%; text-align: center; margin-bottom: 6px; }
+  .dgrid nav a.soft { font: var(--f12) var(--fm); border: 1.5px dashed var(--line); text-transform: none; letter-spacing: 0; justify-content: center; }
+  .dgrid > .scroll { position: relative; inset: auto; z-index: 1; min-width: 0; height: 100%; }
+  .dgrid > aside { padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; border-left: var(--bw) solid var(--line); overflow-y: auto; scrollbar-width: thin; background: var(--panel-bg); }
+  .navframe { --w: 200px; }
+  .panelframe .dgrid, .navframe .dgrid { grid-template-columns: 1fr; }
+
+  /* the open-popover cells */
+  .cell .scroll { overflow: hidden; }
+  .cell .isles { padding-top: 215px; }
+  .celld .isles { padding-top: 16px; }   /* the 300px island is taller, so the popover has room above its building already */
+
+  /* press-state demo */
+  .demo { display: grid; gap: 14px; padding: 14px; }
+  .demo .tabs > ul { grid-template-columns: repeat(3, 1fr); }
+
+  body.rm * { animation-duration: .01ms !important; }
+</style>
+</head>
+<body class="tA">
+<header class="bar" role="toolbar" aria-label="Mockup controls">
+  <h1>Navigation, popovers, Resume bar, side panel (exploration 15)</h1>
+  <div class="grp" role="group" aria-label="Theme">
+    <button class="sw" data-theme="A" aria-pressed="true">Light</button>
+    <button class="sw" data-theme="B" aria-pressed="false">Dark</button>
+  </div>
+  <button class="sw solo" id="rmBtn" aria-pressed="false">Reduced motion</button>
+  <div class="grp" role="group" aria-label="Facts">
+    <button class="sw" data-facts="mvp" aria-pressed="false">MVP</button>
+    <button class="sw" data-facts="full" aria-pressed="true">Full</button>
+    <button class="sw" data-facts="built" aria-pressed="false">Everything built</button>
+  </div>
+</header>
+
+<section class="blk" id="phone">
+  <h2>Phone, 360 by 800</h2>
+  <p>Only the logo row stays at the top: the logo, the streak, and the light and dark toggle. The daily card sits under it and scrolls away with the path. The Resume bar sits 10px above the tabs. The first frame is live and follows the Facts switch (tap a building, scroll, open More). The others are fixed variants with the full facts: the top of the path with the daily card in both states, a 64 character title, More open on the Settings page, and More open at 200% text on three screen heights (the list scrolls once the screen is too short for it).</p>
+  <div class="row" id="rowPhone"></div>
+</section>
+
+<section class="blk" id="pops">
+  <h2>Lesson popovers, near the edges</h2>
+  <p>The four states with the copy from Decisions: not started (with a summary, and the concepts fallback), in progress (with and without the step count), built (with and without a next review date), and due. Each one is pinned open on a building at the left or right edge of the phone (360 wide) and of the desktop path column at 900 (480 wide). The island with the open popover is raised above its neighbors.</p>
+  <div class="row" id="rowPopPhone"></div>
+  <div class="row" id="rowPopDesk"></div>
+</section>
+
+<section class="blk" id="desk">
+  <h2>Desktop, 1280 by 800 and 900 by 800</h2>
+  <p>Nav column 200px. Right panel <code>clamp(220px, 24vw, 300px)</code>: 300px at 1280, 220px at 900, which leaves the path column 480px at 900, room for a 300px island and its 80px zigzag on each side. Both frames follow the Facts switch. Nothing scrolls sideways at 900.</p>
+  <div class="row" id="rowDesk"></div>
+</section>
+
+<section class="blk" id="navs">
+  <h2>Left nav and right panel states</h2>
+  <p>Nav: every item with counts and <code>Sign in to sync</code>, the signed-in variant, the MVP set with no counts, and long values (counts of 999 and a 32 character username, cut with an ellipsis). Panel: every card with the daily quiz not taken, then taken (and nothing due), and the MVP set (Up next and course progress only).</p>
+  <div class="row" id="rowNav"></div>
+  <div class="row" id="rowPanel"></div>
+</section>
+
+<section class="blk" id="motion">
+  <h2>Motion</h2>
+  <p>A popover grows out of its building (opacity, plus 8px of movement and a scale from .94, 180ms, ease-out). With reduced motion it only fades, 120ms. Tabs and nav links start no animation, and a press only tints the background. The Resume bar moves 2px on press (the light shadow shrinks with it, dark scales to .985), and with reduced motion it only dims. Use the Reduced motion switch above, then Replay.</p>
+  <div class="row" id="rowMotion"></div>
+</section>
+
+<section class="blk" id="changes">
+  <h2>What changed from 07</h2>
+  <p>FAQ is no longer the fifth tab: More takes it, with Test yourself, Progress, FAQ, Cheat sheet, Stories, Settings, and Account. The two extra popover states 07 had are gone, along with its second button: the diagnostic lives in the not started popover as a quiet link. The left nav gains Daily quiz, Test yourself, Progress, Stories, Settings, and a longer account link. The phone gets a daily card under the header: only the logo row (logo, streak, toggle) is sticky, and the card scrolls away with the path. The review card has no time line. The accent text color is 13's darker light value, so it passes AA on every surface.</p>
+</section>
+
+<footer>Mockup only. Loads <code>voxel-engine.js</code> and nothing else. No analytics, no scripts from other sites. Fonts come from Google Fonts like 07 and 13 and fall back to system fonts offline.</footer>
+
+<script src="voxel-engine.js"></script>
+<script>
+/* ================= data (13's courses: [title, floors, 'due']; floors 1 to 3 built, 0 in progress, null not started) ================= */
+const COURSES = [
+  { name: 'Data Structures', units: [
+    { name: 'Warm-up', lessons: [['How this course works', 3]] },
+    { name: 'Arrays', lessons: [['What an array really is', 3], ['Two pointers on arrays', 2, 'due']] },
+    { name: 'Big-O', lessons: [['Counting steps', 1, 'due'], ['Common growth rates', 2], ['Space vs. time', 1, 'due']] },
+    { name: 'Hash Maps', lessons: [['What a hash map really is', 3, 'due'], ['Hashing: the coat-check analogy', 2], ['Collisions and load factor', 0], ['Resizing a table', null]] },
+    { name: 'Trees', lessons: [['Trees and their terms', null], ['Traversals', null], ['Binary search trees', null], ['Heaps', null], ['Tries', null]] },
+    { name: 'Graphs', lessons: [['Graphs and how to store them', null], ['BFS and DFS', null], ['Shortest paths', null]], landmark: 'planned' } ] },
+  { name: 'Core Patterns', units: [
+    { name: 'Two Pointers', lessons: [['Opposite ends', null], ['Fast and slow', null], ['Merging sorted lists', null]] },
+    { name: 'Sliding Window', lessons: [['Fixed windows', null], ['Growing and shrinking', null]] } ] },
+];
+const PATH_TITLE = 'SWE Interview Prep';
+const INFO = {   // summary, else the concepts fallback
+  'Resizing a table': { summary: 'What to do when a hash map gets too full.' },
+  'Collisions and load factor': { concepts: ['Buckets', 'Hashing', 'Load factor'] },
+  'Trees and their terms': { concepts: ['Nodes', 'Edges'] },
+};
+const NEXT_REVIEW = { 1: 'tomorrow', 2: 'in 3 days', 3: 'in 2 weeks' };
+const LONG_TITLE = 'Why a good hash function spreads keys evenly across many buckets';
+const RULE = 'More than about 3/4 full? Grow the table.';
+const FACTS = {
+  mvp:   { id: 'mvp',   streak: null, daily: false, review: false, cheat: 0,  due: false, built: false, user: null },
+  full:  { id: 'full',  streak: 12,   daily: true,  review: true,  cheat: 12, due: true,  built: false, user: null },
+  built: { id: 'built', streak: 12,   daily: true,  review: true,  cheat: 12, due: false, built: true,  user: null },
+};
+
+/* the model for one set of facts: units with lessons as [title, h, due] */
+function model(f, o = {}) {
+  const units = [];
+  COURSES.forEach((c, ci) => c.units.forEach((u, i) => {
+    let ls = u.lessons.map(l => [l[0], l[1], f.due && l[2] === 'due' ? 'due' : undefined]);
+    if (f.built) ls = ls.map(l => [l[0], l[1] || 1, undefined]);
+    if (o.noProgress) ls = ls.map(l => l[1] === 0 ? [l[0], null, undefined] : l);
+    units.push({ name: u.name, lessons: ls, course: c, ci, first: i === 0, landmark: u.landmark ? (f.built ? 'raised' : 'planned') : undefined });
+  }));
+  let here = units.findIndex(u => u.lessons.some(l => l[1] === 0)), progress = here >= 0;
+  if (!progress) here = units.findIndex(u => u.lessons.some(l => l[1] === null));
+  const li = here < 0 ? -1 : units[here].lessons.findIndex(l => progress ? l[1] === 0 : l[1] === null);
+  return { units, here, li, progress, due: units.flatMap(u => u.lessons).filter(l => l[2]).length,
+           target: here < 0 ? null : { unit: units[here], title: units[here].lessons[li][0] } };
+}
+const nBuilt = ls => ls.filter(l => l[1] > 0).length;
+const concat = a => new Intl.ListFormat('en', { type: 'conjunction' }).format(a);
+
+/* ================= islands (13's slot rule) ================= */
+const U = 30, ISLAND_CACHE = new Map();
+function islandScene(un, k) {
+  const n = un.lessons.length, lm = un.landmark, W = Math.max(3, n + (lm ? 1 : 0));
+  const v = [], spots = [];
+  for (let x = 0; x < W; x++) for (let y = 0; y < 3; y++)
+    v.push({ x, y, z: -1, t: 'cliff' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === W - 1 && y === 0) ? 'park' : 'base' });
+  const ground = (x, y) => v.find(it => it.x === x && it.y === y && it.z === 0);
+  un.lessons.forEach(([, h, due], i) => {
+    const x = n === 1 && !lm ? 1 : i, y = 1;
+    if (h === null) {
+      if (k === 'A') ground(x, y).t = 'lot'; else { v.push({ x, y, z: 1, t: 'locked' }); if (i === 1) v.push({ x, y, z: 2, t: 'rust' }); }
+      spots.push([x, y, k === 'A' ? 1 : i === 1 ? 3 : 2]); return;
+    }
+    if (h === 0) { v.push({ x, y, z: 1, t: 'build' }); spots.push([x, y, 2]); return; }
+    for (let z = 1; z <= h; z++) v.push({ x, y, z, t: z < h ? 'floor' : due ? 'fading' : h === 3 ? 'roofM' : 'roof' });
+    spots.push([x, y, h + 1]);
+  });
+  if (lm === 'planned') {
+    if (k === 'A') ground(n, 1).t = 'lot'; else v.push({ x: n, y: 1, z: 1, t: 'rust' });
+    v.push({ x: n + .15, y: 1.15, z: 1, t: 'flag' });
+  } else if (lm === 'raised') {
+    for (let z = 1; z <= 3; z++) v.push({ x: n, y: 1, z, t: 'floor' });
+    v.push({ x: n, y: 1, z: 4, t: 'roofM' }, { x: n + .15, y: 1.15, z: 5, t: 'flag' });
+  }
+  return { v, spots };
+}
+function paint(svg, un, k) {
+  const key = k + JSON.stringify([un.lessons, un.landmark]), hit = ISLAND_CACHE.get(key);
+  if (hit) { svg.setAttribute('viewBox', hit.vbs); svg.innerHTML = hit.html; return { spots: hit.spots, vb: hit.vb }; }
+  const { v, spots } = islandScene(un, k), lmx = un.landmark === 'planned' ? un.lessons.length : -1;
+  render(svg, v, TH[k], U, { pad: .35, over: (u, track) => { spots.forEach(s => track([P(s[0], s[1], s[2] + 1.4, u)]));
+    if (k !== 'B' || lmx < 0) return '';
+    const t = P(lmx + .65, 1.65, 2.1, u); track([[t[0], t[1] - u * .8]]);
+    return `<circle cx="${f1(t[0])}" cy="${f1(t[1])}" r="${f1(u * .95)}" fill="url(#lampGlow)"/><circle cx="${f1(t[0])}" cy="${f1(t[1])}" r="${f1(u * .22)}" fill="#ffd27a" stroke="#f2b23e" stroke-width="1.5" filter="url(#glowAmber)"/>`; } });
+  const vbs = svg.getAttribute('viewBox'), vb = vbs.split(' ').map(Number);
+  ISLAND_CACHE.set(key, { vbs, vb, html: svg.innerHTML, spots });
+  return { spots, vb };
+}
+const stateLabel = ([title, h, due]) => `${title}: ${h === 0 ? 'in progress' : h === null ? 'not started' : `level ${h} of 3${due ? ', due for review' : ''}`}`;
+function addHits(art, un, spots, vb) {
+  un.lessons.forEach((l, i) => {
+    const s = spots[i], p = P(s[0] + .5, s[1] + .5, s[2] - .4, U), b = document.createElement('button');
+    b.className = 'hit'; b.dataset.i = i; b.style.width = (.866 * U / vb[2] * 100) + '%';
+    b.style.left = ((p[0] - vb[0]) / vb[2] * 100) + '%'; b.style.top = ((p[1] - vb[1]) / vb[3] * 100) + '%';
+    b.setAttribute('aria-label', stateLabel(l)); b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+    art.appendChild(b);
+  });
+}
+
+/* ================= copy ================= */
+function popContent(un, i, f, o = {}) {
+  const [title, h, due] = un.lessons[i], info = INFO[title] || {};
+  const base = `${un.name} · Lesson ${i + 1} · `;
+  if (h === null) {
+    const body = info.summary || `Covers ${concat(info.concepts || ['Buckets', 'Hashing', 'Load factor'])}.`;
+    return { kicker: base + 'Not started', title, body, acts: [['primary', 'Start'], ['quiet', 'Already know this?', `Already know this? Take the ${un.name} diagnostic`]] };
+  }
+  if (h === 0) {
+    const pos = o.pos === undefined ? { n: 6, of: 9 } : o.pos;
+    return { kicker: base + 'In progress', title, body: pos ? `Step ${pos.n} of ${pos.of}. Your place is saved.` : 'Your place is saved.', acts: [['primary', 'Resume']] };
+  }
+  if (due) return { kicker: base + 'Due for review', title, body: 'This one is fading. A quick review lifts it back up.', acts: [['primary', 'Review now']] };
+  const when = o.date === undefined ? (f.review ? NEXT_REVIEW[h] : null) : o.date;
+  return { kicker: base + `Level ${h} of 3`, title, body: when ? `Next review ${when}.` : 'Built. Practice it any time.', acts: [['ghost', 'Practice']] };
+}
+const dailyLine = d => d === 'done' ? 'Done today, 6 of 7' : 'Daily quiz · 7 questions';
+
+/* ================= popovers ================= */
+const reduced = () => document.body.classList.contains('rm');
+const scaleOf = fr => fr.getBoundingClientRect().width / fr.offsetWidth || 1;
+function closePop(frame) {
+  frame.querySelectorAll('.pop').forEach(p => { const isle = p.closest('.isle'); isle.dataset.open = 'false'; isle.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false'); p.remove(); });
+}
+function openPop(frame, isle, btn, un, i, f, o = {}) {
+  closePop(frame);
+  const c = popContent(un, i, f, o), pop = document.createElement('div');
+  pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', c.title); pop.tabIndex = -1;
+  pop.innerHTML = `<div class="k">${c.kicker}</div><h3>${c.title}</h3><p>${c.body}</p><div class="acts">${c.acts.map(([v, t, a]) => `<a class="btn ${v === 'primary' ? '' : v}" href="#"${a ? ` aria-label="${a}"` : ''}>${t}</a>`).join('')}</div>`;
+  isle.appendChild(pop); isle.dataset.open = 'true'; btn.setAttribute('aria-expanded', 'true');
+  const sc = scaleOf(frame), fr = frame.getBoundingClientRect(), ir = isle.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  const bx = (br.left + br.width / 2 - ir.left) / sc, popW = pop.offsetWidth, popH = pop.offsetHeight, isleLeft = (ir.left - fr.left) / sc, frameW = frame.offsetWidth;
+  let left = bx - popW / 2; const abs = isleLeft + left;
+  left += Math.max(12 - abs, 0) - Math.max(abs + popW - (frameW - 12), 0);
+  const hdr = frame.querySelector('.phead'), limit = hdr ? (hdr.getBoundingClientRect().bottom - fr.top) / sc : 0;
+  let top = (br.top - ir.top) / sc - popH - 6, above = true;
+  if ((ir.top - fr.top) / sc + top < limit + 4) { top = (br.bottom - ir.top) / sc + 6; above = false; }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.style.transformOrigin = `${bx - left}px ${above ? '100%' : '0'}`;
+  if (!o.pinned) pop.focus({ preventScroll: true });   // specimens stay unfocused, so no ring shows
+  if (!o.pinned) {   // grows from the building; with reduced motion it only fades
+    const rm = reduced();
+    pop.animate(rm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${above ? 8 : -8}px) scale(.94)` }, { opacity: 1, transform: 'none' }],
+      { duration: rm ? 120 : 180, easing: rm ? 'ease-out' : 'cubic-bezier(.22,1,.36,1)' });
+  }
+  return pop;
+}
+
+/* ================= frames ================= */
+let theme = 'A', factsId = 'full';
+const FRAMES = [];
+const theFacts = cfg => FACTS[cfg.facts || factsId];
+
+function pathHTML(m, cfg) {
+  let html = '';
+  m.units.forEach((un, n) => {
+    if (un.first) { const all = un.course.units.flatMap(u => u.lessons); html += `<div class="banner"><span>Course ${un.ci + 1} of ${COURSES.length}</span><b>${un.course.name}</b><span>${nBuilt(all)} of ${all.length} built</span></div>`; }
+    html += `<section class="isle${n === m.here ? ' here' : ''}" style="--zig:${[0, 1, 0, -1][n % 4]}" data-n="${n}" aria-label="Unit ${un.name}"><div class="art"><svg aria-hidden="true"></svg></div>
+      <div class="lbl">${un.name}<small>${n === m.here ? 'You are here' : `${nBuilt(un.lessons)} of ${un.lessons.length} built`}</small></div></section>`;
+    if (n < m.units.length - 1 && !m.units[n + 1].first) html += '<div class="link" aria-hidden="true"></div>';
+  });
+  return html;
+}
+function paintIsles(frame, m, units) {
+  frame.querySelectorAll('.isle').forEach(el => {
+    const n = +el.dataset.n, un = units[n], art = el.querySelector('.art'), svg = art.querySelector('svg');
+    const { spots, vb } = paint(svg, un, theme); addHits(art, un, spots, vb);
+    if (m && n === m.here && m.progress) {   // Swek stands on the lesson in progress (static)
+      svg.insertAdjacentHTML('beforeend', `<g class="swek">${robot({ x: 0, y: 0, z: 0 }, U, TH[theme].robot, () => {})}</g>`);
+      placeActor(svg, svg.querySelector('.swek'), ...spots[m.li], U);
+    }
+  });
+}
+function resumeOf(m, cfg) {
+  if (!m.target) return null;
+  const t = m.target, title = cfg.resume === 'long' ? LONG_TITLE : t.title;
+  return m.progress
+    ? { kicker: 'Resume · step 6 of 9', title, aria: `Resume ${title}, step 6 of 9` }
+    : { kicker: `Up next · ${t.unit.name}`, title, aria: `Start ${title}, up next in ${t.unit.name}` };
+}
+const MORE = [['Test yourself'], ['Progress'], ['FAQ'], ['Cheat sheet', 'cheat'], ['Stories'], ['Settings'], ['Account']];
+
+function phoneHTML(cfg, f, m) {
+  const daily = f.daily ? `<a class="daily${cfg.daily === 'done' ? ' done' : ''}" href="#"><span>${dailyLine(cfg.daily)}</span><span class="chev" aria-hidden="true">›</span></a>` : '';
+  const r = resumeOf(m, cfg);
+  const cur = cfg.current || 'Path', moreCur = MORE.some(x => x[0] === cur);
+  const tab = (name, n, hint) => `<li><a class="tab" href="#"${cur === name ? ' aria-current="page"' : ''}>${name}${n ? `<span class="n" aria-hidden="true">${n}</span><span class="vh"> ${n} ${hint}</span>` : ''}</a></li>`;
+  const rev = f.review && m.due > 0 ? m.due : 0;
+  return `<div class="skylayer" aria-hidden="true"></div>
+  <div class="scroll" data-scroll>
+    <header class="phead">
+      <div class="prow"><h1 class="logo" style="font-size:var(--f21)">SWE<em>Krunch</em></h1>
+        <div class="r">${f.streak != null ? `<a href="#" aria-label="${f.streak} day streak"><b>${f.streak}</b> days</a>` : ''}<button class="modebtn" data-mode>Dark</button></div></div>
+    </header>
+    ${daily ? `<div class="dailyrow">${daily}</div>` : ''}
+    <main class="isles" aria-label="Learning path: ${PATH_TITLE}">${pathHTML(m, cfg)}</main>
+    <div data-pad></div>
+  </div>
+  <div class="dock" data-dock>
+    ${r ? `<a class="resume" href="#" aria-label="${r.aria}"><div><span class="k">${r.kicker}</span><b>${r.title}</b></div><span class="btn" aria-hidden="true">Go</span></a>` : ''}
+    <nav class="tabs" aria-label="Tabs"><ul>
+      ${tab('Path')}${tab('Courses')}${tab('Review', rev, 'due')}${tab('Mock')}
+      <li><details${cfg.more ? ' open' : ''}><summary class="tab"${moreCur ? ' aria-current="true"' : ''}>More</summary>
+        <div class="morelist" role="group" aria-label="More">${MORE.map(([name, k]) => { const n = k === 'cheat' && f.cheat > 0 ? f.cheat : 0;
+          return `<a href="#"${cur === name ? ' aria-current="page"' : ''}><span>${name}</span>${n ? `<span class="n" aria-hidden="true">${n}</span><span class="vh"> ${n} saved</span>` : ''}</a>`; }).join('')}</div>
+      </details></li>
+    </ul></nav>
+  </div>`;
+}
+
+function navHTML(cfg, f) {
+  const items = [['Path'], ['Courses'], ['Review', 'review'], ['Daily quiz'], ['Test yourself'], ['Mock'], ['Progress'], ['Cheat sheet', 'cheat'], ['FAQ'], ['Stories'], ['Settings']];
+  const m = cfg._m, rev = f.review && m.due > 0 ? (cfg.reviewCount || m.due) : 0;
+  const li = ([name, k]) => { const n = k === 'review' ? rev : k === 'cheat' ? (cfg.cheatCount ?? f.cheat) : 0, hint = k === 'review' ? 'due' : 'saved';
+    return `<li><a href="#"${(cfg.current || 'Path') === name ? ' aria-current="page"' : ''}><span data-label>${name}</span>${n ? `<span class="n" aria-hidden="true">${n}</span><span class="vh"> ${n} ${hint}</span>` : ''}</a></li>`; };
+  const user = cfg.user !== undefined ? cfg.user : f.user;
+  return `<nav aria-label="Main"><div class="logo" aria-hidden="true">SWE<em>Krunch</em></div><ul>${items.map(li).join('')}</ul><div class="spacer"></div>
+    <button class="modebtn" data-mode>${theme === 'A' ? 'Dark mode' : 'Light mode'}</button>
+    ${user ? `<a class="soft" href="#" title="${user}"><span data-label>${user}</span><span class="vh"> account</span></a>` : `<a class="soft" href="#">Sign in to sync</a>`}</nav>`;
+}
+function panelHTML(cfg, f, m) {
+  const out = [], r = resumeOf(m, cfg), d = cfg.daily || 'todo';
+  if (f.streak != null) out.push(`<a class="streak" href="#" aria-label="${f.streak} day streak"><b>${f.streak}</b><span>day streak</span></a>`);
+  if (f.daily) out.push(`<a class="daily${d === 'done' ? ' done' : ''}" href="#"><span>${dailyLine(d)}</span><span class="chev" aria-hidden="true">›</span></a>`);
+  if (r) out.push(`<div class="card hot"><div class="k">${r.kicker.startsWith('Resume') ? 'Up next · ' + m.target.unit.name : r.kicker}</div><h3>${m.target.title}</h3>
+    ${m.progress ? `<div class="steps" role="img" aria-label="Step 6 of 9"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></div>` : ''}
+    <a class="btn" href="#">${m.progress ? 'Resume · step 6' : 'Start'}</a></div>`);
+  if (f.review) {
+    const units = [...new Set(m.units.filter(u => u.lessons.some(l => l[2])).map(u => u.name))];
+    out.push(m.due > 0 ? `<div class="card"><div class="k">Review</div><h3>${m.due} ${m.due === 1 ? 'lesson' : 'lessons'} due</h3><p>From ${concat(units)}.</p><a class="btn ghost" href="#">Start review</a></div>`
+                       : `<div class="card"><div class="k">Review</div><h3>Nothing due</h3></div>`);
+  }
+  const c = (m.target ? m.target.unit.course : COURSES[COURSES.length - 1]), all = c.units.flatMap(u => u.lessons).map(l => { const u = m.units.find(x => x.course === c && x.lessons.some(z => z[0] === l[0])); return u.lessons.find(z => z[0] === l[0]); });
+  const b = nBuilt(all), ci = COURSES.indexOf(c);
+  out.push(`<div class="card"><div class="k">${PATH_TITLE} · Course ${ci + 1} of ${COURSES.length}</div><h3>${c.name}</h3><p>${b} of ${all.length} lessons built</p><div class="bar2" role="img" aria-label="${b} of ${all.length} lessons built"><b style="width:${Math.round(100 * b / all.length)}%"></b></div></div>`);
+  if (f.cheat > 0) out.push(`<div class="card"><div class="k">Cheat sheet</div><p style="margin-top:6px">${f.cheat} rules saved. Latest: "${RULE}"</p></div>`);
+  return `<aside aria-label="Today">${out.join('')}</aside>`;
+}
+function deskHTML(cfg, f, m) {
+  return `<div class="skylayer" aria-hidden="true"></div><div class="dgrid">${navHTML({ ...cfg, _m: m }, f)}
+    <main class="scroll" data-scroll aria-label="Learning path: ${PATH_TITLE}"><h1 class="vh">SWEKrunch</h1><div class="isles">${pathHTML(m, cfg)}</div></main>${panelHTML(cfg, f, m)}</div>`;
+}
+function partHTML(cfg, f, m) {   // nav column or panel alone
+  const body = cfg.kind === 'nav' ? navHTML({ ...cfg, _m: m }, f) : panelHTML(cfg, f, m);
+  return `<div class="skylayer" aria-hidden="true"></div><div class="dgrid" style="grid-template-columns:1fr">${body}</div>`;
+}
+function cellHTML(cfg) {
+  return `<div class="skylayer" aria-hidden="true"></div><div class="scroll" data-scroll><main class="isles" aria-label="Unit">
+    <section class="isle" style="--zig:${cfg.side === 'L' ? -1 : 1}" data-n="0" aria-label="Unit ${cfg.unit.name}"><div class="art"><svg aria-hidden="true"></svg></div><div class="lbl">${cfg.unit.name}</div></section></main></div>`;
+}
+
+function drawFrame(cfg) {
+  const f = theFacts(cfg), fr = cfg.el, kind = cfg.kind;
+  fr.className = `frame t${theme} ${kind} ${cfg.cls || ''}`;
+  fr.style.setProperty('--x', cfg.x || 1);
+  let units = null, m = null;
+  if (kind === 'phone' || kind === 'desk' || kind === 'nav' || kind === 'panel') m = model(f, { noProgress: cfg.noProgress });
+  if (kind === 'cell') units = [cfg.unit];
+  fr.innerHTML = kind === 'phone' ? phoneHTML(cfg, f, m) : kind === 'desk' ? deskHTML(cfg, f, m) : kind === 'cell' ? cellHTML(cfg) : partHTML(cfg, f, m);
+  fr.querySelector('.skylayer').innerHTML = theme === 'B' ? sky(3, true) + skyline(4) : '';
+  fr._m = m; fr._f = f;
+  if (units || m) paintIsles(fr, m, units || m.units);
+  fr.querySelectorAll('[data-mode]').forEach(b => b.textContent = b.closest('nav.tabs, .phead') ? (theme === 'A' ? 'Dark' : 'Light') : (theme === 'A' ? 'Dark mode' : 'Light mode'));
+  if (kind === 'phone') {
+    const tabs = fr.querySelector('.tabs'), dock = fr.querySelector('[data-dock]');
+    fr.style.setProperty('--tabs-h', tabs.offsetHeight + 'px');
+    fr.querySelector('[data-pad]').style.height = dock.offsetHeight + 16 + 'px';
+  }
+  const sc = fr.querySelector('[data-scroll]');
+  if (sc && m && m.here >= 0 && (kind === 'phone' || kind === 'desk') && !cfg.top) {   // open centered on the suggested unit
+    const here = fr.querySelector('.isle.here'), off = kind === 'phone' ? (fr.querySelector('.phead').offsetHeight - (fr.querySelector('[data-dock]').offsetHeight)) / 2 : 0;
+    sc.scrollTop = here.offsetTop - sc.clientHeight / 2 + here.offsetHeight / 2 - off - 10;
+  }
+  if (kind === 'cell') {   // pin the popover open on its building
+    const isle = fr.querySelector('.isle'), btn = isle.querySelector(`.hit[data-i="${cfg.idx}"]`);
+    openPop(fr, isle, btn, cfg.unit, cfg.idx, f, { pos: cfg.pos, date: cfg.date, pinned: true });
+  }
+}
+function addFrame(row, cfg) {
+  const item = document.createElement('div'); item.className = 'item';
+  const fit = document.createElement('div'); fit.className = 'fit';
+  const fr = document.createElement('div');
+  fr.setAttribute('role', 'group'); fr.setAttribute('aria-label', cfg.cap);
+  cfg.w = cfg.w || 360; cfg.h = cfg.h || 800; cfg.el = fr;
+  fr.style.setProperty('--w', cfg.w + 'px'); fr.style.setProperty('--h', cfg.h + 'px');
+  fit.dataset.w = cfg.w; fit.dataset.h = cfg.h; fit.appendChild(fr);
+  item.innerHTML = `<div class="cap">${cfg.cap}${cfg.sub ? `<small>${cfg.sub}</small>` : ''}</div>`; item.appendChild(fit);
+  row.appendChild(item); FRAMES.push(cfg); return cfg;
+}
+function fitAll() {
+  const avail = document.documentElement.clientWidth;
+  document.querySelectorAll('.fit').forEach(fit => {
+    const w = +fit.dataset.w, h = +fit.dataset.h, s = Math.min(1, avail / w);
+    fit.style.width = w * s + 'px'; fit.style.height = h * s + 'px';
+    fit.firstElementChild.style.transform = s < 1 ? `scale(${s})` : '';
+    fit.closest('.item').style.maxWidth = Math.max(w * s, 0) + 'px';
+  });
+}
+
+/* ================= the frame list ================= */
+const $ = id => document.getElementById(id);
+addFrame($('rowPhone'), { kind: 'phone', cap: 'Path home (live)', sub: 'Follows the Facts switch. Tap a building, scroll, open More.' });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'Top of the path, daily done', sub: 'Nothing in progress, so the bar shows the next lesson.', facts: 'full', daily: 'done', noProgress: true, top: true });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'Top of the path, daily not taken', sub: 'Scrolled to the top: the daily card sits under the logo row and scrolls away with the path.', facts: 'full', top: true });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'Long title', sub: 'A 64 character title is cut with an ellipsis.', facts: 'full', resume: 'long' });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'More open, Settings page', sub: 'Settings is current, so More is marked too.', facts: 'full', more: true, current: 'Settings' });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'More open at 200% text', sub: 'Tab labels stop growing at 13px and the badge wraps beneath.', facts: 'full', more: true, x: 2, current: 'Settings', top: true });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'More open at 200% text, small phone (360 by 568)', sub: 'The list still fits above the bar here.', facts: 'full', more: true, x: 2, h: 568, current: 'Settings' });
+addFrame($('rowPhone'), { kind: 'phone', cap: 'More open at 200% text, very short screen (360 by 400)', sub: 'Too short for 7 large links: the list stops above the bar and scrolls on its own.', facts: 'full', more: true, x: 2, h: 400, current: 'Settings' });
+
+const mkUnit = (a, b, c) => ({ name: 'Hash Maps', lessons: [a, b, c] });
+const OK = ['Hashing: the coat-check analogy', 2];
+const POPS = [
+  ['Not started, with a summary', 'L', 0, mkUnit(['Resizing a table', null], OK, ['What a hash map really is', 3])],
+  ['Not started, concepts fallback', 'R', 2, mkUnit(OK, ['What a hash map really is', 3], ['Collisions and load factor', null])],
+  ['In progress, step count', 'R', 2, mkUnit(OK, ['What a hash map really is', 3], ['Collisions and load factor', 0])],
+  ['In progress, no step count', 'L', 0, mkUnit(['Collisions and load factor', 0], OK, ['What a hash map really is', 3])],
+  ['Built, with a next review date', 'L', 0, mkUnit(OK, ['What a hash map really is', 3], ['Resizing a table', 1])],
+  ['Built, no date known (MVP)', 'R', 2, mkUnit(OK, ['What a hash map really is', 1], ['Resizing a table', 3]), { date: null }],
+  ['Due for review', 'R', 2, mkUnit(OK, ['What a hash map really is', 3], ['Counting steps', 1, 'due'])],
+];
+POPS.forEach(([cap, side, idx, unit, extra = {}], i) => {
+  const noCount = cap === 'In progress, no step count';
+  addFrame($('rowPopPhone'), { kind: 'cell', cls: 'cell cellp', cap: 'Phone: ' + cap, sub: `${side === 'L' ? 'Left' : 'Right'} edge`, w: 360, h: 460, side, idx, unit, facts: 'full', pos: noCount ? null : undefined, ...extra });
+  addFrame($('rowPopDesk'), { kind: 'cell', cls: 'cell celld', cap: 'Desktop, 900: ' + cap, sub: `${side === 'L' ? 'Right' : 'Left'} edge`, w: 480, h: 480, side: side === 'L' ? 'R' : 'L', idx: side === 'L' ? 2 : 0, unit: { ...unit, lessons: side === 'L' ? [unit.lessons[2], unit.lessons[1], unit.lessons[0]] : [unit.lessons[2], unit.lessons[1], unit.lessons[0]] }, facts: 'full', pos: noCount ? null : undefined, ...extra });
+});
+
+addFrame($('rowDesk'), { kind: 'desk', cap: 'Desktop, 1280 by 800 (live)', sub: 'Follows the Facts switch.', w: 1280 });
+addFrame($('rowDesk'), { kind: 'desk', cap: 'Desktop, 900 by 800 (live)', sub: 'Path column 480px. Nothing scrolls sideways.', w: 900 });
+
+addFrame($('rowNav'), { kind: 'nav', cap: 'Nav, full facts', sub: 'Counts, Review current.', w: 200, h: 740, facts: 'full', current: 'Review' });
+addFrame($('rowNav'), { kind: 'nav', cap: 'Nav, signed in', sub: 'The username replaces the sign in link.', w: 200, h: 740, facts: 'full', user: 'mhonn' });
+addFrame($('rowNav'), { kind: 'nav', cap: 'Nav, MVP', sub: 'No counts at all.', w: 200, h: 740, facts: 'mvp' });
+addFrame($('rowNav'), { kind: 'nav', cap: 'Nav, long values', sub: 'Counts of 999, a 32 character username.', w: 200, h: 740, facts: 'full', reviewCount: 999, cheatCount: 999, user: 'a-long-username-with-32-chars!' });
+addFrame($('rowPanel'), { kind: 'panel', cap: 'Panel, every card', sub: 'Daily quiz not taken, a lesson in progress.', w: 300, h: 800, facts: 'full', daily: 'todo' });
+addFrame($('rowPanel'), { kind: 'panel', cap: 'Panel, daily taken, nothing due', sub: 'Everything built: no Up next card.', w: 300, h: 800, facts: 'built', daily: 'done' });
+addFrame($('rowPanel'), { kind: 'panel', cap: 'Panel, MVP', sub: 'Up next and course progress only.', w: 300, h: 800, facts: 'mvp' });
+
+/* motion section: a replayable popover, and the press states side by side */
+const demo = addFrame($('rowMotion'), { kind: 'cell', cls: 'cell cellp', cap: 'Popover grows from its building', sub: 'Replay with the button below.', w: 360, h: 460, side: 'R', idx: 2, unit: POPS[2][3], facts: 'full' });
+const press = document.createElement('div'); press.className = 'item';
+press.innerHTML = `<div class="cap">Press states<small>Tab (rest, pressed, current) and Resume bar (rest, pressed).</small></div><div class="fit" data-w="360" data-h="330"><div class="frame phone" id="pressFrame" style="--w:360px;--h:330px"></div></div>`;
+$('rowMotion').appendChild(press);
+const replay = document.createElement('div'); replay.className = 'item'; replay.style.alignSelf = 'center';
+replay.innerHTML = `<button class="sw solo" id="replayBtn">Replay popover</button><p class="cap" style="margin-top:8px" id="motionNote"></p>`;
+$('rowMotion').appendChild(replay);
+function drawPress() {
+  const fr = $('pressFrame'); fr.className = `frame phone t${theme}`;
+  fr.innerHTML = `<div class="skylayer" aria-hidden="true"></div><div class="demo" style="position:relative;z-index:1">
+    <nav class="tabs" aria-label="Tabs demo"><ul><li><a class="tab" href="#">Courses</a></li><li><a class="tab is-pressed" href="#">Mock</a></li><li><a class="tab" href="#" aria-current="page">Path</a></li></ul></nav>
+    <a class="resume" href="#" style="margin:0" aria-label="Resume Collisions and load factor, step 6 of 9"><div><span class="k">Resume · step 6 of 9</span><b>Collisions and load factor</b></div><span class="btn" aria-hidden="true">Go</span></a>
+    <a class="resume is-pressed" href="#" style="margin:0" aria-label="Resume Collisions and load factor, step 6 of 9, pressed"><div><span class="k">Resume · step 6 of 9</span><b>Collisions and load factor</b></div><span class="btn" aria-hidden="true">Go</span></a></div>`;
+  fr.querySelector('.skylayer').innerHTML = theme === 'B' ? sky(3, true) + skyline(4) : '';
+}
+function motionNote() { $('motionNote').textContent = reduced() ? 'Reduced motion: opacity only, 120ms.' : 'Grow: 8px and scale .94 to 1, 180ms, ease-out.'; }
+$('replayBtn').onclick = () => { const fr = demo.el; closePop(fr); const isle = fr.querySelector('.isle'); openPop(fr, isle, isle.querySelector(`.hit[data-i="${demo.idx}"]`), demo.unit, demo.idx, FACTS.full, { pos: undefined }); };
+
+/* ================= interaction ================= */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const a = t.closest('a[href="#"]'); if (a) e.preventDefault();
+  const mode = t.closest('[data-mode]'); if (mode) { setTheme(theme === 'A' ? 'B' : 'A'); return; }
+  const hit = t.closest('.hit');
+  document.querySelectorAll('.frame').forEach(fr => { if (!fr.classList.contains('cell') && !(hit && fr.contains(hit)) && !t.closest('.pop')) closePop(fr); });
+  if (hit) {
+    const fr = hit.closest('.frame'), cfg = FRAMES.find(c => c.el === fr);
+    if (fr.classList.contains('cell') && cfg !== demo) return;
+    const isle = hit.closest('.isle'), un = (fr._m ? fr._m.units[+isle.dataset.n] : cfg.unit), i = +hit.dataset.i;
+    if (hit.getAttribute('aria-expanded') === 'true') closePop(fr); else openPop(fr, isle, hit, un, i, fr._f);
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.frame:not(.cell)').forEach(fr => {
+    closePop(fr);
+    fr.querySelectorAll('.tabs details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); });
+  });
+});
+document.addEventListener('pointerdown', e => {
+  document.querySelectorAll('.tabs details[open]').forEach(d => { if (!d.contains(e.target) && !d.closest('.frame').dataset.static) d.open = false; });
+});
+document.addEventListener('scroll', e => {
+  const sc = e.target; if (!(sc instanceof Element) || !sc.matches('[data-scroll]')) return;
+  const fr = sc.closest('.frame'); if (fr.classList.contains('cell')) return;
+  sc._last ??= sc.scrollTop; if (Math.abs(sc.scrollTop - sc._last) > 40 && fr.querySelector('.pop')) { closePop(fr); } if (!fr.querySelector('.pop')) sc._last = sc.scrollTop;
+}, true);
+document.addEventListener('click', e => { const l = e.target.closest('.morelist a'); if (l) { const d = l.closest('details'); d.open = false; } }, true);
+// the frames with More pre-opened stay open: they are specimens, not live
+// (a tap outside only closes the live frame's More)
+
+/* ================= switches ================= */
+function drawAll() {
+  FRAMES.forEach(drawFrame); drawPress(); fitAll(); motionNote();
+  FRAMES.filter(c => c.more).forEach(c => c.el.dataset.static = '1');
+}
+function setTheme(k) {
+  theme = k; document.body.className = 't' + k + (document.body.classList.contains('rm') ? ' rm' : '');
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === k)));
+  drawAll();
+}
+function setFacts(id) {
+  factsId = id; document.querySelectorAll('[data-facts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.facts === id)));
+  drawAll();
+}
+function setRm(on) { document.body.classList.toggle('rm', on); $('rmBtn').setAttribute('aria-pressed', String(on)); motionNote(); }
+document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+document.querySelectorAll('[data-facts]').forEach(b => b.onclick = () => setFacts(b.dataset.facts));
+$('rmBtn').onclick = () => setRm(!document.body.classList.contains('rm'));
+const mq = matchMedia('(prefers-reduced-motion: reduce)'); mq.addEventListener?.('change', e => setRm(e.matches));
+addEventListener('resize', fitAll);
+
+const q = new URLSearchParams(location.search);
+if (mq.matches || q.get('rm') === '1') setRm(true);
+if (q.get('facts') && FACTS[q.get('facts')]) factsId = q.get('facts');
+document.querySelectorAll('[data-facts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.facts === factsId)));
+setTheme(q.get('theme') === 'B' ? 'B' : 'A');
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawAll(); });
+</script>
+</body>
+</html>
