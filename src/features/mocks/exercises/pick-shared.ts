@@ -36,7 +36,7 @@ export function pickVerdict(ex: { options: readonly PickOption[]; max: number },
   hits: number;
 } {
   const byId = new Map(ex.options.map((option) => [option.id, option]));
-  const chosen = picked.map((id) => byId.get(id)).filter((option): option is PickOption => option !== undefined);
+  const chosen = [...new Set(picked)].map((id) => byId.get(id)).filter((option): option is PickOption => option !== undefined);
   const hits = chosen.filter((option) => option.correct).length;
   const anyWrong = chosen.some((option) => !option.correct);
   const verdict: Verdict = hits === 0 ? 'wrong' : !anyWrong && hits === needOf(ex) ? 'right' : 'partly';

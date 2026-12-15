@@ -137,6 +137,12 @@ describe('pickLogic.check', () => {
   });
 });
 
+describe('pickLogic.check with repeated IDs', () => {
+  it('counts a repeated right option once, so it cannot reach the needed hits', () => {
+    expect(pickLogic.check(needs, { options: ['a', 'a', 'a'] }).verdict).toBe('partly');
+  });
+});
+
 describe('pickLogic.fill', () => {
   it('is empty, partial, and complete at 0, 2, and 3 picks on needs', () => {
     expect(pickLogic.fill(needs, { options: [] })).toBe('empty');
