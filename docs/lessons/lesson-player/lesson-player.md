@@ -166,7 +166,7 @@ export const lessonRunsView: ViewDef<'lessonRuns', LessonRunsView>;
 
 - Only the first run counts: per lesson, events after its first `lesson.done` by `(at, id)` are ignored. A missing `hintsUsed` is 0, `revealed` false, and `response` null. A puzzle's `attempts` counts its events with `revealed: false`, `solved` is any `correct` or `revealed`, `hintsUsed` is the maximum, and `revealed` is any. One pass over the events. It doesn't call `ctx.view`.
 
-- [ ] **Step 1: Write the failing tests** (node environment):
+- [x] **Step 1: Write the failing tests** (node environment):
   - No events: `runs` is `{}`.
   - Two `lesson.check` for `hm-1`/`c1` with `again: false`, wrong at t1 and right at t2: `checks.c1.correct` is false. One with `again: true` lands in `agains.c1`.
   - A check with no `hintsUsed` reads `hintsUsed: 0, revealed: false, response: null`. One with `response: 'b', hintsUsed: 2` keeps both.
@@ -175,10 +175,10 @@ export const lessonRunsView: ViewDef<'lessonRuns', LessonRunsView>;
   - A check after the first `lesson.done` is ignored, and `done` is true.
   - Events for a lesson not in the catalog add no key. Events hidden by a `reset` add nothing.
   - In `types.test.ts`: `expectTypeOf<ViewResult<'lessonRuns'>>().toEqualTypeOf<LessonRunsView>()`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views`. Expected: FAIL.
-- [ ] **Step 3:** implement and register it.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(store): lessonRuns view for lesson answers and resume`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/views`. Expected: FAIL.
+- [x] **Step 3:** implement and register it.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(store): lessonRuns view for lesson answers and resume`.
 
 ### Task 3: The run model
 
@@ -216,7 +216,7 @@ export function mergeResults(fromView: RunResults, local: RunResults): RunResult
 - `primaryAction`: `'answer'` gives `check`, enabled by `canCheck`. Otherwise it's `finish` on the last step and `continue` elsewhere, disabled while `'frames'` or `'reveal'`.
 - `showSkip` is true only on an unanswered check, Again, or build.
 
-- [ ] **Step 1: Write the failing tests** over a small inline step list in the test file, using the fixture's IDs (`fx-hook`, `fx-explain`, `fx-see`, `fx-check-choice`, `fx-check-tf`, `fx-build`, `fx-probe`, `fx-rule`), so this task doesn't wait for Task 5:
+- [x] **Step 1: Write the failing tests** over a small inline step list in the test file, using the fixture's IDs (`fx-hook`, `fx-explain`, `fx-see`, `fx-check-choice`, `fx-check-tf`, `fx-build`, `fx-probe`, `fx-rule`), so this task doesn't wait for Task 5:
   - `buildSteps(steps, EMPTY_RESULTS)` keys equal the content step IDs.
   - A wrong `fx-check-tf` adds exactly one step, keyed `fx-check-tf:again`, last. Two wrong checks add two Again steps in step order. A right one adds none. A result for `gone-check` adds none.
   - `startIndex`: `lastStepId` present gives its index, an Again key present gives its index, a removed `lastStepId` with `stepsSeen` `['fx-hook', 'fx-explain']` gives 2, every step seen gives the last index, and null gives 0.
@@ -224,10 +224,10 @@ export function mergeResults(fromView: RunResults, local: RunResults): RunResult
   - `primaryAction`: an unanswered check with `canCheck: false` is `{ kind: 'check', enabled: false }`. The answered last step is `{ kind: 'finish', enabled: true }`. An unrevealed probe is `{ kind: 'continue', enabled: false }`.
   - `showSkip` is false on a hook and on an answered check.
   - `mergeResults` takes the local entry over the view's for the same check, and keeps view-only entries.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson/run.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): run model with Again steps, resume, and gating`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson/run.test.ts`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): run model with Again steps, resume, and gating`.
 
 ### Task 4: Lesson IO, drafts, and active time
 
@@ -280,14 +280,14 @@ export function useActiveTime(where: 'lesson' | 'review' | 'quiz' | 'mock' | 'st
 - The draft schema is a zod object, so a damaged draft never crashes the player. A lesson's draft is reset at its finish by saving `emptyDraft()`.
 - The active timer counts whole seconds while the page is visible and the last input was within `IDLE_MS`. It emits when the count reaches 60, and flushes any remainder of 1 or more on hide, on going idle, and on `flush`. `useActiveTime` ticks every second, treats `pointerdown`, `keydown`, `scroll`, and `touchstart` on `window` as input, follows `visibilitychange`, flushes on unmount and `pagehide`, and appends `active` with `{ where, itemId, seconds }`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `io.test.ts`: memory IO appends a `lesson.step` and its `lessons` view shows `in-progress`. An invalid payload rejects with `'invalid-event'`. `fail: 'quota'` rejects with `'quota'`. With `persistKey`, a second `createMemoryIO` with the same key sees the events.
   - `draft.test.ts`: `parseDraft(null)`, `parseDraft('{')`, and `parseDraft('{"v":2}')` equal `emptyDraft()`, and a round trip through `JSON.stringify` keeps a full draft. With fake timers, three `save` calls within 300 ms make one `setMeta` with the last draft, and `flush()` writes at once.
   - `active-timer.test.ts` (fake clock): 90 s visible with input every 10 s emits 60, then `flush` emits 30. 200 s with no input after the first emits 60, then 60 at idle, and nothing after. Hidden time isn't counted. Every emitted value is from 1 to 60.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson src/features/activity`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): lesson IO, drafts, and active time`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson src/features/activity`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): lesson IO, drafts, and active time`.
 
 ### Task 5: Markdown rendering and the fixture lesson
 
@@ -312,13 +312,13 @@ export const FIXTURE_LESSON_CATALOG: CatalogIndex;   // fx-lesson, fx-lesson-2
 - **MdBody:** paragraphs; `##` and `###` as `h2` and `h3`; lists; `strong`, `em`, `code`; links with `target="_blank" rel="noopener noreferrer"`; `:::analogy` as `<Card tone="analogy">`; `:::card [title]` as `<Card>` with the title in an `h3`. Two or more cards in a row sit in one two-column group that stacks under 560px (the mockup's `.pair`). `[[figure]]` draws `figure` and `[[figure:<key>]]` draws `extra[key]`, both through `FigureView` with `frameProps`. An unknown key draws nothing. The step components place the main figure right under the title when `hasFigureLine` is false.
 - **The fixture lesson** is original test text covering every kind: `fx-hook` (with `:::analogy`), `fx-explain` (two `:::card` blocks and an extra figure), `fx-see` (3 frames), `fx-check-choice` (4 options, a 3-option `again`), `fx-check-tf` and `fx-check-match` (3 pairs), each with an `again` of the same format, `fx-build` (`REFERENCE_PUZZLE`), `fx-example` (with `exampleCode`), `fx-probe` (with `answerFigure` and 2 points), `fx-rule`, and `fx-workshop` (`tool: research`). Plus 2 common questions. The fixture figures are plain `<figure>` elements with an `<svg role="img" aria-label>` and a `<figcaption>`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `fixture-lesson.test.ts`: `LessonSchema.parse` of the fixture (without the built fields) succeeds, `validatePuzzle` on `fx-build` is `[]`, and every `body` parses with no errors.
   - `md.test.tsx`: `**b**` renders `<strong>`. `:::analogy` renders the analogy card. Two adjacent cards share one group with 2 children. `[[figure]]` renders the figure once, in place. `[[figure:chain]]` renders `extra.chain`, and an unknown key renders nothing. A link has `rel="noopener noreferrer"`. `MdInline` renders inline code as `<code>`. `hasFigureLine('a\n\n[[figure]]')` is true and `hasFigureLine('a')` is false.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/md src/features/lesson/testing`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): markdown rendering and the fixture lesson`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/md src/features/lesson/testing`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): markdown rendering and the fixture lesson`.
 
 ### Task 6: Question views (needs Task 1 approved)
 
