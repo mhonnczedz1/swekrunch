@@ -11,6 +11,7 @@ export const EMPTY_LOADERS: ContentLoaders = {
   pool: {},
   mock: {},
   faq: () => Promise.reject(new Error('EMPTY_LOADERS has no FAQ')),
+  rules: () => Promise.resolve([]),
   figures: {},
 };
 
