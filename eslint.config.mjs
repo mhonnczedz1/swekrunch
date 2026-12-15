@@ -9,6 +9,73 @@ const DYNAMIC_MESSAGE =
 // A module specifier with a `build` path segment (./build, ../build/x.ts, @/content/build).
 const BUILD_SOURCE = '/(^|[^A-Za-z0-9_-])build($|[^A-Za-z0-9_-])/';
 
+const APP_FILES = ['app/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}', 'src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'];
+const EXEMPT = ['src/content/build/**', '**/*.test.ts', '**/*.test.tsx', '**/*.check.tsx'];
+
+// `@/server`, relative paths into a `server/` folder, and src/server by path. `next/server` is not matched.
+const SERVER_GROUP = ['@/server', '@/server/**', './server', './server/**', '../**/server', '../**/server/**', '**/src/server/**'];
+
+const BUILD_GROUP = [
+  // The bare folder forms (`./build`, `../build`, `**/content/build`) are blocked too.
+  '**/content/build',
+  '**/content/build/**',
+  '**/build',
+  '**/build/**',
+  'build',
+  'build/**',
+  './build',
+  './build/**',
+  '../build',
+  '../build/**',
+];
+
+function restrictions({ files, ignores, allowNode, extraPatterns }) {
+  const dynamicSources = allowNode ? [BUILD_SOURCE] : [BUILD_SOURCE, NODE_SOURCE];
+  return {
+    files,
+    ignores,
+    rules: {
+      // `allowTypeImports` below lets `import type` through. With verbatimModuleSyntax the inline form
+      // `import { type A } from './build/x.ts'` is NOT erased (it stays a side-effect import), so block it.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `ImportDeclaration[importKind='value'][source.value=${BUILD_SOURCE}] > ImportSpecifier[importKind='type']`,
+          message: 'Use a top-level `import type { ... }` for the content build. An inline `type` specifier is not erased.',
+        },
+        {
+          selector: `ExportNamedDeclaration[exportKind='value'][source.value=${BUILD_SOURCE}] > ExportSpecifier[exportKind='type']`,
+          message: 'Use a top-level `export type { ... } from` for the content build. An inline `type` specifier is not erased.',
+        },
+        // `no-restricted-imports` ignores `import()` and `require()`, so those get their own selectors.
+        ...dynamicSources.flatMap((source) => [
+          { selector: `ImportExpression[source.value=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `ImportExpression[source.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message: DYNAMIC_MESSAGE },
+          { selector: `CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
+        ]),
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Type-only imports from the build are erased at compile time, so they are fine anywhere.
+              allowTypeImports: true,
+              group: BUILD_GROUP,
+              message: 'The content build is Node-only. App code reads src/content/api.ts instead.',
+            },
+            ...(allowNode
+              ? []
+              : [{ group: ['node:*'], message: 'Node modules are for the content build and the server only.' }]),
+            ...extraPatterns,
+          ],
+        },
+      ],
+    },
+  };
+}
+
 export default defineConfig([
   globalIgnores([
     '.next/**',
@@ -28,62 +95,30 @@ export default defineConfig([
   ]),
   ...nextVitals,
   ...nextTypescript,
-  {
-    // Node-only code stays in the content build. The app (and everything it bundles) never imports it.
-    files: ['app/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}', 'src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
-    ignores: [
-      'src/content/build/**',
-      '**/*.test.ts',
-      '**/*.test.tsx',
-      '**/*.check.tsx',
+  // Node-only code stays in the content build and the server. The client (and everything it bundles) never imports it.
+  restrictions({
+    files: APP_FILES,
+    ignores: [...EXEMPT, 'src/server/**', 'app/api/**'],
+    allowNode: false,
+    extraPatterns: [{ group: SERVER_GROUP, message: 'Server code is for app/api and src/server only.' }],
+  }),
+  // Route handlers: server code, so Node modules are fine. The content-build ban stays.
+  restrictions({
+    files: ['app/api/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
+    ignores: EXEMPT,
+    allowNode: true,
+    extraPatterns: [],
+  }),
+  // src/server: Node modules are fine, but it never reaches into the client.
+  restrictions({
+    files: ['src/server/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
+    ignores: EXEMPT,
+    allowNode: true,
+    extraPatterns: [
+      {
+        group: ['@/store', '@/store/**', '@/ui', '@/ui/**', '@/features', '@/features/**'],
+        message: 'Server code never imports client code (store, ui, features).',
+      },
     ],
-    rules: {
-      // `allowTypeImports` below lets `import type` through. With verbatimModuleSyntax the inline form
-      // `import { type A } from './build/x.ts'` is NOT erased (it stays a side-effect import), so block it.
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: `ImportDeclaration[importKind='value'][source.value=${BUILD_SOURCE}] > ImportSpecifier[importKind='type']`,
-          message: 'Use a top-level `import type { ... }` for the content build. An inline `type` specifier is not erased.',
-        },
-        {
-          selector: `ExportNamedDeclaration[exportKind='value'][source.value=${BUILD_SOURCE}] > ExportSpecifier[exportKind='type']`,
-          message: 'Use a top-level `export type { ... } from` for the content build. An inline `type` specifier is not erased.',
-        },
-        // `no-restricted-imports` ignores `import()` and `require()`, so those get their own selectors.
-        ...[BUILD_SOURCE, NODE_SOURCE].flatMap((source) => [
-          { selector: `ImportExpression[source.value=${source}]`, message: DYNAMIC_MESSAGE },
-          { selector: `ImportExpression[source.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
-          { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message: DYNAMIC_MESSAGE },
-          { selector: `CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
-        ]),
-      ],
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              // Type-only imports from the build are erased at compile time, so they are fine anywhere.
-              allowTypeImports: true,
-              // The bare folder forms (`./build`, `../build`, `**/content/build`) are blocked too.
-              group: [
-                '**/content/build',
-                '**/content/build/**',
-                '**/build',
-                '**/build/**',
-                'build',
-                'build/**',
-                './build',
-                './build/**',
-                '../build',
-                '../build/**',
-              ],
-              message: 'The content build is Node-only. App code reads src/content/api.ts instead.',
-            },
-            { group: ['node:*'], message: 'Node modules are for the content build only (src/content/build/).' },
-          ],
-        },
-      ],
-    },
-  },
+  }),
 ]);

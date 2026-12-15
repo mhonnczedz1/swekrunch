@@ -23,6 +23,9 @@ playwright-report/
 blob-report/
 coverage/
 
+# Local accounts database
+.data/
+
 # Environment and deploy
 .env*
 !.env.example
