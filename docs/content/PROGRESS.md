@@ -3,8 +3,8 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
 - **Active:** yes (stage 2)
-- **Next:** content-format Task 9 (the voxel swap of `bucketScene`), then Task 11 (authoring guide) and the Milestone 2 units
-- **Waiting on:** the lead's review of PR #25
+- **Next:** content-format Task 11 (authoring guide, short), then the Milestone 2 units
+- **Waiting on:** the lead's review of PR #25 and the follow-up PR for the voxel `bucketScene`
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
 
@@ -31,7 +31,7 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 
 | Specific feature | Doc | Status |
 | --- | --- | --- |
-| Content format | `content-format/content-format.md` | in progress, 9 of 11 tasks (Task 9 only waits on voxel-engine Task 6 for the `bucketScene` swap; Task 11 next) |
+| Content format | `content-format/content-format.md` | in progress, 10 of 11 tasks (Task 11 next) |
 | Code examples | `code-examples/code-examples.md` | done |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
 | Hash Maps unit | `hash-maps/hash-maps.md` | done, awaiting the user's read-through (3 lessons, 61 questions, in the PR) |
