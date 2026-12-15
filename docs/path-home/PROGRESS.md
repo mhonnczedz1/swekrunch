@@ -1,10 +1,10 @@
 # Path home progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** spec only
-- **Active:** no
-- **Next:** write its detailed plans
-- **Waiting on:** the Wave 2 hand-offs in Foundation and Content
+- **Status:** plans approved by the lead as proxy; mockups 13 done, 14 and 15 half built
+- **Active:** yes (parked on the daily API cost cap)
+- **Next:** finish and check 14-swek.html and 15-navigation.html, then build Phase A of islands (Tasks 2 to 4)
+- **Waiting on:** the daily API cost cap to reset, and a ruling on a denied implementer launch (Phase A); the engine for Phase B
 
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 
