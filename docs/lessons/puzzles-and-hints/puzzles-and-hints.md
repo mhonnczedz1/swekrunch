@@ -324,7 +324,7 @@ export function BlockPuzzle(props: {
 - **Marks:** `problem` puts `data-mark="problem"` and the visually hidden "Problem block" text on the highlighted block. `solved` puts `data-mark="good"` on every answer block.
 - **Locked:** blocks get `aria-disabled="true"`, and tap and keys do nothing.
 
-- [ ] **Step 1: Write the failing tests** with `REFERENCE_PUZZLE`:
+- [x] **Step 1: Write the failing tests** with `REFERENCE_PUZZLE`:
   - Empty: 8 bank buttons in authored order, named `Add: ...`, and both empty lines show.
   - A click with `detail: 1` on `a` calls `onChange(['a'])`, and the live region reads `Added set i = hash(key) mod size(buckets), position 1 of 1.`
   - With `placed={['a','b','c']}`, focusing `b`, then Enter, ArrowUp, Enter calls `onChange(['b','a','c'])` once, and no click handler ran.
@@ -333,10 +333,10 @@ export function BlockPuzzle(props: {
   - On `c` (last of 3): Enter, ArrowDown, Enter calls `onChange(['a','b'])`.
   - `marks={{ kind: 'problem', highlight: 'f' }}` marks only `f`, with the hidden "Problem block" text. `marks={{ kind: 'solved' }}` marks every answer block `good`.
   - `locked`: a click and Enter call nothing.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle`. Expected: FAIL.
-- [ ] **Step 3:** implement the component and its styles from `06-lesson.html` (`.slots`, `.bank`, `.blk`, `.blk.bad`, `.blk.good`, `.kw`) on design-system tokens, plus the carry and locked styles from `20-puzzle-states.html`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(puzzle): BlockPuzzle with tap, keyboard, and announcements`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle`. Expected: FAIL.
+- [x] **Step 3:** implement the component and its styles from `06-lesson.html` (`.slots`, `.bank`, `.blk`, `.blk.bad`, `.blk.good`, `.kw`) on design-system tokens, plus the carry and locked styles from `20-puzzle-states.html`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(puzzle): BlockPuzzle with tap, keyboard, and announcements`.
 
 ### Task 7: Pointer and touch drag, the lab page, and Playwright
 
