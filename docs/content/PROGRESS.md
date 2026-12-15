@@ -1,10 +1,10 @@
 # Content progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** in progress
-- **Active:** yes (stage 2)
-- **Next:** the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), after the lead's go
-- **Waiting on:** the lead's review of the follow-up PR (voxel `bucketScene`, authoring guide)
+- **Status:** parked
+- **Active:** no (parked until the MVP lands)
+- **Next:** the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), when the lead says to resume
+- **Waiting on:** the MVP
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
 
