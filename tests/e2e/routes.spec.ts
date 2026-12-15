@@ -1,24 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const ROUTES = [
-  '/',
-  '/courses',
-  '/courses/data-structures',
-  '/learn/data-structures/hash-maps/collisions-and-load-factor',
-  '/review',
-  '/diagnostic/data-structures/hash-maps',
-  '/diagnostic/data-structures/all',
-  '/daily',
-  '/test-yourself',
-  '/progress',
-  '/cheat-sheet',
-  '/faq',
-  '/mock',
-  '/mock/url-shortener',
-  '/stories',
-  '/settings',
-  '/account',
-];
+import { ROUTES } from './route-list';
 
 const NOT_FOUND = [
   '/learn/data-structures/hash-maps/no-such-lesson',

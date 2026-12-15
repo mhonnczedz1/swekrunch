@@ -1,20 +1,29 @@
 /**
- * Catalog stub. The content-format feature replaces these bodies with a read of the generated content
- * index; the signatures are fixed. Every dynamic route builds its static params from here.
+ * Static params for every dynamic route, read from the generated catalog. Imports only the small generated
+ * catalog (never the loaders), so the store worker can use it.
  */
+import catalog from './generated/catalog.ts';
 
 export function listCourseParams(): { course: string }[] {
-  return [{ course: 'data-structures' }];
+  return catalog.courses.map((course) => ({ course: course.id }));
 }
 
 export function listUnitParams(): { course: string; unit: string }[] {
-  return [{ course: 'data-structures', unit: 'hash-maps' }];
+  return catalog.units.map((unit) => ({ course: unit.courseId, unit: unit.id }));
 }
 
+/** In path order: the local store's lessons view relies on it. */
 export function listLessonParams(): { course: string; unit: string; lesson: string }[] {
-  return [{ course: 'data-structures', unit: 'hash-maps', lesson: 'collisions-and-load-factor' }];
+  const courses = catalog.path.courses.flatMap((id) => catalog.courses.filter((course) => course.id === id));
+  return courses.flatMap((course) =>
+    course.units.flatMap((unitId) =>
+      catalog.units
+        .filter((unit) => unit.id === unitId)
+        .flatMap((unit) => unit.lessons.map((lesson) => ({ course: course.id, unit: unit.id, lesson }))),
+    ),
+  );
 }
 
 export function listMockParams(): { mock: string }[] {
-  return [{ mock: 'url-shortener' }];
+  return catalog.mocks.map((mock) => ({ mock: mock.id }));
 }
