@@ -176,3 +176,87 @@ describe('immutability', () => {
     for (const e of events) expect(() => r(s, e, 3400)).not.toThrow();
   });
 });
+
+describe('edge cases', () => {
+  const out = () => r(idleInit(input, 0).state, { type: 'tick' }, 3400).state; // heading to B
+  const resting = () => r(out(), { type: 'arrived', outcome: 'done' }, 3920).state;
+  const back = () => r(resting(), { type: 'tick' }, 4570).state;
+
+  it('an interrupted arrival leaves the state unchanged while out or back', () => {
+    for (const s of [out(), back()]) {
+      const step = r(s, { type: 'arrived', outcome: 'interrupted' }, 5000);
+      expect(step.state).toEqual(s);
+      expect(step.effects).toEqual([]);
+    }
+  });
+  it('nextWake is null while out or back', () => {
+    expect(nextWake(out())).toBeNull();
+    expect(nextWake(back())).toBeNull();
+  });
+  it('retargeting while out to targets that exclude where he is heading hops home', () => {
+    const s = out();
+    expect(s.at).toEqual(B);
+    const step = r(s, { type: 'retarget', input: { ...input, targets: [A] } }, 4000);
+    expect(step.effects).toEqual([{ type: 'hop', to: H, height: 0.9 }]);
+    expect(step.state.phase).toBe('back');
+  });
+  it('retargeting while out to targets that still include him changes nothing', () => {
+    const step = r(out(), { type: 'retarget', input: { ...input, targets: [B] } }, 4000);
+    expect(step.effects).toEqual([]);
+    expect(step.state.phase).toBe('out');
+  });
+  it('targets vanishing while standing leaves no wake', () => {
+    const s = idleInit(input, 0).state;
+    const step = r(s, { type: 'retarget', input: { ...input, targets: [] } }, 1000);
+    expect(step.effects).toEqual([]);
+    expect(nextWake(step.state)).toBeNull();
+  });
+  it('a standing retarget with a moved home keeps the scheduled hop', () => {
+    const s = idleInit(input, 0).state;
+    const step = r(s, { type: 'retarget', input: { ...input, home: [2, 1, 3] } }, 1000);
+    expect(step.state.phase).toBe('standing');
+    expect(nextWake(step.state)).toBe(3400);
+  });
+  it('arriving home after targets vanished leaves no wake', () => {
+    const s = r(out(), { type: 'retarget', input: { ...input, targets: [] } }, 4000).state;
+    expect(s.phase).toBe('back');
+    const done = r(s, { type: 'arrived', outcome: 'done' }, 4520).state;
+    expect(done.phase).toBe('standing');
+    expect(nextWake(done)).toBeNull();
+  });
+  it('a stray resume on an unpaused state changes nothing', () => {
+    const s = idleInit(input, 0).state;
+    const step = r(s, { type: 'resume', reason: 'hidden' }, 9000);
+    expect(step.state).toEqual(s);
+    expect(nextWake(step.state)).toBe(3400);
+  });
+  it('resume with no targets leaves no wake', () => {
+    const s = idleInit({ ...input, targets: [] }, 0, ['hidden']).state;
+    expect(nextWake(r(s, { type: 'resume', reason: 'hidden' }, 500).state)).toBeNull();
+  });
+  it('a tick while paused does nothing, even from a non-init state', () => {
+    let s = r(idleInit(input, 0).state, { type: 'tick' }, 3400).state;
+    s = r(s, { type: 'pause', reason: 'hidden' }, 4000).state;
+    for (const t of [4570, 8000, 90000]) {
+      const step = r(s, { type: 'tick' }, t);
+      expect(step.effects).toEqual([]);
+      expect(step.state).toEqual(s);
+    }
+  });
+  it('random() of exactly 1 is clamped to the last target', () => {
+    const s = idleInit(input, 0).state;
+    expect(r(s, { type: 'tick' }, 3400, () => 1).effects[0]).toMatchObject({ to: B });
+  });
+  it('quiet is measured from the init time', () => {
+    const s: IdleState = { ...idleInit(input, 5000).state, nextHopAt: 64000 };
+    expect(r(s, { type: 'tick' }, 64999).effects[0]).toMatchObject({ type: 'hop' });
+    const step = r(s, { type: 'tick' }, 65000);
+    expect(step.effects).toEqual([]);
+    expect(step.state.paused).toContain('quiet');
+  });
+  it('quiet triggers at exactly the boundary and not a tick before', () => {
+    const s: IdleState = { ...idleInit(input, 0).state, nextHopAt: 59000 };
+    expect(r(s, { type: 'tick' }, 59999).effects[0]).toMatchObject({ type: 'hop' });
+    expect(r(s, { type: 'tick' }, 60000).state.paused).toEqual(['quiet']);
+  });
+});
