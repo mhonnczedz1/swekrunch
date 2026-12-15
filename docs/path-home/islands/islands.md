@@ -454,7 +454,7 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
 
 ## Tracker
 
-- [ ] Task 1: Islands mockup (user approval)
+- [x] Task 1: Islands mockup (user approval)
   - [x] Step 1: Build `13-islands.html`
   - [x] Step 2: Check at phone and desktop sizes, both themes
   - [x] Step 3 (user): Approved (approved by the lead as proxy, 2026-12-15)
@@ -477,12 +477,12 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 3: Implemented
   - [x] Step 4: Passing (all but `examples:test` locally, which needs Python 3.15; CI runs the full `verify`)
   - [x] Step 5: Tracker committed, PR opened, lead told
-- [ ] Task 5: Engine fit and hit boxes (waits for voxel-engine Tasks 1 to 4)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 5: Engine fit and hit boxes (waits for voxel-engine Tasks 1 to 4)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 6: `<Island>` (waits for voxel-engine Tasks 6 and 8, design-system Task 1)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing

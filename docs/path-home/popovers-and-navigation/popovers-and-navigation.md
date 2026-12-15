@@ -472,6 +472,8 @@ function PhoneTabs(): JSX.Element;                                              
 
 Waits for design-system Tasks 3 and 5 on `main`.
 
+**Notes from the Task 2 and 3 reviews:** `popoverContent` returns `body: ''` for a lesson with no summary and no concepts (the spec has no fallback copy), so the renderer must skip an empty body, not draw an empty paragraph. `useLessonSteps` needs a stable lookup (a module constant or memoized), so create `contentSteps(...)` once at module scope.
+
 **Files:** create `src/features/path/popover/lesson-popover.tsx`, `lesson-popover.module.css`, `use-path-popover.ts`, `lesson-popover.test.tsx`, and `use-path-popover.test.tsx`. Modify `index.ts`.
 
 **Interfaces:**
@@ -678,18 +680,18 @@ For each source:
   - [x] Step 2: Check at 360, 900, and 1280 wide, both themes
   - [x] Step 3 (user): Approved by the lead as proxy (2026-12-16)
   - [x] Step 4: Decisions updated with the approved values
-- [ ] Task 2: Popover copy and routes
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, lint and typecheck
-  - [ ] Step 5: Committed
-- [ ] Task 3: Steps and Resume copy
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 2: Popover copy and routes
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, lint and typecheck
+  - [x] Step 5: Committed
+- [x] Task 3: Steps and Resume copy
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 4: Nav facts and panel copy
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
