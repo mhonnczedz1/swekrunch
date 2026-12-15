@@ -4,6 +4,7 @@
   position: relative;
   inline-size: 236px;
   max-inline-size: 100%;
+  transform: translateX(calc(var(--zig, 0) * 54px));
 }
 
 .wrap {
@@ -60,8 +61,65 @@
   font-weight: 600;
 }
 
+/* The column: the first unit is at the bottom. The backdrop sits behind it (dark only). */
+.page {
+  position: relative;
+  isolation: isolate;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.isles {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 40px 0 120px;
+  overflow-x: clip;
+}
+
+.link {
+  inline-size: 2px;
+  block-size: 30px;
+  margin: 4px 0;
+  background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px);
+}
+
+.banner {
+  margin: 18px 0 10px;
+  padding: 10px 18px;
+  max-inline-size: min(300px, 100%);
+  text-align: center;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.banner b {
+  display: block;
+  font: 800 1.0625rem var(--font-display);
+  color: var(--ink);
+}
+
+.banner span {
+  font: 0.6875rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 @media (min-width: 900px) {
   .island {
     inline-size: 300px;
+    transform: translateX(calc(var(--zig, 0) * 80px));
+  }
+
+  .isles {
+    padding: 16px 0 40px;
   }
 }

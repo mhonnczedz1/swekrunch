@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { ReactElement, Ref } from 'react';
+import type { CSSProperties, ReactElement, Ref } from 'react';
 import { cullHidden, project } from '@/engine';
 import type { RenderLayers } from '@/engine';
 import { VoxelScene, useVoxelRender } from '@/engine/react';
@@ -19,6 +19,8 @@ export interface IslandProps {
   /** The popover opens from this (popovers-and-navigation). */
   onSelectLesson?: (lessonId: string, anchor: HTMLButtonElement) => void;
   sceneRef?: Ref<VoxelSceneHandle>;
+  /** Zigzag offset step (-1, 0, or 1), set as `--zig` for the CSS translate. */
+  zig?: number;
 }
 
 /** The pitch between buildings, in scene units: 0.866 * u (see the islands Decisions). */
@@ -44,7 +46,7 @@ export function lampLayers(island: IslandScene, theme: 'light' | 'dark'): Render
 const stateOf = (lesson: PathUnit['lessons'][number]): string =>
   lesson.state.kind === 'built' && lesson.state.due ? 'due' : lesson.state.kind;
 
-export function Island({ unit, island, theme, onSelectLesson, sceneRef }: IslandProps): ReactElement {
+export function Island({ unit, island, theme, onSelectLesson, sceneRef, zig }: IslandProps): ReactElement {
   const scene = useMemo(
     () => ({ ...island.scene, items: cullHidden(island.scene.items) }),
     [island.scene],
@@ -59,6 +61,7 @@ export function Island({ unit, island, theme, onSelectLesson, sceneRef }: Island
       data-unit={unit.id}
       data-here={unit.here ? 'true' : undefined}
       aria-label={`Unit ${unit.title}`}
+      style={zig === undefined ? undefined : ({ '--zig': zig } as CSSProperties)}
     >
       <div className={styles.wrap} data-wrap style={{ aspectRatio: `${viewBox.w} / ${viewBox.h}` }}>
         <VoxelScene scene={scene} theme={theme} layers={layers} lazy ref={sceneRef} className={styles.svg} />
