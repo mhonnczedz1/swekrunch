@@ -120,7 +120,8 @@ describe('HintFlow', () => {
     press();
     press();
     expect(onReveal).toHaveBeenCalledTimes(1);
-    for (const call of onLevel.mock.calls) expect(call[0]).toBe(3);
+    expect(onLevel).toHaveBeenCalledTimes(1);
+    expect(onLevel).toHaveBeenCalledWith(3);
   });
 
   test('mounted at level 3 shows no button and reports no reveal', () => {
@@ -188,6 +189,20 @@ describe('HintFlow', () => {
     act(() => root.render(<HintFlow {...props} level={2} />));
     press();
     expect(onReveal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('HintFlow reuse', () => {
+  test('re-arms the reveal when the level drops, so a second reveal is reported', () => {
+    const onReveal = vi.fn();
+    const props = { hints: HINTS, onLevel: () => {}, onReveal, answerNote: ANSWER_NOTES.puzzle };
+    act(() => root.render(<HintFlow {...props} level={2} />));
+    press();
+    act(() => root.render(<HintFlow {...props} level={3} />));
+    act(() => root.render(<HintFlow {...props} level={0} />));
+    act(() => root.render(<HintFlow {...props} level={2} />));
+    press();
+    expect(onReveal).toHaveBeenCalledTimes(2);
   });
 });
 

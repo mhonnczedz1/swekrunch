@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { HintControl } from '@/ui';
 import { inlineText } from '@/features/md/inline-text';
 import { requestHint } from './levels';
@@ -11,7 +11,10 @@ export const ANSWER_NOTES = {
   check: 'The right answer is marked. This question comes back in your next review.',
 } as const;
 
-/** Controlled: the caller keeps the level, persists it, shows the answer, and logs the reveal. */
+/**
+ * Controlled: the caller keeps the level, persists it, shows the answer, and logs the reveal.
+ * On the move to level 3, `onLevel(3)` runs before `onReveal()`.
+ */
 export function HintFlow({
   hints,
   level,
@@ -28,6 +31,10 @@ export function HintFlow({
   done?: boolean;
 }) {
   const revealSent = useRef(false);
+  useEffect(() => {
+    // Re-arm when the caller reuses this instance and the level drops (a retry, the next question).
+    if (level < 3) revealSent.current = false;
+  }, [level]);
 
   function onRequest(next: 1 | 2 | 3) {
     const to = requestHint(level, next);
