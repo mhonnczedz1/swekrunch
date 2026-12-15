@@ -25,13 +25,14 @@ export interface IslandProps {
 const PITCH = 0.866;
 
 /** A bigger, brighter lamp on the dark planned landmark's flag, so it reads at 360px. */
-function lampLayers(island: IslandScene, theme: 'light' | 'dark'): RenderLayers | undefined {
+export function lampLayers(island: IslandScene, theme: 'light' | 'dark'): RenderLayers | undefined {
   if (theme !== 'dark' || island.landmark?.state !== 'planned') return undefined;
   const flag = island.scene.items.find((it) => it.id === `lm:${island.landmark!.courseId}:flag`);
   if (!flag) return undefined;
   return {
-    over: (u) => {
+    over: (u, track) => {
       const [x, y] = project(flag.x + 0.5, flag.y + 0.5, flag.z + 1.1, u);
+      track([[x, y - u * 0.8]]); // grow the viewBox so the glow cannot clip
       return (
         `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(u * 0.95).toFixed(2)}" fill="url(#lampGlow)"/>` +
         `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(u * 0.22).toFixed(2)}" style="fill: var(--accent-text)" filter="url(#glowAmber)"/>`

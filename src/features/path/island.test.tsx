@@ -3,8 +3,8 @@ import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cachedRender, THEMES } from '@/engine';
-import { Island } from './island';
+import { cachedRender, project, THEMES } from '@/engine';
+import { Island, lampLayers } from './island';
 import { hitBox } from './hit-box';
 import { islandScene } from './island-scene';
 import { buildingLabel, unitCaption } from './labels';
@@ -172,5 +172,34 @@ describe('Island', () => {
     mount(view(u, 'light'));
     intersect();
     expect(svgOf().innerHTML).not.toContain('lampGlow');
+  });
+
+  it('puts the lamp on the landmark flag and grows the viewBox to hold its glow', () => {
+    const u = unit({ landmark: 'planned' });
+    const island = islandScene(u, 'dark');
+    mount(view(u, 'dark'));
+    intersect();
+    const glow = svgOf().querySelector('circle[fill="url(#lampGlow)"]')!;
+    const cx = Number(glow.getAttribute('cx'));
+    const cy = Number(glow.getAttribute('cy'));
+    const r = Number(glow.getAttribute('r'));
+    const flag = island.scene.items.find((it) => it.id === `lm:${island.landmark!.courseId}:flag`)!;
+    const [fx, fy] = project(flag.x + 0.5, flag.y + 0.5, flag.z + 1.1, island.scene.u);
+    expect(cx).toBeCloseTo(fx, 1);
+    expect(cy).toBeCloseTo(fy, 1);
+    const [, vy, , vh] = svgOf().getAttribute('viewBox')!.split(/\s+/).map(Number);
+    expect(vy!).toBeLessThanOrEqual(cy - r);
+    expect(vy! + vh!).toBeGreaterThan(cy + r);
+  });
+
+  it('tracks the lamp glow top so the viewBox always grows to hold it', () => {
+    const island = islandScene(unit({ landmark: 'planned' }), 'dark');
+    const over = lampLayers(island, 'dark')!.over!;
+    const track = vi.fn();
+    const markup = over(island.scene.u, track);
+    const cy = Number(/cy="([^"]+)" r="[^"]+" fill="url\(#lampGlow\)"/.exec(markup)![1]);
+    const pts = track.mock.calls.flatMap((c) => c[0] as [number, number][]);
+    expect(pts.length).toBeGreaterThan(0);
+    expect(Math.min(...pts.map((p) => p[1]))).toBeLessThanOrEqual(cy - island.scene.u * 0.8);
   });
 });
