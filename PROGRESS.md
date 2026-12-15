@@ -32,6 +32,19 @@ Everything the lead approved as the user under the proxy mandate, newest last, a
 
 Still the user's: the selected-tab underline color (2.54:1 on paper, so under 3:1), going live, and the user's own read-through of each content unit.
 
+## Mockup numbering
+
+Each feature numbers its mockups in `docs/design/explorations/` from its own block, so two worktrees never claim the same number. Existing: 01 to 07 (design), 10 (contrast), 11 (choice states).
+
+| Feature | Block | Names so far |
+| --- | --- | --- |
+| Content | 08 and 09 | `08-hash-maps-figures` |
+| Foundation | 12 and 40 to 49 | 12 for the design-system motion mockup |
+| Path home | 13 to 15 | `13-islands`, `14-swek`, `15-navigation` |
+| Accounts and sync | 16 to 19 | `16-account`, `17-sync-status` |
+| Lessons | 20 to 29 | `20-puzzle-states`, `21-lesson-additions`, `22-cheat-sheet`, `23-quiz` |
+| Mock interviews | 30 to 39 | `30-system-design-mock` (renamed from `13-mock-interviews`) |
+
 ## Who can be active
 
 Each orchestrator runs as its own Claude Code session in its own worktree (Sonnet 5.5, medium effort), and an idle one has no open session. The main session on `main` is always on: it reviews, tries to break, and merges. **Active** means a session may run. **Idle** means its worktree waits untouched.
