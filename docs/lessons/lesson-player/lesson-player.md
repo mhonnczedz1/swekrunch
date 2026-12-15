@@ -139,8 +139,8 @@ docs/design/explorations/21-lesson-additions.html
   - **Rule step:** "Saved to your cheat sheet" with an "Open cheat sheet" link, replacing the Save button (the spec saves automatically).
   - **The finish screen in Practice:** "Practice done" and the Practice note.
   - **The status line** when progress can't be saved, and the **Workshop placeholder** card.
-- [ ] **Step 2 (user): Get the approval.** Record it here, with any changes. **Tasks 6, 7, 8, 10, and 11 don't build these parts before it's recorded.**
-- [ ] **Step 3:** commit `docs(design): lesson player additions mockup`.
+- [x] **Step 2 (user): Get the approval.** Approved by the lead as proxy (2026-12-16), with no changes. Rulings: leaving out the probe answer figure is fine; matching marks on the left items plus the "Right match" card are fine; replacing the "Saved to your review deck" line is fine. Tasks 6, 7, 8, 10, and 11 may build these parts.
+- [x] **Step 3:** commit `docs(design): lesson player additions mockup`.
 
 ### Task 2: The `lessonRuns` view
 

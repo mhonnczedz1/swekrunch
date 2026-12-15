@@ -105,8 +105,8 @@ docs/design/explorations/22-cheat-sheet.html
   - no match, and the empty state with the up-next link
   - the print view (one column, no nav, search, or buttons, in system colors), shown in a print-preview frame
   - the side panel card and the nav count as in `07-path.html`, for reference (already approved there)
-- [ ] **Step 2 (user): Get the approval.** Record it here, with any changes. **Task 5 doesn't start before it's recorded.**
-- [ ] **Step 3:** commit `docs(design): cheat sheet mockup`.
+- [x] **Step 2 (user): Get the approval.** Approved by the lead as proxy (2026-12-16), with changes: "More" as the fifth phone tab is fine; drop the "Print or save as PDF" button and the desktop "Jump to" rail (not in the spec); show Core Patterns locked as in `07-path.html`. The mockup was edited to match. Task 5 may start.
+- [x] **Step 3:** commit `docs(design): cheat sheet mockup`.
 
 ### Task 2: The `cheatSheet` view
 

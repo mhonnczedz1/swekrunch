@@ -121,8 +121,8 @@ The Build step is approved in `06-lesson.html`, but four states it shows only pa
   - the empty answer area with both lines of `PUZZLE_COPY.empty` and `PUZZLE_COPY.emptyKeys` (Task 5)
   - solved and revealed: every block in the `--ok` style, the hint button gone, and the "Answer shown" card
   - the drag ghost and placeholder from `06-lesson.html`, for reference
-- [ ] **Step 2 (user): Get the approval.** Record it here (date and any changes the user asked for). **Task 6 does not start before this is recorded.**
-- [ ] **Step 3:** commit `docs(design): puzzle states mockup`.
+- [x] **Step 2 (user): Get the approval.** Approved by the lead as proxy (2026-12-16), with no changes. Rulings: keep the visible "Over the blocks" tag, the check glyph on solved and revealed blocks, and the solid border on the locked answer area. Task 6 may start.
+- [x] **Step 3:** commit `docs(design): puzzle states mockup`.
 
 ### Task 2: Hint and answer fields on `lesson.check`
 
