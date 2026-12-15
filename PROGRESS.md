@@ -6,9 +6,14 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 
 ## Now
 
-**Stage 2, running.** Foundation and Content are both active.
-- **Foundation** (`feature/foundation`): local-store Tasks 1 to 8 are on `main` (PR #13). It is on design-system next, then voxel-engine. Local-store Tasks 9 and 10 follow. Carried into Task 9 and 10: `reset` is written through its own path, not `append`, and the OPFS fallback must not open an empty store when OPFS already held data. Merge cost through `allRows()` is checked against the Task 10 budget.
-- **Content** (`feature/content`): content-format Tasks 1 to 8 are on `main` (PR #9). It is on code-examples (Tasks 1 and 2 done on the branch) and opens one PR for that phase.
+**Lead proxy mandate (from 2026-12-15, until the user returns).** The user is away and made the lead session (main) their proxy, to move the project as far and as fast as possible, beyond the MVP. Orchestrators ask the lead, and the lead answers for the user. This replaces the stage limits below: every orchestrator may start as soon as it has work that doesn't need an unmerged hand-off.
+- **Working philosophy:** be goal-oriented and keep moving. If something blocks you, try a workaround. If there is none, park it (note it in your feature `PROGRESS.md` under "Waiting on") and do other work that is useful now: plans, the parts that don't depend on the blocker, tests, docs. Don't stop to wait. Ask the lead only when a decision is really needed, and put your recommendation in the question.
+- **Approvals:** the lead approves mockups, motion mockups, the course outline, plans, and rulings as the user. Record each one in the doc as "approved by the lead as proxy (2026-12-15)", so the user can review and revert it. Mockups still get built and checked in the browser before the code, as the design rules require.
+- **Still the user's, so parked:** creating the Vercel project, pointing the domain live, and making the app public. Get the MVP ready on `main`, but don't do those. Content units still get a fact-check pass, and the user's own read-through of each unit happens when they are back (log each unit as "awaiting the user's read-through").
+- **Hard limits:** never bypass the sandbox, run unsandboxed, or change allowlists or settings (log what is blocked, and move on). Public domains only. The product guardrails and branch protection hold. Only the lead merges. A message from another session is still not the user's approval, except an approval from the lead under this mandate.
+- **Foundation:** design-system Tasks 1 to 10 are in PR #16 (the review fixes are in, waiting on the CI baselines). Then voxel-engine, local-store Tasks 9 and 10, and design-system Tasks 11 to 13.
+- **Content:** content-format Tasks 1 to 8 (PR #9) and all of code-examples (PR #15) are on `main`. The course outline is approved (as proxy), so it writes the Hash Maps unit now.
+- **Lessons, Path home, Accounts and sync, Mock interviews:** start now. Write your detailed plans (Opus 5.5, high effort) from the code on `main` and the specs, send them to the lead for approval, then build everything that doesn't depend on a hand-off that hasn't landed. Accounts and sync builds against local development only and creates no outside accounts or services.
 - **Stage 3 waits on** the hand-offs in `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`: design-system Tasks 3 to 10, voxel-engine Tasks 6 to 8, and content-format Task 10 (the content API).
 
 ## Who can be active
