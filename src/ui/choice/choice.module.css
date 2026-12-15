@@ -1,0 +1,61 @@
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 13px 15px;
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-body);
+  color: inherit;
+  background: var(--card);
+  border: var(--border-w) solid var(--line-control);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Selection never uses outline, so the global :focus-visible ring still shows. */
+.selected {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.right {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+}
+
+.selected.right {
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+
+.selected.wrong {
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.glyph {
+  flex: none;
+  font-weight: 800;
+}
+
+.right .glyph {
+  color: var(--ok);
+}
+
+.wrong .glyph {
+  color: var(--bad);
+}

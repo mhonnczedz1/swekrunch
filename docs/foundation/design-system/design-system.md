@@ -282,7 +282,7 @@ Shared tokens in `scale.css`:
 - [x] **Step 1: Build the contrast mockup.** In `10-contrast.html`, show each changed pair from the decisions list with the mockup value next to the new value. Use a phone frame and a desktop frame, in both themes.
 - [x] **Step 2 (user): Get the contrast approval.** The user approves the new values. Record the approval here. If the user rejects a value, choose another value that passes and ask again.
   - **Approved (stage 2):** the user approved all six changes in `10-contrast.html` as listed: `--accent-text` light `#a94409`, `--accent-ink` light `#0e1866`, `--ok` light `#2a7043`, `--focus` light `#a94409`, `--line-control` dark `#927660`, and light figure labels on `--accent-text`. All 10 changed measurements and the 42 unchanged pairs pass.
-- [ ] **Step 3: Write the failing tests.**
+- [x] **Step 3: Write the failing tests.**
   - In `tokens.test.ts` (it reads `theme.css` and `scale.css` as text):
     - The light and dark blocks of `theme.css` define the same names, and both blocks contain every name in `COLOR_TOKENS` (which includes `--grid-major` and `--grid-minor`).
     - `contrastRatio('#ffffff', '#000000')` is 21, `contrastRatio('#1b2a8f', '#f4f1e8')` rounds to 10.48, and `composite('#1b2a8f14', '#fffdf8')` is `#edecf0`.
@@ -300,14 +300,14 @@ Shared tokens in `scale.css`:
     - **The scanner can fail:** `findRawColors` finds `#abc`, `#a1b2c3`, `#a1b2c3d4`, `rgb(`, `rgba(`, `hsl(`, and `hsla(` with their line numbers, and finds nothing in `color: var(--ink)`, `href="#main"`, or `#12345` (5 digits).
     - **The tree is clean:** no file under `src/` or `app/` (`.ts`, `.tsx`, `.css`) has a match, except files in `src/ui/tokens/` and `src/engine/`, the file `src/shell/theme.ts`, and test files (`*.test.ts`, `*.test.tsx`). The failure lists each file and line.
   - In `index.test.ts`: `import * as ui from '@/ui'` loads in Vitest, exports `breakpoints`, `COLOR_TOKENS`, and `contrastRatio`, and has no `fontClassNames`. This fails if `fonts.ts` ever reaches the barrel, because `next/font/google` is an empty module under Vitest.
-- [ ] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui`. Expected: FAIL, the modules aren't found.
-- [ ] **Step 5: Write the token files** with the values above, plus `contrast.ts`, `raw-colors.ts` (hex: `/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/i`; functions: `/\b(?:rgba?|hsla?)\(/i`), and the barrel `src/ui/index.ts`, which exports the tokens module only for now. Keep sample color literals out of `raw-colors.ts` comments, since the scanner reads that file too.
-- [ ] **Step 6: Write `fonts.ts`.**
+- [x] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui`. Expected: FAIL, the modules aren't found.
+- [x] **Step 5: Write the token files** with the values above, plus `contrast.ts`, `raw-colors.ts` (hex: `/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/i`; functions: `/\b(?:rgba?|hsla?)\(/i`), and the barrel `src/ui/index.ts`, which exports the tokens module only for now. Keep sample color literals out of `raw-colors.ts` comments, since the scanner reads that file too.
+- [x] **Step 6: Write `fonts.ts`.**
   - `Bricolage_Grotesque({ subsets: ['latin'], axes: ['opsz'], display: 'swap', variable: '--nf-display' })`
   - `IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '600'], display: 'swap', variable: '--nf-body' })`
   - `IBM_Plex_Mono` with the same options and `variable: '--nf-mono'`
   - `fontClassNames` joins the three `.variable` class names.
-- [ ] **Step 7: Write `base.css`.** It needs:
+- [x] **Step 7: Write `base.css`.** It needs:
   - a box-sizing reset, `-webkit-tap-highlight-color: transparent`, and `text-size-adjust: 100%`
   - the body on `--bg`, with `background-image: var(--bg-image)` and `background-size: var(--bg-size)`, set in `--font-body` at `--text-body`
   - headings from the type tokens
@@ -315,16 +315,16 @@ Shared tokens in `scale.css`:
   - a `.visually-hidden` utility
 
   Don't add a reduced-motion kill switch. Then wire `app/layout.tsx` as described under Files.
-- [ ] **Step 8: Write `tests/e2e/design-tokens.spec.ts`**, for all 6 projects. On `/`:
+- [x] **Step 8: Write `tests/e2e/design-tokens.spec.ts`**, for all 6 projects. On `/`:
   - `--ink` (read with `getPropertyValue` on `<html>`, trimmed) is `#1b2a8f` in the light projects and `#efdcbf` in the dark ones.
   - The body font size is 16px, and its computed `font-family` matches `/IBM[ _]Plex[ _]Sans/` (next/font may rename the family with a hash, so match loosely).
   - Fonts are self-hosted: the page loads at least one `.woff2` response, and every request it makes is same origin.
 
   The viewport meta is already checked by `tests/e2e/smoke.spec.ts`, so don't repeat it.
-- [ ] **Step 9:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test`. Expected: PASS. Notes:
+- [x] **Step 9:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test`. Expected: PASS. Notes:
   - If the build fails downloading from `fonts.gstatic.com`, the sandbox allowance isn't in place yet (see Global constraints). Stop and ask the user.
   - The full e2e run includes `theme.spec.ts`, which fails on any console warning. If Chromium logs that a preloaded font "was preloaded using link preload but not used", set `preload: false` on the font whose file goes unused on the placeholder routes (Plex Mono first), and record which one here.
-- [ ] **Step 10:** commit: `feat(ui): theme tokens, fonts, and base styles`. Include `10-contrast.html`.
+- [x] **Step 10:** commit: `feat(ui): theme tokens, fonts, and base styles`. Include `10-contrast.html`.
 
 ### Task 2: Dev-only gallery and its test harness
 
@@ -378,7 +378,7 @@ Shared tokens in `scale.css`:
 
   When a baseline is missing, Playwright writes it into `__screenshots__/` and fails the test, so this artifact holds the new baselines for the harvest (Global constraints).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `scripts/gallery-tests.test.ts` (`// @vitest-environment node`, like `scripts/playwright-config.test.ts`):
     - `planGalleryRun({ ci: false, args: ['buttons'] })` returns `['--grep-invert', '@screenshot', 'buttons']` and the note.
     - `planGalleryRun({ ci: true, args: ['buttons', '--project=phone'] })` returns the args unchanged and a null note.
@@ -390,12 +390,12 @@ Shared tokens in `scale.css`:
     - It renders exactly one `[data-section]` per entry in `GALLERY_SECTIONS`, in the same order and with the same ids.
     - The first section is `tokens`: one swatch per name in `COLOR_TOKENS`, each with its name and its resolved value (`getPropertyValue`, trimmed; `--bg-image` shows its gradient text).
     - In the phone projects at 360x740, the `tokens` section's content box (`clientWidth` minus its inline padding) is 324px wide. Task 10's 11px check relies on this.
-  - `screenshots.spec.ts`: `test.skip(!process.env.CI, 'Screenshot baselines are compared in CI only')` at the top, then one test per `GALLERY_SECTIONS` entry, tagged `@screenshot`, in all 6 projects: `expect(page.locator('[data-section="<id>"]')).toHaveScreenshot(id + '.png', { style })`, where `style` is `nav[aria-label="Main"], nav[aria-label="Tabs"] { visibility: hidden !important }` so the frame's sticky nav and fixed tab bar never cover or join a section.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run scripts/gallery-tests && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build:gallery`. Expected: FAIL, the module and the script are missing.
-- [ ] **Step 3: Set up the gallery build.** Add the `next.config.ts` change, the `tsconfig.json` lines, the scripts, the page, `sections.ts`, `demos.tsx`, and the tokens section.
-- [ ] **Step 4: Write the gallery Playwright config** as specified above.
-- [ ] **Step 5: Write `gallery-tests.mjs`** with `planGalleryRun` and `main()` as specified (guard `main()` the way `scripts/verify.mjs` does, so the test can import the file), plus `gallery-tests.d.mts`.
-- [ ] **Step 6:** run, in order (each with the registry prefix):
+  - `screenshots.spec.ts`: `test.skip(!process.env.CI, 'Screenshot baselines are compared in CI only')` at the top, then one test per `GALLERY_SECTIONS` entry, tagged `@screenshot`, in all 6 projects: `expect(page.locator('[data-section="<id>"]')).toHaveScreenshot(id + '.png')` after `page.addStyleTag({ content: style })` (Playwright 1.66's `toHaveScreenshot` takes `stylePath`, not an inline `style`), where `style` is `nav[aria-label="Main"], nav[aria-label="Tabs"] { visibility: hidden !important }` so the frame's sticky nav and fixed tab bar never cover or join a section.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run scripts/gallery-tests && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build:gallery`. Expected: FAIL, the module and the script are missing.
+- [x] **Step 3: Set up the gallery build.** Add the `next.config.ts` change, the `tsconfig.json` lines, the scripts, the page, `sections.ts`, `demos.tsx`, and the tokens section.
+- [x] **Step 4: Write the gallery Playwright config** as specified above.
+- [x] **Step 5: Write `gallery-tests.mjs`** with `planGalleryRun` and `main()` as specified (guard `main()` the way `scripts/verify.mjs` does, so the test can import the file), plus `gallery-tests.d.mts`.
+- [x] **Step 6:** run, in order (each with the registry prefix):
   - `npx vitest run scripts/gallery-tests`
   - `npm run build && npx playwright test no-gallery`
   - `npm run test:gallery`: the gating suite passes and the note is printed.
@@ -403,7 +403,7 @@ Shared tokens in `scale.css`:
   - `git diff --exit-code tsconfig.json`: run `git add tsconfig.json` right after Step 3, so this compares the file after the gallery builds with the staged version. It must show no change.
 
   Expected: PASS for each, and no file appears under `tests/gallery/__screenshots__/`.
-- [ ] **Step 7:** `git status`: `.next-gallery/` is not staged, `tsconfig.json` shows only the two added lines, and nothing under `tests/gallery/__screenshots__/` exists (the `tokens` baselines arrive with the first harvest). Commit: `feat(ui): dev-only component gallery and its test harness`.
+- [x] **Step 7:** `git status`: `.next-gallery/` is not staged, `tsconfig.json` shows only the two added lines, and nothing under `tests/gallery/__screenshots__/` exists (the `tokens` baselines arrive with the first harvest). Commit: `feat(ui): dev-only component gallery and its test harness`.
 
 ### Task 3: Buttons, kicker, and choices
 
@@ -439,12 +439,13 @@ Shared tokens in `scale.css`:
   - a `Kicker` in each tone
   - five choices: idle, selected, right, wrong (selected), and one more idle choice for the toggle test
 
-- [ ] **Step 1: Build the mockup** `11-choice-states.html` (it can be built while Tasks 1 and 2 run, so the approval doesn't hold up this task). Use a phone frame and a desktop frame, in light and dark, with the Task 1 token values:
+- [x] **Step 1: Build the mockup** `11-choice-states.html` (it can be built while Tasks 1 and 2 run, so the approval doesn't hold up this task). Use a phone frame and a desktop frame, in light and dark, with the Task 1 token values:
   - the lesson Check step from `06-lesson.html` with four choices: idle, selected, selected with the keyboard focus ring, and after Check (right, and the selected wrong one)
   - the mockup's selected style next to the new one, with the contrast of each against paper and card
   - a second panel with the three kickers (lesson, popover, side card) at their mockup tracking next to the shared 0.08em
-- [ ] **Step 2 (user): Get the approval.** The user approves the selected-choice style and the kicker tracking. Record the approval here. If the user rejects one, choose another style that passes 3:1 and keeps `outline` free for focus, and ask again. **Don't start Step 3 until the approval is recorded.**
-- [ ] **Step 3: Write the failing test** `buttons.spec.ts`. Every locator is scoped to `[data-section="buttons"]`.
+- [x] **Step 2 (user): Get the approval.** The user approves the selected-choice style and the kicker tracking. Record the approval here. If the user rejects one, choose another style that passes 3:1 and keeps `outline` free for focus, and ask again. **Don't start Step 3 until the approval is recorded.**
+  - **Approved (stage 2):** the user approved the new selected-choice style (`border-color: var(--focus)` plus an inner `--focus` ring) and one kicker tracking of 0.08em everywhere, as shown in `11-choice-states.html`.
+- [x] **Step 3: Write the failing test** `buttons.spec.ts`. Every locator is scoped to `[data-section="buttons"]`.
   - Every variant renders, and in the phone projects each is at least 44px tall.
   - Clicking the disabled primary with `click({ force: true })` (a plain click waits forever on a disabled button) leaves `data-clicks` unchanged.
   - **Focus ring:** when Tab reaches a button, its computed `outline-width` is `3px` and its `outline-color` equals the resolved `--focus`. Resolve `--focus` by giving a probe element `color: var(--focus)` and reading its computed `color`, since computed colors are `rgb(...)`.
@@ -452,10 +453,10 @@ Shared tokens in `scale.css`:
   - **Choices:** clicking the idle choice toggles `aria-pressed`. The `right` choice's accessible name contains "Right answer".
   - **Selected style:** the selected choice's computed `border-color` and the color in its `box-shadow` equal the resolved `--focus`, and its `outline-style` is `none` until it is focused. After focusing it with the keyboard, `outline-width` is `3px` and `outline-color` is the resolved `--focus`.
   - **Kicker:** each kicker's computed `letter-spacing` is 0.08 times its font size, within 0.1px, and the `accent` one's color is the resolved `--accent-text`.
-- [ ] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- buttons`. Expected: FAIL.
-- [ ] **Step 5: Implement `Button`, `ButtonLink`, `Kicker`, and `Choice`**, plus the gallery section, and export them from the barrel.
-- [ ] **Step 6:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery` (every gallery suite) and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 7:** baselines: the `buttons` section is new, so there is nothing to remove (see Global constraints). Commit: `feat(ui): buttons, kicker, and choices`. Include `11-choice-states.html`.
+- [x] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- buttons`. Expected: FAIL.
+- [x] **Step 5: Implement `Button`, `ButtonLink`, `Kicker`, and `Choice`**, plus the gallery section, and export them from the barrel.
+- [x] **Step 6:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery` (every gallery suite) and `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 7:** baselines: the `buttons` section is new, so there is nothing to remove (see Global constraints). Commit: `feat(ui): buttons, kicker, and choices`. Include `11-choice-states.html`.
 
 ### Task 4: Sheet and feedback dialog
 
@@ -532,7 +533,7 @@ function FeedbackDialog(props: {
   - A second demo, `sheet-input`, is a Sheet that holds a text field.
   - A 72px placeholder fills `art` until `path-home/swek` provides the pose.
 
-- [ ] **Step 1: Write the failing unit tests.**
+- [x] **Step 1: Write the failing unit tests.**
   - `keyboard-inset.test.ts`:
     - `keyboardInset(800, { height: 500, offsetTop: 0 })` is 300.
     - `keyboardInset(800, { height: 800, offsetTop: 0 })` is 0.
@@ -542,7 +543,7 @@ function FeedbackDialog(props: {
     - The footer rule's padding (the `padding` shorthand, or `padding-bottom` or `padding-block-end`) contains `env(safe-area-inset-bottom)`. The plan writes the shorthand, so a check on `padding-bottom` alone would never find it.
     - The phone rule's `inset` uses `var(--kb-inset`.
     - The dialog rule sets `max-width: none` and `padding: 0`.
-- [ ] **Step 2: Write the failing e2e tests** in `dialog.spec.ts` (all projects unless noted). Locators are scoped to `[data-section="feedback-dialog"]` or to the open dialog. Use web-first assertions (`await expect(dialog).toBeHidden()`, `toBeFocused()`), never an immediate `isVisible()`, so the tests still hold when Task 12 makes closing wait for an exit animation.
+- [x] **Step 2: Write the failing e2e tests** in `dialog.spec.ts` (all projects unless noted). Locators are scoped to `[data-section="feedback-dialog"]` or to the open dialog. Use web-first assertions (`await expect(dialog).toBeHidden()`, `toBeFocused()`), never an immediate `isVisible()`, so the tests still hold when Task 12 makes closing wait for an exit animation.
   - **Open:** opening moves focus to the action button, and the dialog's labelled title reads "Not quite.".
   - **Focus stays in:** record every `focusin` target on `document`. Press Tab 6 times, then Shift+Tab 6 times. At least one `focusin` was recorded, no recorded target is outside the dialog, and after the last key the dialog contains `document.activeElement`. (Without the first and last checks, focus leaving the document would record nothing and pass.)
   - **Esc:** the dialog closes, `data-dismissed` is 1, `data-advanced` is 0, and focus is back on the Check button.
@@ -559,15 +560,15 @@ function FeedbackDialog(props: {
     - The body's `scrollHeight` is greater than its `clientHeight` and it scrolls.
   - **Keyboard** (phone and phone-webkit): in `sheet-input`, override `visualViewport.height` to `innerHeight - 300` and dispatch `resize`. The panel's bottom edge sits 300px above the viewport bottom.
   - **Art:** the `art` wrapper is `aria-hidden="true"`.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/sheet && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- dialog`. Expected: FAIL.
-- [ ] **Step 4: Implement `Sheet`, `keyboardInset`, and `FeedbackDialog`**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/sheet && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- dialog`. Expected: FAIL.
+- [x] **Step 4: Implement `Sheet`, `keyboardInset`, and `FeedbackDialog`**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
 - [ ] **Step 6 (at the MVP, once a Vercel preview exists): Check on real devices.** Use an iPhone with a home indicator, in Safari and in the installed app.
   - The action button sits fully above the indicator.
   - In `sheet-input`, the field and the button stay visible while the keyboard is open.
 
   Record the result here.
-- [ ] **Step 7:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): bottom sheet and feedback dialog`.
+- [x] **Step 7:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): bottom sheet and feedback dialog`.
 
 ### Task 5: Popover
 
@@ -622,12 +623,12 @@ function placePopover(input: {
   - Each popover holds a Resume button.
   - `data-close-reason` shows the last close reason.
 
-- [ ] **Step 1: Write the failing unit tests** in `place.test.ts`. The anchor is 46x58, the size is 250x120, and the viewport is 1280x800.
+- [x] **Step 1: Write the failing unit tests** in `place.test.ts`. The anchor is 46x58, the size is 250x120, and the viewport is 1280x800.
   - With the anchor at left 500, top 400: `placement` is `'above'`, `top` is 274, `left` is 398, and `originX` is 125.
   - With the anchor at left 1250: `left` is 1018, which is 12px from the right edge.
   - With the anchor at left 0: `left` is 12.
   - With the anchor at top 60: `placement` is `'below'` and `top` is 124.
-- [ ] **Step 2: Write the failing e2e tests** in `popover.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `popover.spec.ts`:
   - **Open:** Enter on an anchor opens the popover, focus lands on Resume, and the column's `scrollTop` doesn't change.
   - **Top layer:** `matches(':popover-open')` is true.
   - **Esc:** it closes with `escape`, and focus goes back to the anchor.
@@ -636,10 +637,10 @@ function placePopover(input: {
   - **Tab away:** Tab past Resume closes it with `focusout`.
   - **Window blur:** dispatching a `focusout` with `relatedTarget: null` on the focused Resume button leaves it open.
   - **Right edge:** for the anchor near the right edge, the popover's right edge is at most `innerWidth - 12`.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/popover && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- popover`. Expected: FAIL.
-- [ ] **Step 4: Implement `placePopover` and `Popover`**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): popover`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/popover && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- popover`. Expected: FAIL.
+- [x] **Step 4: Implement `placePopover` and `Popover`**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): popover`.
 
 ### Task 6: Tabs
 
@@ -679,22 +680,22 @@ function nextTabIndex(key: string, index: number, count: number): number | null;
   - `data-change-count` counts calls to `onChange`.
   - A "Set from store: Python" button changes `value` from outside the component.
 
-- [ ] **Step 1: Write the failing unit tests** in `keys.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `keys.test.ts`:
   - `nextTabIndex('ArrowRight', 3, 4)` is 0.
   - `nextTabIndex('ArrowLeft', 0, 4)` is 3.
   - `nextTabIndex('Home', 2, 4)` is 0.
   - `nextTabIndex('End', 0, 4)` is 3.
   - `nextTabIndex('a', 1, 4)` is null.
-- [ ] **Step 2: Write the failing e2e tests** in `tabs.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `tabs.spec.ts`:
   - **Click:** clicking Go selects it, shows Go's panel, and makes the count 1. Clicking Go again leaves the count at 1.
   - **Keyboard:** ArrowRight from Go wraps to Pseudo, and focus follows. Home and End work.
   - **Controlled:** "Set from store: Python" selects Python, and the count doesn't change.
   - **No storage:** after several switches, `localStorage.length` is unchanged.
   - **No motion:** right after a switch, `document.getAnimations().length` is 0.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/tabs && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- tabs`. Expected: FAIL.
-- [ ] **Step 4: Implement `Tabs` and `nextTabIndex`**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): controlled tabs`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/tabs && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- tabs`. Expected: FAIL.
+- [x] **Step 4: Implement `Tabs` and `nextTabIndex`**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): controlled tabs`.
 
 ### Task 7: Step progress and progress bar
 
@@ -731,21 +732,21 @@ function clampRatio(value: number, max: number): number;   // 0 to 1, and 0 when
   - a card-size bar without `onJump`
   - a ProgressBar at 8 of 14
 
-- [ ] **Step 1: Write the failing unit tests** in `ratio.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `ratio.test.ts`:
   - `clampRatio(4, 7)` is `4 / 7`.
   - `clampRatio(9, 7)` is 1.
   - `clampRatio(-1, 7)` is 0.
   - `clampRatio(0, 0)` is 0.
-- [ ] **Step 2: Write the failing e2e tests** in `progress.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `progress.spec.ts`:
   - **Segments:** the header bar has 9 segments.
   - **Jump:** clicking the third segment sets `data-last-jump` to 2.
   - **Hit area:** each segment button is at least 24px tall.
   - **Current step:** `aria-current="step"` is on the `now` segment.
   - **ProgressBar:** `aria-valuenow` is 8, `aria-valuemax` is 14, and the fill's width is `8 / 14` of the track's `clientWidth` (the inside of its border), within 1px. Measured against the outer width, the border alone puts it 1.1 to 1.7px off.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/progress && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- progress`. Expected: FAIL.
-- [ ] **Step 4: Implement `StepProgress`, `ProgressBar`, and `clampRatio`**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): step progress and progress bar`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/progress && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- progress`. Expected: FAIL.
+- [x] **Step 4: Implement `StepProgress`, `ProgressBar`, and `clampRatio`**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): step progress and progress bar`.
 
 ### Task 8: Hint control
 
@@ -778,19 +779,19 @@ function hintButtonLabel(level: HintLevel): string | null;
 - **Focus:** when the button disappears at level 3, focus moves to the "Answer shown" card (`tabindex="-1"`).
 - **Gallery section `hints`:** the demo holds `level` in state, `data-requests` logs every value passed to `onRequest`, and a "Hide" toggle sets `hidden`.
 
-- [ ] **Step 1: Write the failing unit tests** in `copy.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `copy.test.ts`:
   - `hintButtonLabel(0)` is "Need a hint?".
   - `hintButtonLabel(1)` is "Another hint".
   - `hintButtonLabel(2)` is "Show the answer".
   - `hintButtonLabel(3)` is null.
-- [ ] **Step 2: Write the failing e2e tests** in `hint.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `hint.spec.ts`:
   - **Three presses:** they show "Hint 1", then "Hint 2", then "Answer shown", and `data-requests` is `1,2,3`.
   - **After the answer:** the button is gone, and focus is on the "Answer shown" card.
   - **Hidden:** after one press, the Hide toggle sets `hidden`: there is no button, and the "Hint 1" card stays.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/hint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- hint`. Expected: FAIL.
-- [ ] **Step 4: Implement `HintControl` and `hintButtonLabel`**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): three-level hint control`.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/hint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- hint`. Expected: FAIL.
+- [x] **Step 4: Implement `HintControl` and `hintButtonLabel`**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 6:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): three-level hint control`.
 
 ### Task 9: Cards, Resume bar, phone tab bar
 
@@ -835,13 +836,13 @@ function TabBar(props: {
   - a ResumeBar with a long title, in a 320px-wide container
   - a TabBar with Path (current), Courses, Review (count 7), and Mock, plus a `trailing` `<details><summary>More</summary>...</details>` with two links. It sits inside its own `<nav aria-label="Tabs demo">`, so it never collides with the frame's Tabs nav.
 
-- [ ] **Step 1: Write the failing e2e tests** in `cards.spec.ts`. Every locator is scoped to `[data-section="cards"]`, because the frame's own Main and Tabs navs also have Path and Review links.
+- [x] **Step 1: Write the failing e2e tests** in `cards.spec.ts`. Every locator is scoped to `[data-section="cards"]`, because the frame's own Main and Tabs navs also have Path and Review links.
   - **Resume bar at 320px wide:** the accessible name equals `ariaLabel`, and the title is cut with an ellipsis (`scrollWidth > clientWidth` on the title). The bar itself doesn't overflow.
   - **Tab bar:** the current item has `aria-current="page"` and no other item has it, the Review link's name includes "7", the list has 5 cells, every link and the More `summary` are at least 44px tall, and the list's height is 67.5px in the light projects and 67px in the dark ones, within 0.5px.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- cards`. Expected: FAIL.
-- [ ] **Step 3: Implement `Card`, `ResumeBar`, and `TabBar`**, plus the gallery section.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 5:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): cards, resume bar, phone tab bar`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- cards`. Expected: FAIL.
+- [x] **Step 3: Implement `Card`, `ResumeBar`, and `TabBar`**, plus the gallery section.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 5:** baselines: the section is new, so there is nothing to remove. Commit: `feat(ui): cards, resume bar, phone tab bar`.
 
 ### Task 10: Figure primitives
 
@@ -898,7 +899,7 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
 - **Porting old sizes:** mockup text at 11 units becomes `sm`, 11.5 and 12 become `md`, and 12.5 and up become `lg`. A figure may need its spacing adjusted.
 - **Gallery section `figures`:** ports of `figGauge`, `figChain`, `figResize`, and `figTree` from `06-lesson.html`.
 
-- [ ] **Step 1: Write the failing unit tests** in `figure.test.tsx`, using `renderToStaticMarkup`:
+- [x] **Step 1: Write the failing unit tests** in `figure.test.tsx`, using `renderToStaticMarkup`:
   - **Figure:** `<Figure height={66} alt="Load factor gauge" caption="Load factor, with the resize line" number={3}>` renders:
     - `viewBox="0 0 360 66"`, `role="img"`, and `aria-label="Load factor gauge"`
     - a figcaption that reads `Fig. 3 · Load factor, with the resize line`
@@ -911,15 +912,15 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
     - `value={null}` draws no fill rect.
   - **Tree:** 7 nodes and 6 edges render 7 circles and 6 lines.
   - **Types:** leaving out `alt` or `caption` is a type error (checked with `// @ts-expect-error`). Vitest doesn't typecheck, so this check runs in `npm run typecheck` (Steps 3 and 5); an unused `@ts-expect-error` fails it.
-- [ ] **Step 2: Write the failing e2e tests** in `figures.spec.ts`, in the phone projects at 360x740, scoped to `[data-section="figures"]`:
+- [x] **Step 2: Write the failing e2e tests** in `figures.spec.ts`, in the phone projects at 360x740, scoped to `[data-section="figures"]`:
   - Every 360-unit figure's svg is at most 324px wide, so the check below measures a real padded phone column and not the full viewport.
   - Every `<text>` in the section renders at 11px or larger. The rendered size is `font-size * (svg width / viewBox width)`.
   - Every figure has a non-empty `aria-label` and a figcaption.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/figure && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- figures`. Expected: FAIL.
-- [ ] **Step 4: Implement the primitives**, plus the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(ui): figure primitives`. Commit the tracker with it, since this ends the first phase.
-- [ ] **Step 7: Harvest the baselines** before the hand-off (Global constraints): push with the user's go-ahead, let CI write the baselines for every section so far, commit them from the `gallery-baselines` artifact, and push again. The hand-off waits for a green CI run.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/figure && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- figures`. Expected: FAIL.
+- [x] **Step 4: Implement the primitives**, plus the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS.
+- [x] **Step 6: Commit** `feat(ui): figure primitives`. Commit the tracker with it, since this ends the first phase.
+- [x] **Step 7: Harvest the baselines** before the hand-off (Global constraints): push with the user's go-ahead, let CI write the baselines for every section so far, commit them from the `gallery-baselines` artifact, and push again. The hand-off waits for a green CI run.
 
 ### Task 11: Motion prototypes (needs the user's approval)
 
@@ -1037,19 +1038,47 @@ The preset table below is the starting mapping. Replace it with the approved one
 - [ ] **Step 5 (at the MVP): Check on real devices.** Open the gallery on an iPhone and an Android phone, in both themes and with reduced motion on. Record the result here.
 - [ ] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
 
+## Open questions for the user
+
+These came out of the PR 16 review. None is changed yet.
+
+**(a) Orange `--accent` as a non-text indicator is under 3:1 in light mode.** WCAG 1.4.11 asks 3:1 for UI indicators. `--accent` (#ff6a1a light, #f2b23e dark) is used as one in these places:
+- `src/ui/tabs/tabs.module.css`: the selected tab underline.
+- `src/ui/card/card.module.css`: the Hot card border, the Analogy 5px left border, and the resume bar border.
+- `src/ui/progress/progress.module.css`: the current step segment (`.now`).
+- `src/ui/figure/tones.ts`, `tree.tsx`, `gauge.tsx`: accent strokes and fills in figures (hot node outline, gauge fill above the threshold, accent arrowheads).
+- `src/ui/card/card.module.css` (count badge, resume action) and `src/ui/button/button.module.css` (primary): a fill behind `--accent-ink` text, where the text contrast counts, not the fill. Hard shadows (`--shadow-hot`, `--shadow-resume`) are decoration.
+
+Measured with `contrastRatio` from `src/ui/tokens/contrast.ts`:
+
+| Theme | Surface | `--accent` | `--focus` |
+| --- | --- | --- | --- |
+| light | paper (`--bg`) | 2.54 | 5.29 |
+| light | card | 2.82 | 5.87 |
+| dark | paper (`--bg`) | 9.89 | 9.89 |
+| dark | card | 8.64 | 8.64 |
+
+Dark mode passes. Light mode fails on both surfaces. This is the approved look, so it needs the user's answer and an approved mockup before any change. One passing option: use `--focus` (#a94409) for the indicator in light mode and keep amber in dark. In light mode the tab underline, Hot border, and current step segment would turn from orange to rust. Another is to keep the orange and add a second cue (a heavier or darker edge) next to it.
+
+**(b) Log: only the `latin` font subset is loaded.** Non-Latin text (for example Arabic) falls back to system fonts. With such fallbacks the Choice glyph and `.resumeAction` can overflow by 18 to 90px at 360px. Not an MVP concern.
+
+**(c) Note for the Lessons feature:** a Popover inside a Sheet puts two Esc listeners on `document`. Decide there which one handles Esc first.
+
+**(d) Tidy later:** a few px and rem values in `card.module.css`, `tabs.module.css`, and the Sheet padding are not tokens.
+
 ## Tracker
 
 - [x] Pre-step: safe-area insets on the app frame (app-shell follow-up)
-- [ ] Task 1: Tokens, themes, fonts, base styles (contrast mockup approved first)
-- [ ] Task 2: Dev-only gallery and test harness
-- [ ] Task 3: Buttons, kicker, and choices (choice-states mockup approved first)
-- [ ] Task 4: Sheet and feedback dialog
-- [ ] Task 5: Popover
-- [ ] Task 6: Tabs
-- [ ] Task 7: Step progress and progress bar
-- [ ] Task 8: Hint control
-- [ ] Task 9: Cards, Resume bar, phone tab bar
-- [ ] Task 10: Figure primitives (ends with the first baseline harvest)
+- [x] Task 1: Tokens, themes, fonts, base styles (contrast mockup approved first)
+- [x] Task 2: Dev-only gallery and test harness
+- [x] Task 3: Buttons, kicker, and choices (choice-states mockup approved first)
+- [x] Task 4: Sheet and feedback dialog
+- [x] Task 5: Popover
+- [x] Task 6: Tabs
+- [x] Task 7: Step progress and progress bar
+- [x] Task 8: Hint control
+- [x] Task 9: Cards, Resume bar, phone tab bar
+- [x] Task 10: Figure primitives (ends with the first baseline harvest)
 - [ ] Task 11: Motion prototypes (user approval)
 - [ ] Task 12: Motion tokens and shared animations
 - [ ] Task 13: Gallery sweep

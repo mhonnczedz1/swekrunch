@@ -37,5 +37,5 @@ Build order for the Foundation orchestrator. Each line links to a task in the sp
 | --- | --- | --- | --- |
 | App shell | `app-shell/app-shell.md` | Task 0 local steps and GitHub repo, Tasks 1, 3, and 4, and Task 2 CI done (Vercel and DNS at the MVP) | Tasks 1, 3, and 4 merged to `main`; Task 2 (CI) in review |
 | Local store | `local-store/local-store.md` | 8 of 10 (Task 6 Step 8 at the MVP) | Tasks 1 to 8 in PR; 9 and 10 next |
-| Design system | `design-system/design-system.md` | 0 of 13 | planned |
+| Design system | `design-system/design-system.md` | 10 of 13 (real-device checks at the MVP) | Tasks 1 to 10 in PR; 11 to 13 next |
 | Voxel engine | `voxel-engine/voxel-engine.md` | 0 of 9 | planned |

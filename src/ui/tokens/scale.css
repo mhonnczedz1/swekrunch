@@ -1,0 +1,55 @@
+/* Tokens shared by both themes: fonts, type, space, radii. Colors live in theme.css. */
+
+:root {
+  /* next/font writes --nf-* on <html>; these are the public names. The fallbacks name no web font on purpose. */
+  --font-display: var(--nf-display, system-ui), system-ui, sans-serif;
+  --font-body: var(--nf-body, system-ui), system-ui, sans-serif;
+  --font-mono: var(--nf-mono, ui-monospace), ui-monospace, monospace;
+
+  --text-h1: clamp(1.5rem, 4.6vw, 2rem);
+  --text-h1-lh: 1.12;
+  --text-h1-weight: 800;
+  --text-h1-tracking: -0.015em;
+  --text-h2: 1.1875rem;
+  --text-h2-lh: 1.2;
+  --text-h2-weight: 800;
+  --text-h3: 1.125rem;
+  --text-h3-lh: 1.2;
+  --text-h3-weight: 800;
+  --text-body: 1rem;
+  --text-body-lh: 1.55;
+  --text-sm: 0.875rem;
+  --text-sm-lh: 1.45;
+  --text-label: 0.6875rem;
+  --text-label-weight: 600;
+  --text-label-tracking: 0.06em;
+  --text-button: 0.75rem;
+  --text-button-lg: 0.875rem;
+  --text-button-weight: 600;
+  --text-button-tracking: 0.06em;
+  --text-code: 0.84375rem;
+  --text-code-lh: 1.6;
+  --text-caption: 0.6875rem;
+  --text-caption-lh: 1.4;
+  --text-caption-tracking: 0.05em;
+  --text-stat: 2.75rem;
+  --text-stat-lh: 1;
+  --text-stat-weight: 800;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --page-pad: 18px;
+  --tap-min: 44px;
+
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-pop: 6px;
+  --radius-dialog: 10px;
+  --radius-sheet: 14px;
+}

@@ -1,5 +1,12 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = {};
+// The gallery exists only in dev and in a build with SWK_GALLERY=1. Production builds leave out
+// app/gallery/page.gallery.tsx (no page extension matches it) and use the normal .next folder.
+const gallery = process.env.SWK_GALLERY === '1' || process.env.NODE_ENV === 'development';
+
+const nextConfig: NextConfig = {
+  pageExtensions: ['tsx', 'ts', ...(gallery ? ['gallery.tsx'] : [])],
+  distDir: gallery ? '.next-gallery' : '.next',
+};
 
 export default nextConfig;
