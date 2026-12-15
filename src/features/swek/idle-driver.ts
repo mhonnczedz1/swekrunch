@@ -41,18 +41,30 @@ export function startIdleHops(
     }, Math.max(0, wake - performance.now()));
   };
 
+  // Bumped by every place and move, so an outcome from a superseded move can be told apart and dropped.
+  let moveId = 0;
+
   const run = (effects: ReturnType<typeof idleReduce>['effects']) => {
     for (const effect of effects) {
+      const mine = ++moveId;
       if (effect.type === 'place') {
-        stage.placeActor(id, effect.at);
+        try {
+          stage.placeActor(id, effect.at);
+        } catch {
+          // A failing stage must not stop the loop.
+        }
         continue;
       }
       const arrive = (outcome: 'done' | 'interrupted') => {
-        if (!disposed) dispatch({ type: 'arrived', outcome });
+        if (!disposed && mine === moveId) dispatch({ type: 'arrived', outcome });
       };
-      stage
-        .moveActor(id, effect.to, { durationMs: opts.hopMs, height: effect.height, reducedMotion: false })
-        .then(arrive, () => arrive('done'));
+      let move: Promise<'done' | 'interrupted'>;
+      try {
+        move = stage.moveActor(id, effect.to, { durationMs: opts.hopMs, height: effect.height, reducedMotion: false });
+      } catch (error) {
+        move = Promise.reject(error);
+      }
+      move.then(arrive, () => arrive('done'));
     }
   };
 
@@ -60,12 +72,18 @@ export function startIdleHops(
     if (disposed) return;
     const step = idleReduce(state, event, performance.now(), random);
     state = step.state;
-    run(step.effects);
-    reschedule();
+    try {
+      run(step.effects);
+    } finally {
+      reschedule();
+    }
   }
 
-  run(init.effects);
-  reschedule();
+  try {
+    run(init.effects);
+  } finally {
+    reschedule();
+  }
 
   return {
     retarget: (next) => dispatch({ type: 'retarget', input: next }),
