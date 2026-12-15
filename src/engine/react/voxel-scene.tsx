@@ -12,6 +12,7 @@ import type { ActorState, MotionContext } from './actor-motion.ts';
 import { animateRiseIn } from './rise-in.ts';
 import type { ActorSpec, RiseInOptions, VoxelSceneHandle, VoxelSceneProps } from './types.ts';
 import { useMounted } from './use-mounted.ts';
+import { useNearViewport } from './use-near-viewport.ts';
 import { useVoxelRender } from './use-voxel-render.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -22,6 +23,8 @@ interface Controller {
   theme: Theme;
   u: number;
   svg: SVGSVGElement | null;
+  /** A lazy scene that is not near: no markup, so moves and rises settle at once. */
+  hidden: boolean;
   /** riseIn calls made before the markup is in the DOM. */
   queue: { ids: readonly string[]; opts: RiseInOptions; resolve(): void }[];
   ctx: MotionContext;
@@ -50,6 +53,7 @@ function createController(): Controller {
     theme: THEMES.light,
     u: 1,
     svg: null as SVGSVGElement | null,
+    hidden: false,
     queue: [] as Controller["queue"],
   } as Controller;
   c.ctx = { svg: () => c.svg, u: () => c.u };
@@ -68,11 +72,18 @@ function createController(): Controller {
     },
     moveActor(id, to, opts) {
       const s = stateOf(id);
+      if (c.hidden) {
+        interruptMove(s);
+        s.at = to;
+        s.extra = '';
+        return Promise.resolve('done');
+      }
       attach(c, s, id);
       return moveActor(s, c.ctx, to, opts);
     },
     getActor: (id) => c.actors.get(id)?.at,
     riseIn(ids, opts) {
+      if (c.hidden) return Promise.resolve();
       if (c.svg) return animateRiseIn(c.svg, ids, c.u, opts);
       return new Promise<void>((resolve) => c.queue.push({ ids, opts, resolve }));
     },
@@ -85,10 +96,13 @@ const sameSpecs = (a: ActorSpec | undefined, b: ActorSpec): boolean =>
 
 /** Renders a scene into an `<svg>` on the client and exposes a handle for placing and moving actors without React renders. */
 export function VoxelScene(props: VoxelSceneProps): ReactElement {
-  const { scene, theme, layers, actors, label, className, ref } = props;
+  const { scene, theme, layers, actors, lazy, label, className, ref } = props;
   const result = useVoxelRender(scene, theme, layers);
-  const mounted = useMounted();
+  const isMounted = useMounted();
   const svgRef = useRef<SVGSVGElement>(null);
+  const near = useNearViewport(svgRef, typeof lazy === 'object' ? lazy : {}, !!lazy);
+  // A lazy scene far from the visible area keeps its viewBox but holds no markup.
+  const mounted = isMounted && near;
   const ctlRef = useRef<Controller | null>(null);
 
   useImperativeHandle(ref, () => {
@@ -102,10 +116,15 @@ export function VoxelScene(props: VoxelSceneProps): ReactElement {
     c.theme = THEMES[theme];
     c.u = scene.u;
     c.svg = mounted ? svgRef.current : null;
-    if (!mounted) return;
+    c.hidden = isMounted && !near;
+    if (!mounted) {
+      for (const state of c.actors.values()) state.g?.remove();
+      svgRef.current?.replaceChildren();
+      return;
+    }
     ensureDefs();
     for (const [id, state] of c.actors) attach(c, state, id);
-  }, [mounted, result.markup, theme, scene.u]);
+  }, [mounted, isMounted, near, result.markup, theme, scene.u]);
 
   // Actor props are compared by value: only a changed `at` places an actor, so a moved actor never snaps back.
   useLayoutEffect(() => {

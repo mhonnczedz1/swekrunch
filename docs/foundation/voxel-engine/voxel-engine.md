@@ -524,7 +524,7 @@ function VoxelBackdrop(props: { theme: ThemeName; seed: number; moon?: boolean; 
   - Timings: the lab's literals live in one `LAB_MOTION` constant (hop 480ms; rise 520ms, 60ms stagger, 120ms fade, `cubic-bezier(.2, .8, .2, 1)`), until Task 9 replaces them with the design-system tokens.
   - Ready marker: after mount and two animation frames, the lab sets `data-ready="true"` and `data-mount-ms` (`Math.round(performance.now())`, the time from navigation start) on its root through a ref, not state.
 
-- [ ] **Step 1: Write the failing tests.** In `lazy.test.tsx` (happy-dom, with a stub `IntersectionObserver` that records its callback, element, and options):
+- [x] **Step 1: Write the failing tests.** In `lazy.test.tsx` (happy-dom, with a stub `IntersectionObserver` that records its callback, element, and options):
   - With `lazy` and no intersection, the svg has `data-rendered="false"`, its `viewBox`, and zero `g[data-k]`.
   - After an intersection, the markup and the actor appear. After the scene leaves, they're removed. An actor moved through the handle while hidden comes back at its new position.
   - The observer gets `rootMargin: '100% 0px'` and the element from `lazy.root`, and is created only after mount.
@@ -545,15 +545,15 @@ function VoxelBackdrop(props: { theme: ThemeName; seed: number; moon?: boolean; 
   - Rise, `view=rise` (a full page load, so the hydrated path): an init script (`page.addInitScript`) installs a `MutationObserver` that records `el.getAnimations().length` for each `g[data-id]` when its insertion record is delivered. Each of the three items had exactly one animation by then, so it was hidden before its first paint. Its keyframes use only `transform` and `opacity`. After pausing every animation in `document.getAnimations()` and setting `currentTime = 0`, each item's computed opacity is `'0'`. With reduced motion, the keyframes hold only `opacity`.
 
   In `tests/e2e/no-gallery.spec.ts`, add (Rulings, 1): `/dev/engine` returns 404, and no file in `.next/static` contains `data-engine-lab`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- engine`. Expected: FAIL.
-- [ ] **Step 3:** implement `useNearViewport`, the `lazy` prop, and the lab page.
-- [ ] **Step 4:** run the same command, then:
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- engine`. Expected: FAIL.
+- [x] **Step 3:** implement `useNearViewport`, the `lazy` prop, and the lab page.
+- [x] **Step 4:** run the same command, then:
   - `SWK_PERF=1 NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- --grep @perf --workers=1` (the strict check, locally). Record the `data-mount-ms` values for both runs here.
   - `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test no-gallery` (the production check).
   - `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`.
 
   Expected: PASS.
-- [ ] **Step 5 (end of the React and performance phase):** tick Tasks 6 to 8 in the Tracker. In `docs/foundation/PROGRESS.md`, set the Voxel engine row to `8 of 9 (Task 8 phone check at the MVP)` and `Tasks 1 to 8 done; Task 9 waits on design-system Task 12`. If the four-line header changes, copy it into the root `PROGRESS.md` in the same commit. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run progress:check`. Check `git status` (no test output, traces, or screenshots staged), then commit with the code: `feat(engine): viewport culling and the 30-island performance check`. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify` before the hand-off.
+- [x] **Step 5 (end of the React and performance phase):** tick Tasks 6 to 8 in the Tracker. In `docs/foundation/PROGRESS.md`, set the Voxel engine row to `8 of 9 (Task 8 phone check at the MVP)` and `Tasks 1 to 8 done; Task 9 waits on design-system Task 12`. If the four-line header changes, copy it into the root `PROGRESS.md` in the same commit. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run progress:check`. Check `git status` (no test output, traces, or screenshots staged), then commit with the code: `feat(engine): viewport culling and the 30-island performance check`. Run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify` before the hand-off.
 - [ ] **Step 6 (at the MVP; it doesn't block ticking Task 8):** check on a mid-range Android phone in dark mode, recording a performance trace while scrolling (Chrome remote debugging). The lab isn't in production or preview builds, so use either a local gallery build reached over the local network (`/dev/engine?view=path&scroller=1`) or the real path home on the MVP preview. Record the longest frame here.
 
 ### Task 9: Motion pass
@@ -578,6 +578,6 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 - [x] Task 5: DOM placement, defs, hop math
 - [x] Task 6: `VoxelScene` and the actor handle
 - [x] Task 7: Rise-in animations
-- [ ] Task 8: Viewport culling, lab page, performance check
+- [x] Task 8: Viewport culling, lab page, performance check
 - [ ] Task 9: Motion pass done (`find-animation-opportunities`, reduced motion checked)
 - [ ] At the MVP: phone performance trace (Task 8 Step 6; not needed to tick Task 8)
