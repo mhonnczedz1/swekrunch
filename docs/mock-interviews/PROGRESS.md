@@ -1,10 +1,10 @@
 # Mock interviews progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** Phase 1 in progress (Tasks 1 and 4 done, mockup approved)
-- **Active:** yes
-- **Next:** Phase 1 Task 2, then Tasks 3 and 5, then verify and the PR
-- **Waiting on:** the daily API cost cap (parked, resumes when it resets); Lessons for Phase 4
+- **Status:** Phase 1 tasks done (Tasks 1 to 6), parked before the Phase 1 verify and PR
+- **Active:** no
+- **Next:** Phase 1 wrap-up (rebase, verify, PR), when the lead says to resume
+- **Waiting on:** the MVP and Lessons
 
 Build order for the Mock interviews orchestrator (Wave 4, once Lessons has merged the hint control, puzzles, and quiz runner). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 

@@ -891,10 +891,10 @@ One PR per phase. Tick a task when it's committed on the branch, and a phase whe
 
 **Phase 1: Contracts and mockup** (waits on nothing)
 - [x] Task 1: Exercise types in the content schema
-- [ ] Task 2: Exercise logic, part 1 (choice, pick, targets, deep dives)
-- [ ] Task 3: Exercise logic, part 2 (numeric, order, api) and the registry
+- [x] Task 2: Exercise logic, part 1 (choice, pick, targets, deep dives)
+- [x] Task 3: Exercise logic, part 2 (numeric, order, api) and the registry
 - [x] Task 4: The `mocks` store view
-- [ ] Task 5: Run model, saving, and the debrief summary
+- [x] Task 5: Run model, saving, and the debrief summary
 - [x] Task 6: Mockup approved (by the lead as proxy, 2026-12-15)
 - [ ] Phase 1 PR merged
 
