@@ -3,7 +3,7 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
 - **Active:** yes (stage 2)
-- **Next:** voxel-engine hand-off is ready (Tasks 1 to 8), local-store Tasks 1 to 10 are done on the branch (Step 7 verify and the phone checks pending), design-system Tasks 11 and 12 are done on the branch (the Task 12 baseline harvest waits for the push), then design-system Task 13
+- **Next:** voxel-engine hand-off is ready (Tasks 1 to 8), local-store Tasks 1 to 10 are done on the branch (Step 7 verify and the phone checks pending), design-system Tasks 1 to 13 are done on the branch (the baseline harvest waits for the push, real-device checks wait for the MVP)
 - **Waiting on:** nothing
 
 Build order for the Foundation orchestrator. Each line links to a task in the specific feature's doc. Work top to bottom; items on the same step can run in parallel. Tick an item when its task is merged to the feature branch, and mark hand-offs when they reach `main`.

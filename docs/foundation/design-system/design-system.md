@@ -1030,16 +1030,22 @@ The preset table below is the approved mapping from Task 11 (`12-motion.html`). 
 - Create: `tests/gallery/text-scale.spec.ts`.
 - Modify: whatever the checks below turn up.
 
-- [ ] **Step 1: Write the test** `text-scale.spec.ts`. It runs in the phone projects, with the style `html { font-size: 32px }` added. In every `[data-section]` (the frame's own navs are not part of the check):
+- [x] **Step 1: Write the test** `text-scale.spec.ts`. It runs in the phone projects, with the style `html { font-size: 32px }` added. In every `[data-section]` (the frame's own navs are not part of the check):
   - `documentElement.scrollWidth <= innerWidth`.
   - Every button and link has `scrollWidth <= clientWidth + 1`, so no label is clipped.
 
   Run it and fix what fails.
-- [ ] **Step 2: Run the `impeccable` detector** on the gallery build, at phone and desktop sizes, in both themes. Fix every finding, or record here why it stays.
-- [ ] **Step 3: Run `find-animation-opportunities`** on `src/ui`. Apply what it accepts, using only the motion tokens.
+- [x] **Step 2: Run the `impeccable` detector** on the gallery build, at phone and desktop sizes, in both themes. Fix every finding, or record here why it stays.
+- [x] **Step 3: Run `find-animation-opportunities`** on `src/ui`. Apply what it accepts, using only the motion tokens.
+  - **Result (Step 1):** all sections pass at `font-size: 32px` in the 4 phone projects (44 tests). One catch while writing it: under mobile emulation the layout viewport grows with wide content, so `innerWidth` is not a usable limit. The page check compares `scrollWidth` with `page.viewportSize().width` instead. Checked that it fails at 120px (523px over).
+  - **Result (Step 2):** the detector scans a URL in light mode only (no theme switch), at 390x844 and 1280x800; both sizes gave the same findings, and the dark theme uses the same markup. Findings, none changed:
+    - `side-tab` (5px left border on a rounded box): the approved Analogy card (`card.module.css`). It is the spec'd look from the approved mockups, so it stays.
+    - `heading-rhythm` on three gallery h2s ("Buttons, kicker, and choices", "Sheet and feedback dialog", "Figure primitives"): this is the dev-only gallery's own layout, not an app screen. A section top margin did not clear it, so it stays rather than shift the harness.
+    - Advisory `em-dash-overuse` (25): false positive. The source has no em dashes; the detector counts the `--token` names shown in the tokens section. Advisory `straggler` ("tree"): a gallery caption, left.
+  - **Result (Step 3):** no change. The approved motion (Task 11, `12-motion.html`) already covers sheet, dialog, popover, and the rise and land moments. Choices, tabs, and hint presses are deliberately still (see "Still controls"). The one candidate left was a press scale on `Button`, tens of presses a day with feedback as its purpose, but it is a visible change to an approved component with no approved mockup, so it is not applied. Offer it for the next motion mockup round.
 - [ ] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`, which now ends with `test:gallery`. Expected: every step passes locally (screenshots skipped). Then, after Step 6, push: CI's `verify` passes, with the screenshot baselines matching in all 6 projects. Sections whose look changed in this task have their PNGs removed and harvested again (Global constraints).
 - [ ] **Step 5 (at the MVP): Check on real devices.** Open the gallery on an iPhone and an Android phone, in both themes and with reduced motion on. Record the result here.
-- [ ] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
+- [x] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
 
 ## Open questions for the user
 
@@ -1084,4 +1090,4 @@ Dark mode passes. Light mode fails on both surfaces. This is the approved look, 
 - [x] Task 10: Figure primitives (ends with the first baseline harvest)
 - [x] Task 11: Motion prototypes (user approval; approved by the lead as proxy, 2026-12-16)
 - [x] Task 12: Motion tokens and shared animations (Step 7, the baseline harvest, waits for the push)
-- [ ] Task 13: Gallery sweep
+- [x] Task 13: Gallery sweep (Step 4's push and Step 5, real devices, wait for the push and the MVP)
