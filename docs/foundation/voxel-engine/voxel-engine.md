@@ -341,16 +341,16 @@ export const missingLamp: Theme['special'] = noLamp;
 - Produces: `toElementPoint(viewBox: ViewBox, elementWidth: number, p: Point): Point` (the 05 `toScreen`), which scales by `elementWidth / viewBox.w` from the viewBox origin. Islands use it to place their invisible buttons.
 - Produces in `index.ts`: `sky`, `skyline`, `cullHidden`, `toElementPoint`.
 
-- [ ] **Step 1: Write the failing tests** (node environment):
+- [x] **Step 1: Write the failing tests** (node environment):
   - `normalizeSvg(sky(seed, moon))` and `normalizeSvg(skyline(seed))` equal `normalizeSvg` of the reference's output for seeds 0 to 9, with the moon on and off.
   - A 3 by 3 plate at z 0 over cliffs at z -2 and -1 (27 items): `cullHidden` returns 19 items, and drops `(0,0,-2)` and `(0,0,-1)` but keeps `(2,0,-1)` (open at +x).
   - Replacing the plate block at (0, 0, 0) with a robot keeps `(0, 0, -1)`, and so does replacing it with a lamp, or with a flag at (0.15, 0.15, 0). The input array is unchanged.
   - `toElementPoint({ x: -10, y: -20, w: 200, h: 100 }, 100, [10, 0])` is `[10, 10]`.
   - `EXPORTS` in `core.test.ts` adds `sky`, `skyline`, `cullHidden`, and `toElementPoint`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
-- [ ] **Step 3:** implement the three modules.
-- [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): sky, skyline, hidden-block culling, element points`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine`. Expected: FAIL.
+- [x] **Step 3:** implement the three modules.
+- [x] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): sky, skyline, hidden-block culling, element points`.
 
 ### Task 5: DOM placement, defs, and hop math
 

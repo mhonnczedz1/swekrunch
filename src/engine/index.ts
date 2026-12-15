@@ -10,3 +10,6 @@ export { robot } from './core/robot.ts';
 export { cachedRender, escapeXml, render } from './core/render.ts';
 export { DEFS_ID, DEFS_SVG, toSvgString } from './core/svg.ts';
 export { DARK, LIGHT, THEMES } from './themes/index.ts';
+export { sky, skyline } from './backdrop/sky.ts';
+export { cullHidden } from './core/cull.ts';
+export { toElementPoint } from './core/geometry.ts';
