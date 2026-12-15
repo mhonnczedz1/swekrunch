@@ -471,12 +471,12 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 3: Implemented
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 4: Earned-change diff (Phase A PR; hand-off: island scene function on `main`)
+- [x] Task 4: Earned-change diff (Phase A PR; hand-off: island scene function on `main`)
   - [x] Step 1: Failing tests
   - [x] Step 2: Seen failing
   - [x] Step 3: Implemented
   - [x] Step 4: Passing (all but `examples:test` locally, which needs Python 3.15; CI runs the full `verify`)
-  - [ ] Step 5: Tracker committed, PR opened, lead told
+  - [x] Step 5: Tracker committed, PR opened, lead told
 - [ ] Task 5: Engine fit and hit boxes (waits for voxel-engine Tasks 1 to 4)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
