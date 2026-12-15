@@ -52,7 +52,7 @@ steps:
     figure:
       name: hashSteps
       caption: "Fig. 2 · Hashing ab, one character at a time"
-      props: { key: ab, steps: [["a", 97, 97], ["b", 98, 3105]] }
+      props: { word: ab, steps: [["a", 97, 97], ["b", 98, 3105]] }
   - id: build-hash
     kind: build
     body: |
@@ -196,7 +196,7 @@ steps:
     figure:
       name: trace
       caption: "Fig. 8 · Looking up ba, from key to bucket"
-      props: { key: ba, hash: 3135, size: 8, bucket: 7 }
+      props: { word: ba, hash: 3135, size: 8, bucket: 7 }
     pseudo: |
       function hashKey(key):
           h = 0
@@ -230,7 +230,7 @@ steps:
     figure:
       name: hashThenMod
       caption: "Fig. 10 · ab becomes 3105, then bucket 1"
-      props: { key: ab, hash: 3105, size: 8, bucket: 1 }
+      props: { word: ab, hash: 3105, size: 8, bucket: 1 }
 questions:
   - q: What happens when two keys land in the same bucket?
     a: That is called a collision. It is normal, and every hash map has a plan for it. The next lesson covers how maps cope and why a crowded table slows down.
