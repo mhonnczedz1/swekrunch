@@ -572,6 +572,8 @@ class ContentNotFoundError extends Error {}                  // message: `No les
 
 ### Task 9: Port "Collisions and load factor"
 
+> **Ruling, approved by the lead as proxy (2026-12-16):** Task 9 no longer waits on voxel-engine Task 6. The lesson is written fully now, and `bucketScene` ships as a flat stand-in built on the `Buckets` primitive (same name, props, six frames, and alt text). When voxel-engine Task 6 lands on `main`, the figure body is swapped for the `VoxelScene` version, with no content or ID changes. Task 9 stays open in the tracker as "voxel swap pending". The lesson's text, pool, and figures are written and fact-checked in the Hash Maps phase.
+
 Depends on the design-system figure primitives (design-system Task 10: `Figure`, `Label`, `Box`, `Arrow`, `Line`, `Buckets`, `Gauge`, and `Tree` from `@/ui`), the voxel engine's `VoxelScene` from `@/engine/react` (voxel-engine Task 6, for `bucketScene`), and code-examples' reference example files. If any of them hasn't merged into this branch, wait for it. Don't write local copies.
 
 **Files:** create `content/path.yaml`, `content/courses/data-structures/course.yaml`, `content/courses/data-structures/hash-maps/unit.yaml`, `.../collisions-and-load-factor/lesson.yaml`, `.../collisions-and-load-factor/figures.tsx`, `content/retired.yaml`, `content/released-ids.txt`, `src/content/reference-lesson.test.ts`, and `src/content/reference-figures.test.tsx`.
@@ -659,6 +661,8 @@ Depends on the design-system figure primitives (design-system Task 10: `Figure`,
 - `vitest.content.config.ts` merges the main config with `include: ['src/content/**/*.check.tsx']` and the node environment. `figure-refs.check.tsx` runs `checkFigureRefs(figureRefs, (id) => content.loadLessonFigures(id))` and fails with the issues printed through `formatIssue`.
 - `tests/e2e/route-list.ts` builds app-shell's route list from the catalog functions and includes `/mock/<id>` only when a mock exists. The routes and offline specs import it.
 
+- **Adjustment, approved by the lead as proxy (2026-12-16):** Task 10 doesn't wait on Task 9 (and so not on voxel-engine Task 6). It is built against Hash Maps lessons 1 and 3, with `path.yaml`, `course.yaml`, and `unit.yaml` from Task 9 Step 3 (listing the lessons that exist). The 9-step assertion for `collisions-and-load-factor` and the matching `listLessonParams()` entry are swapped in when Task 9 lands. This lets Lessons and Path home start on the content API.
+
 - [ ] **Step 1: Write the failing tests.** `catalog.test.ts`: `listLessonParams()` contains `{ course: 'data-structures', unit: 'hash-maps', lesson: 'collisions-and-load-factor' }`, `listMockParams()` is `[]`, and `(await content.loadLesson('collisions-and-load-factor')).steps` has 9 entries. The routes spec reads its URLs from `route-list.ts`.
 - [ ] **Step 2:** `npx vitest run src/content/catalog.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** implement.
@@ -694,6 +698,6 @@ Depends on the design-system figure primitives (design-system Task 10: `Figure`,
 - [x] Task 6: Released IDs and retired.yaml
 - [x] Task 7: Figure registry and checks
 - [x] Task 8: Emit, CLI, and the content API
-- [ ] Task 9: Port "Collisions and load factor" (fact-check approval recorded here)
-- [ ] Task 10: Wire content into the app and `verify`
+- [ ] Task 9: Port "Collisions and load factor" (lesson text, pool, and 11 figures written and fact-checked in the Hash Maps phase; only the voxel swap of `bucketScene` is pending on voxel-engine Task 6. The fact-check approval and change list are in `hash-maps/hash-maps.md`)
+- [x] Task 10: Wire content into the app and `verify` (approved by the lead as proxy (2026-12-16) to build against the real three-lesson tree. Break-it: `kind: explian` fails with `lesson.yaml:39:11 Unknown step kind`, a tab with `lesson.yaml:40:1 Tab character. Indent with spaces.`, and figure `coatz` passes `content:build` by design and fails `content:check` with `lesson.yaml:35:13 Figure "coatz" isn't in figures.tsx`. `next build` accepted the empty `/mock/[mock]` params. Deviations: `offline.spec.ts` doesn't exist yet, so only `routes.spec.ts` uses `route-list.ts`; `vitest.content.config.ts` spreads the base config because `mergeConfig` re-ran the whole suite; `catalog.ts` reads `./generated/catalog.ts` directly so the store worker stays light)
 - [ ] Task 11: Authoring guide and lesson template

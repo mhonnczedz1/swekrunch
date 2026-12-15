@@ -1,0 +1,648 @@
+id: sets-counting-and-grouping
+title: Sets, counting, and grouping
+summary: Pick the right hash map for "seen it?", "how many?", and "which go together?".
+sources:
+  - title: "Python docs: built-in types (dict, set, and ordering)"
+    url: "https://docs.python.org/3/library/stdtypes.html"
+  - title: "Python docs: collections (Counter and defaultdict)"
+    url: "https://docs.python.org/3/library/collections.html"
+  - title: "The Go specification: for statements and map types"
+    url: "https://go.dev/ref/spec"
+  - title: "Go blog: Go maps in action"
+    url: "https://go.dev/blog/maps"
+  - title: "MDN: Map.groupBy()"
+    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/groupBy"
+  - title: "MDN: Set"
+    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set"
+  - title: "Go standard library: maps and slices packages (Keys, Sorted)"
+    url: "https://pkg.go.dev/maps"
+  - title: "MDN: Object property order (integer keys first)"
+    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/keys"
+  - title: "Python docs: dict.fromkeys and dictionary order (new in 3.7)"
+    url: "https://docs.python.org/3/library/stdtypes.html#dict"
+concepts:
+  - { id: picking-a-structure, title: Picking a structure }
+  - { id: sets, title: Sets }
+  - { id: counting, title: Counting }
+  - { id: grouping, title: Grouping }
+  - { id: iteration-order, title: Iteration order }
+  - { id: composite-keys, title: Composite keys }
+steps:
+  - id: hook
+    kind: hook
+    title: Three bins, three questions
+    body: |
+      :::analogy
+      **Picture a building site where bolts arrive one at a time.** Three bins stand by the gate. The first bin answers *have I seen this size before?* A bolt goes in only if its size is new. The second bin holds a tally card for each size, so you can say how many of each arrived. The third bin has a crate for each size, holding the bolts themselves.
+      :::
+
+      Same bolts, three different questions, three different bins. In code, each bin is a hash map in a different costume. A set remembers what it has seen. A map of counts remembers how many. A map of lists remembers which ones go together.
+
+      [[figure]]
+
+      Every bin finds its slot by hashing the key, so each answer comes back fast on average. This lesson is about picking the right bin for the question.
+    figure:
+      name: bins
+      caption: "Fig. 1 · Three bins, one for each question"
+  - id: sets
+    kind: explain
+    title: A set is a map with no values
+    body: |
+      A **set** keeps each key once and answers one question: is this key in here? Under the hood it is a hash map that stores keys and skips the values. Add, check, and remove each take O(1) on average. When every key piles into one bucket the worst case is O(n), as the collisions lesson showed.
+
+      [[figure]]
+
+      - Python has `set`, with `add`, `in`, and `discard`.
+      - JavaScript has `Set`, with `add`, `has`, and `delete`.
+      - Go has no set type. Programs use a map such as `map[string]struct{}`, where `struct{}` is a value that takes no space. `map[string]bool` works too.
+
+      Why not just keep a list? Asking a list "do you hold this?" means scanning it, which is O(n). Checking m values against a list of n costs about n times m steps. Build a set first and it costs about n plus m, building included. Building is O(n) work itself, so for a single check, just scan.
+    figure:
+      name: setVsMap
+      caption: "Fig. 2 · A set is the keys of a map, with the values left out"
+  - id: first-repeat
+    kind: build
+    body: |
+      Write `first_repeat(items)`: return the first item that shows up a second time, or nothing if every item is new. A set remembers what the loop has already seen. Two of the blocks below do not belong.
+    puzzle:
+      prompt: Put the blocks in order. Two blocks are decoys.
+      blocks:
+        - { id: d, text: add item to seen, indent: 1 }
+        - { id: f, text: "if item is in items, return item", indent: 1, distractor: "Every item is in its own list, so this returns the very first item every time." }
+        - { id: b, text: for each item in items, indent: 0 }
+        - { id: e, text: return nothing, indent: 0 }
+        - { id: g, text: remove item from seen, indent: 1, distractor: "Removing the item makes the set forget it was seen, so no repeat is ever found." }
+        - { id: a, text: seen = empty set, indent: 0 }
+        - { id: c, text: "if item is in seen, return item", indent: 1 }
+      rules:
+        - { type: first, block: a, why: "The set has to exist before the loop can use it." }
+        - { type: indent, block: c, parent: b, why: "The check runs once for every item, so it belongs inside the loop." }
+        - { type: indent, block: d, parent: b, why: "Every item has to be added as the loop passes it, so the add belongs inside the loop." }
+        - { type: before, a: c, b: d, why: "Check before adding. Add first and every item looks like a repeat of itself." }
+        - { type: last, block: e, why: "Only after the loop ends without a repeat can the function return nothing." }
+      answer: [a, b, c, d, e]
+      hints:
+        - "Ask what has to exist before the loop starts, and what can only happen after it ends."
+        - "Inside the loop, ask the set about the item before you put the item in."
+  - id: counting
+    kind: explain
+    title: Counting with a map
+    body: |
+      To count, use a map from each key to a number. For every item, read its count, add one, and store it back. The catch is the first time: a new key has no count yet, so each language needs a default of 0.
+
+      [[figure]]
+
+      - **Python:** on a plain dict, `counts[w] += 1` raises a `KeyError` for a new word. Write `counts.get(w, 0) + 1` instead. Or let `collections.Counter` do the whole job, or use `defaultdict(int)`.
+      - **JavaScript:** `m.get(w)` gives `undefined` for a new key, and `undefined + 1` is `NaN`. Write `(m.get(w) ?? 0) + 1`.
+      - **Go:** a missing key reads as the zero value, so `counts[w]++` just works.
+
+      The result is called a tally. It has one key per different word, however many words came in.
+    figure:
+      name: tallyTable
+      caption: "Fig. 3 · Three words become a tally of two keys"
+      props:
+        words: [fir, ash, fir]
+        counts:
+          - [fir, 2]
+          - [ash, 1]
+  - id: scg-check-1
+    kind: check
+    concept: counting
+    difficulty: 1
+    question: How many keys does the tally map hold at the end?
+    body: |
+      Count how often each word appears in this list, and keep the counts in a map from word to number.
+
+      [[figure]]
+    figure:
+      name: wordList
+      caption: "Fig. 4 · Five words, still to be counted"
+      props:
+        words: [oak, elm, oak, ash, oak]
+    options:
+      - id: a
+        text: "5, one key per word in the list"
+        why: "That counts the words in the list. A key appears once however often its word repeats, so oak is one key."
+      - id: b
+        text: "3, one key per different word"
+        why: "The keys are oak, elm, and ash. The counts are 3, 1, and 1."
+      - id: c
+        text: "1, only oak repeats"
+        why: "Words that appear once get a key too, with a count of 1."
+      - id: d
+        text: "8, the words plus their counts"
+        why: "Counts are values, not keys."
+    answer: b
+    hints:
+      - "A key is a different word, not a word in the list."
+      - "Cross out each repeat of a word you have already counted."
+    again:
+      question: "Same job, new list. How many keys does the tally map hold at the end?"
+      figure:
+        name: wordList
+        caption: "Fig. 5 · Six words, still to be counted"
+        props:
+          words: [ash, fir, ash, elm, pine, ash]
+      options:
+        - id: a
+          text: "6, one key per word in the list"
+          why: "That counts the words in the list. Repeats share one key."
+        - id: b
+          text: "1, only ash repeats"
+          why: "Words that appear once get a key too."
+        - id: c
+          text: "4, one key per different word"
+          why: "The keys are ash, fir, elm, and pine."
+        - id: d
+          text: "10, the words plus their counts"
+          why: "Counts are values, not keys."
+      answer: c
+  - id: grouping
+    kind: see
+    title: Grouping with a map of lists
+    body: |
+      Grouping is counting's cousin. The value for each key is a list instead of a number. Here the key is a word's length. A new word goes to the end of its length's list, and a length never seen before starts a new list.
+
+      [[figure]]
+
+      - **Python:** `groups.setdefault(k, []).append(w)`, or a `defaultdict(list)`.
+      - **JavaScript:** get or create the array on a `Map`, or call the built-in `Map.groupBy`.
+      - **Go:** `groups[k] = append(groups[k], w)`. Appending to the empty slice of a missing key is fine.
+    figure:
+      name: groupRows
+      caption: "Fig. 6 · Words filed under their length, one at a time"
+    frames:
+      - note: "`fig` has 3 letters, so a list starts under 3."
+        props: { words: [fig], hot: 0 }
+      - note: "`pear` has 4 letters. Nothing is under 4 yet, so a new list starts."
+        props: { words: [fig, pear], hot: 1 }
+      - note: "`kiwi` is 4 letters too, so it joins the end of the list under 4."
+        props: { words: [fig, pear, kiwi], hot: 2 }
+      - note: "`plum` joins the same list. Inside a group the words stay in arrival order."
+        props: { words: [fig, pear, kiwi, plum], hot: 3 }
+      - note: "`nut` goes back to the list under 3, behind `fig`."
+        props: { words: [fig, pear, kiwi, plum, nut], hot: 4 }
+  - id: scg-check-2
+    kind: check
+    concept: grouping
+    difficulty: 2
+    question: Which words does the group for length 3 hold, in order?
+    body: |
+      Group these words by length, in a map from length to a list of words.
+
+      [[figure]]
+    figure:
+      name: wordList
+      caption: "Fig. 7 · Five words, still to be grouped"
+      props:
+        words: [oak, pine, elm, fir, birch]
+    options:
+      - id: a
+        text: "oak, pine, birch"
+        why: "Those are the first words of three different groups, not one group."
+      - id: b
+        text: "elm, fir, oak"
+        why: "Sorted order. A group keeps the order the words arrived in, so oak comes first."
+      - id: c
+        text: "oak, elm, fir, pine"
+        why: "pine has 4 letters, so it belongs to the group for length 4."
+      - id: d
+        text: "oak, elm, fir"
+        why: "All three have 3 letters, and they appear in the list in this order."
+    answer: d
+    hints:
+      - "First pick out every word with exactly 3 letters."
+      - "Put them in the order they appear in the list, not alphabetical order."
+    again:
+      question: In this list, which words land in the group for length 3, in order?
+      figure:
+        name: wordList
+        caption: "Fig. 8 · Five more words, still to be grouped"
+        props:
+          words: [ash, plum, fig, lime, elm]
+      options:
+        - id: a
+          text: "ash, elm, fig"
+          why: "Sorted order. A group keeps arrival order, so fig comes before elm."
+        - id: b
+          text: "ash, fig, elm, plum"
+          why: "plum has 4 letters, so it belongs to the group for length 4."
+        - id: c
+          text: "ash, fig, elm"
+          why: "All three have 3 letters, and they arrive in this order."
+        - id: d
+          text: "ash, plum, lime"
+          why: "That mixes two groups: plum and lime have 4 letters, so they do not belong with the 3-letter words."
+      answer: c
+  - id: iteration-order
+    kind: explain
+    title: Which key comes out first?
+    body: |
+      Loop over a map and some key comes first. Which one depends on the language.
+
+      [[figure]]
+
+      - **Python `dict`:** insertion order, guaranteed since 3.7. Updating a key keeps its place. Delete a key and add it again and it moves to the end. A Python `set` makes no promise about order.
+      - **JavaScript `Map` and `Set`:** insertion order. A plain object is different: keys that look like non-negative whole numbers come first, in ascending order, then the rest in insertion order.
+      - **Go:** the order is unspecified, and the runtime varies it on purpose so no program can lean on it.
+
+      A hash map keeps no sorted order. If you need keys sorted, sort them when you need them, for example `slices.Sorted(maps.Keys(m))` in Go. For "the smallest key above x" all the time, use a tree-based map instead.
+    figure:
+      name: orderRuns
+      caption: "Fig. 9 · The same keys, looped over in each language"
+      props: { show: all }
+  - id: scg-check-3
+    kind: check
+    concept: iteration-order
+    difficulty: 2
+    question: Why do the keys come out in a different order each run?
+    body: |
+      A Go program fills a map the same way every time. It then loops over it with `for k := range m` and prints each key. Run it twice and the keys can come out in different orders.
+
+      [[figure]]
+    figure:
+      name: orderRuns
+      caption: "Fig. 10 · Two runs of the same loop"
+      props: { show: neutral }
+    options:
+      - id: a
+        text: "Go keeps keys in insertion order until the map grows, then shuffles them"
+        why: "Go does not keep insertion order at any size, and even a tiny map can vary."
+      - id: b
+        text: "Go sorts keys by their hash, and the sort is unstable"
+        why: "Go does not sort the keys. It makes no promise about order at all."
+      - id: c
+        text: "Go leaves map order unspecified and varies it on purpose"
+        why: "The spec gives no order, and the runtime changes it so nobody depends on it."
+      - id: d
+        text: "The program adds the keys in a different order on every run"
+        why: "The program fills the map the same way each time. The loop is what varies."
+    answer: c
+    hints:
+      - "The program does the same thing each run, so the difference comes from the language."
+      - "Think about what Go promises, and what it does so you cannot rely on a guess."
+    again:
+      question: A Go loop over a map prints keys in a different order each run. What should the program do if it needs a fixed order?
+      options:
+        - id: a
+          text: "Loop twice and keep the order the second run gives"
+          why: "Neither run is promised to match the next one."
+        - id: b
+          text: "Collect the keys, sort them, then loop over those"
+          why: "Sorting gives an order the program controls."
+        - id: c
+          text: "Use a smaller map, since small maps keep a steady order"
+          why: "Even a map with two keys can vary."
+        - id: d
+          text: "Insert the keys in alphabetical order before looping"
+          why: "Adding order has no effect on a Go loop."
+      answer: b
+  - id: tally-and-group
+    kind: example
+    title: Tally and group in code
+    body: |
+      The same two functions in every tab. `tally` is the counting from before. `group_by_length` (`groupByLength` in JavaScript, `GroupByLength` in Go) is the grouping.
+
+      [[figure]]
+
+      Feed `tally` the list oak, elm, oak, ash, oak and it returns oak 3, elm 1, ash 1. Feed the grouper oak, pine, elm, fir, birch and it returns 3: oak, elm, fir, then 4: pine, then 5: birch.
+
+      The code shows the plain idioms so every move is visible. In real code, reach for `Counter`, `defaultdict(list)`, and `Map.groupBy`. Each word is handled once, with O(1) average map work, so both functions run in O(n) on average for n short words.
+    figure:
+      name: trace
+      caption: "Fig. 11 · What each function builds, word by word"
+      props:
+        words: [oak, elm, oak, ash, oak]
+        counts:
+          - [oak, 3]
+          - [elm, 1]
+          - [ash, 1]
+        groupWords: [oak, pine, elm, fir, birch]
+        groups:
+          - [3, [oak, elm, fir]]
+          - [4, [pine]]
+          - [5, [birch]]
+    pseudo: |
+      tally(words):
+        counts = empty map
+        for each word in words:
+          counts[word] = (counts[word] or 0) + 1
+        return counts
+
+      group by length(words):
+        groups = empty map
+        for each word in words:
+          add word to the list at groups[length of word]
+        return groups
+  - id: point-keys
+    kind: probe
+    question: "You need to count how often each (x, y) point appears. What do you use as the key?"
+    body: |
+      A robot reports its position after every move as two numbers. You want to know how many times it stood on each point. Think about your answer first, then reveal it.
+
+      [[figure]]
+    figure:
+      name: pointKeys
+      caption: "Fig. 12 · Two numbers, one key"
+    answer: |
+      Use one key that holds both numbers and is hashable.
+
+      - **Python:** a tuple, `(x, y)`. A list can't be a key.
+      - **Go:** a struct with two fields, or an array such as `[2]int{x, y}`.
+      - **JavaScript:** an array won't work, because a `Map` matches arrays by identity, so `m.get([2, 3])` finds nothing. Join the numbers into a string such as `` `${x},${y}` ``.
+
+      Keep a separator in the joined string. Without one, the points (1, 23) and (12, 3) both become `"123"` and share a count.
+    points:
+      - "Picks a key that holds both numbers, such as a tuple in Python"
+      - "Notes that JavaScript arrays match by identity, so it joins the numbers into a string"
+      - "Keeps a separator so (1, 23) and (12, 3) stay different keys"
+      - "Counts with the same get-or-default pattern as any tally"
+  - id: seen-it-use-a-set
+    kind: rule
+    spot: true
+    text: "Asked \"seen it?\", reach for a set. Asked \"how many?\" or \"which go together?\", reach for a map of counts or lists."
+    figure:
+      name: seenSet
+      caption: "Fig. 13 · The question tells you which bin to pick"
+pool:
+  - id: scg-pool-1
+    concept: picking-a-structure
+    format: match
+    difficulty: 1
+    question: Match each question about a stream of values to the structure that answers it.
+    pairs:
+      - { left: "Have I seen this value before?", right: "A set" }
+      - { left: "How many times did each value appear?", right: "A map from each value to its count" }
+      - { left: "Which values share a trait?", right: "A map from each trait to a list of values" }
+      - { left: "What is the third value in the input?", right: "A plain list" }
+    why: "A set remembers membership, a map of counts remembers how many, and a map of lists remembers groups. Position is something only a list keeps."
+  - id: scg-pool-2
+    concept: picking-a-structure
+    difficulty: 2
+    question: "A program needs its keys in sorted order, again and again. What fits?"
+    options:
+      - id: a
+        text: "A hash map, which hands keys back smallest first"
+        why: "A hash map keeps no sorted order. Python and JavaScript give insertion order, and Go gives no fixed order."
+      - id: b
+        text: "A set, which puts each new value into its sorted place"
+        why: "A set keeps no sorted order either."
+      - id: c
+        text: "A map of counts, which sorts its keys as it counts"
+        why: "Counting changes values, not key order."
+      - id: d
+        text: "A tree map, or sort the keys each time you need them"
+        why: "Sorting on demand or a tree-based map both give sorted keys."
+    answer: d
+  - id: scg-pool-3
+    concept: picking-a-structure
+    format: truefalse
+    difficulty: 3
+    question: "Building a set first always makes a single membership check faster."
+    answer: false
+    why: "Building the set costs O(n), the same as scanning the list once. For one check, the scan is no slower."
+  - id: scg-pool-4
+    concept: sets
+    format: truefalse
+    difficulty: 1
+    question: "A set holds each value at most once."
+    answer: true
+    why: "Adding a value that is already there changes nothing."
+  - id: scg-pool-5
+    concept: sets
+    difficulty: 1
+    question: "Go has no set type. What do Go programs usually use as one?"
+    options:
+      - id: a
+        text: "The `sets` package that ships with the standard library"
+        why: "The standard library has no such package."
+      - id: b
+        text: "A map whose values are empty structs, or bools"
+        why: "`map[string]struct{}` stores only keys, and `map[string]bool` works too."
+      - id: c
+        text: "A slice that is scanned for each check"
+        why: "That works but gives O(n) checks, not the fast checks a set is for."
+      - id: d
+        text: "A channel that holds each value once"
+        why: "Channels pass values between goroutines. They do not do membership checks."
+    answer: b
+  - id: scg-pool-6
+    concept: sets
+    difficulty: 2
+    question: 'In Python, what does `list(dict.fromkeys(["b", "a", "b", "c"]))` give?'
+    options:
+      - id: a
+        text: '`["a", "b", "c"]`'
+        why: "That is sorted order. A dict keeps first-seen order, not sorted order."
+      - id: b
+        text: '`["a", "c"]`'
+        why: "Repeated keys are kept once, not dropped."
+      - id: c
+        text: '`["b", "a", "c"]`'
+        why: "Keys keep first-seen order, and the second b adds nothing."
+      - id: d
+        text: '`["b", "a", "b", "c"]`'
+        why: "A dict holds each key once, so the repeat is gone."
+    answer: c
+  - id: scg-pool-7
+    concept: iteration-order
+    difficulty: 3
+    question: 'In Python, you build `s = {"pear", "fig", "plum"}` and print it. In what order do the items appear?'
+    options:
+      - id: a
+        text: "The order they were written, as in a dict"
+        why: "A dict promises that. A set does not."
+      - id: b
+        text: "Alphabetical order, since sets keep their items tidy"
+        why: "Sets do not sort."
+      - id: c
+        text: "No guaranteed order, and it can change between runs"
+        why: "A set promises no order. Python varies string hashes between runs, which can reshuffle it."
+      - id: d
+        text: "Shortest item first, then by arrival"
+        why: "Sets do not look at length."
+    answer: c
+  - id: scg-pool-8
+    concept: counting
+    difficulty: 1
+    question: "You tally the words oak, elm, oak. What does the map hold?"
+    options:
+      - id: a
+        text: "oak 1, elm 2"
+        why: "The counts are swapped. oak appears twice."
+      - id: b
+        text: "oak 3, elm 1"
+        why: "oak appears twice, not three times."
+      - id: c
+        text: "oak 1, elm 1"
+        why: "That is what a set remembers. A tally also adds up repeats."
+      - id: d
+        text: "oak 2, elm 1"
+        why: "oak appears twice and elm once."
+    answer: d
+  - id: scg-pool-9
+    concept: counting
+    difficulty: 2
+    question: "In Python, `counts` is a plain dict, `{}`. What does `counts[w] += 1` do for a word it has not seen?"
+    options:
+      - id: a
+        text: "Adds the word and sets its count to 1"
+        why: "That happens with `defaultdict(int)` or `Counter`, not a plain dict."
+      - id: b
+        text: "Adds the word and sets its count to 0"
+        why: "A plain dict has no default value to start from."
+      - id: c
+        text: "Raises a `KeyError` for the new word"
+        why: "The `+=` has to read the old value first, and a plain dict raises `KeyError` on a missing key."
+      - id: d
+        text: "Skips the new word and moves on"
+        why: "Python does not skip silently."
+    answer: c
+  - id: scg-pool-10
+    concept: counting
+    difficulty: 2
+    question: "In JavaScript, `m` is a `Map`. What does `m.set(w, m.get(w) + 1)` do for a word it has not seen?"
+    options:
+      - id: a
+        text: "Stores 1"
+        why: "`m.get(w)` is `undefined`, and `undefined + 1` is not 1."
+      - id: b
+        text: "Throws a `TypeError`"
+        why: "Adding to `undefined` does not throw. It gives a number."
+      - id: c
+        text: "Stores `undefined`"
+        why: "The addition happens first, so the stored value is a number."
+      - id: d
+        text: "Stores `NaN`"
+        why: "`undefined + 1` is `NaN`, and that is what gets stored. Use `?? 0` to avoid it."
+    answer: d
+  - id: scg-pool-11
+    concept: counting
+    format: truefalse
+    difficulty: 2
+    question: "In Go, `counts[w]++` works for a word that is not in the map yet."
+    answer: true
+    why: "A missing key reads as the zero value, 0 for an int map, so the increment stores 1."
+  - id: scg-pool-12
+    concept: grouping
+    difficulty: 1
+    question: "What does a grouping map hold for each key?"
+    options:
+      - id: a
+        text: "A count of how many items sit under that key"
+        why: "That is a counting map."
+      - id: b
+        text: "Only the last item that was added under that key"
+        why: "A plain map would overwrite earlier items and lose them."
+      - id: c
+        text: "A list of the items that share that key"
+        why: "Each new item is added to the end of its key's list."
+      - id: d
+        text: "A flag saying the key was seen"
+        why: "That is a set."
+    answer: c
+  - id: scg-pool-13
+    concept: grouping
+    difficulty: 2
+    question: "In Go, `groups` is a `map[int][]string`. What does `groups[n] = append(groups[n], w)` do when `n` is a new key?"
+    options:
+      - id: a
+        text: "It panics, since there is no slice at `groups[n]` yet"
+        why: "A missing key reads as a nil slice, and reading it is safe."
+      - id: b
+        text: "It works, because append accepts a nil slice"
+        why: "`append` on a nil slice returns a new one holding the item."
+      - id: c
+        text: "It does not compile until the key is created first"
+        why: "Go allows this. The compiler does not care whether the key exists."
+      - id: d
+        text: "It stores nothing, because append ignores a missing key"
+        why: "The assignment stores the new slice under the key."
+    answer: b
+  - id: scg-pool-14
+    concept: grouping
+    format: match
+    difficulty: 3
+    question: Match each language to a way of grouping items by key.
+    pairs:
+      - { left: "Python", right: "`defaultdict(list)`, then `groups[k].append(v)`" }
+      - { left: "JavaScript", right: "`Map.groupBy(items, fn)`" }
+      - { left: "Go", right: "`groups[k] = append(groups[k], v)`" }
+    why: "Each fits its language: `defaultdict` makes the empty list, `Map.groupBy` is built in, and Go's append works on a nil slice."
+  - id: scg-pool-15
+    concept: iteration-order
+    format: truefalse
+    difficulty: 1
+    question: "Looping over a Go map visits the keys in the order they were added."
+    answer: false
+    why: "Go leaves the order unspecified and varies it on purpose."
+  - id: scg-pool-16
+    concept: iteration-order
+    format: truefalse
+    difficulty: 3
+    question: "Since Python 3.7, looping over a dict gives its keys in the order they were inserted."
+    answer: true
+    why: "That is a language guarantee. A key that is deleted and added again counts as inserted again, so it moves to the end."
+  - id: scg-pool-17
+    concept: composite-keys
+    difficulty: 1
+    question: "In Python, which key suits counting visits to the point (2, 3)?"
+    options:
+      - id: a
+        text: "The list `[2, 3]`"
+        why: "A list is unhashable and raises a `TypeError`."
+      - id: b
+        text: "The number 5, the sum of the two"
+        why: "(1, 4) also sums to 5, so different points would share a key."
+      - id: c
+        text: "The tuple `(2, 3)`"
+        why: "A tuple of numbers is hashable and equal points match."
+      - id: d
+        text: "The set `{2, 3}`"
+        why: "A set is unhashable, and it would lose which number is x."
+    answer: c
+  - id: scg-pool-18
+    concept: composite-keys
+    difficulty: 2
+    question: "In JavaScript, `m` is a `Map`. What does `m.get([2, 3])` give right after `m.set([2, 3], 1)`?"
+    options:
+      - id: a
+        text: "`1`, since both arrays hold the same values"
+        why: "A `Map` compares arrays by identity, not contents."
+      - id: b
+        text: "A `TypeError`, since arrays cannot be keys"
+        why: "Arrays are allowed as keys. They just match by identity."
+      - id: c
+        text: "`NaN`, since the lookup is ambiguous"
+        why: "A missing key gives `undefined`."
+      - id: d
+        text: "`undefined`, since the arrays are different objects"
+        why: "Each `[2, 3]` is a new object, so the lookup finds nothing."
+    answer: d
+  - id: scg-pool-19
+    concept: composite-keys
+    difficulty: 3
+    question: "You build a string key by joining the two numbers with no separator. How do the points (1, 23) and (12, 3) behave?"
+    options:
+      - id: a
+        text: "They stay apart, since the first numbers 1 and 12 differ"
+        why: "Joined, the first parts disappear into one string."
+      - id: b
+        text: "They stay apart, since 1 plus 23 is 24 and 12 plus 3 is 15"
+        why: "Joining glues the digits together. It does not add them."
+      - id: c
+        text: "A runtime error, since a join needs a separator"
+        why: "Joining without a separator is allowed. That is the problem."
+      - id: d
+        text: 'They collide on the same key, "123"'
+        why: "Both give the digits 1, 2, 3 in a row, so they share a count."
+    answer: d
+questions:
+  - q: "Is a list really too slow for a handful of items?"
+    a: "No. For a few items a scan is fast enough, and a list is simpler. A set pays off when the list grows or you check many times."
+  - q: "Should I use `Counter` instead of writing the loop?"
+    a: "In Python, yes, when all you need is a tally. `Counter(words)` builds it in one line. Writing the loop shows what it does, which is why the example does it by hand."
+  - q: "Can I keep a map's keys sorted?"
+    a: "Not in a hash map. Sort the keys when you need them, or use a tree-based map."
+  - q: "Can any value be a set member or a key?"
+    a: "It has to be hashable, as in the first lesson. Python lists and sets are not. In Go the type has to be comparable. JavaScript accepts any value, but compares objects by identity, not contents."

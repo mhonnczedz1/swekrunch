@@ -107,7 +107,7 @@ Security concepts and threat scenarios: authentication and sessions, common web 
 ## Tracker
 
 - [x] Outline approved by the lead as proxy (2026-12-15); the user can revise it when back
-- [ ] Hash Maps
+- [x] Hash Maps (written and fact-checked 2026-12-16; awaiting the user's read-through)
 - [ ] Arrays and Strings
 - [ ] Big-O
 - [ ] Linked Lists, Stacks, and Queues
