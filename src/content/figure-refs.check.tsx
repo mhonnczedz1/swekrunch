@@ -8,4 +8,4 @@ import { content } from './index.ts';
 it('every figure ref in every lesson is valid', async () => {
   const issues = await checkFigureRefs(figureRefs, (id) => content.loadLessonFigures(id));
   expect(issues.map(formatIssue)).toEqual([]);
-});
+}, 30_000); // imports every lesson's figures (and the voxel engine), which is slow on a cold or busy machine
