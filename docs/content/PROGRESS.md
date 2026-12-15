@@ -34,3 +34,4 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 | Content format | `content-format/content-format.md` | in progress, 8 of 11 tasks (Task 9 waits on Foundation) |
 | Code examples | `code-examples/code-examples.md` | done |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
+| Hash Maps unit | `hash-maps/hash-maps.md` | planned, waiting on the lead's approval |
