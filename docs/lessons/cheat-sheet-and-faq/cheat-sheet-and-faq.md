@@ -233,7 +233,7 @@ export const CHEAT_COPY: { ... };   // the table below
 - **Page:** the `h1`, the count, a labelled `<input type="search">`, a "Print or save as PDF" button (`window.print()`), and one `<section>` per course with an `h2`, then an `h3` per unit, then a list. Each item shows the rule text (`MdInline`, or the `highlight` parts as plain text with `<mark>` while a search is active), the spot label when `spot`, and the "From" link to `lessonHref`. The search filters on `inlineText(text)`. Items, units, and courses that don't match get `data-filtered`, which hides them on screen only. An `aria-live="polite"` line gives `matchCount` or `noMatch`. With no saved rules, the page shows `empty` and the `emptyLink` to `upNext`.
 - **Print** (`@media print`): one column, `Canvas` and `CanvasText`, every `data-filtered` item shown, and the search, buttons, and both app navs (`:global(nav[aria-label="Main"])`, `:global(nav[aria-label="Tabs"])`) hidden.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `joinSaved`: a saved ID missing from `rules` is dropped, and the order follows the place order, not `savedAt`.
   - `groupRules`: two units in one course give one course group with two unit groups, in catalog order.
   - Page: 3 saved rules in 2 units show 2 unit headings and "3 rules saved". The `spot` rule shows "How to spot it". Each "From" link has the lesson's href.
@@ -241,10 +241,10 @@ export const CHEAT_COPY: { ... };   // the table below
   - A saved rule content doesn't have is left out, and the count reads 2 of the 2 shown.
   - No saved rules: the empty text and a link to `upNext.href`.
   - `CheatSheetCard` with 12 rules reads `12 rules saved. Latest: "More than about 3/4 full? Grow the table."`
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/cheat-sheet`. Expected: FAIL.
-- [ ] **Step 3:** implement, with the styles approved in `22-cheat-sheet.html`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(cheat-sheet): page, print view, side panel card, and summary`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/cheat-sheet`. Expected: FAIL.
+- [x] **Step 3:** implement, with the styles approved in `22-cheat-sheet.html`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(cheat-sheet): page, print view, side panel card, and summary`.
 
 ### Task 6: The route, the lab, and Playwright (needs content-format Task 10; the end-to-end case needs lesson-player Task 13; offline needs app-shell Task 5)
 
