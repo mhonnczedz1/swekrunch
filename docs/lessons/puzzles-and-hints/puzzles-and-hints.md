@@ -134,15 +134,15 @@ The spec says hints used and reveals are logged with the result, but `lesson.che
 - Produces: `lesson.check` gains three optional fields: `hintsUsed` (0, 1, or 2), `revealed` (boolean), and `response` (`string | boolean | Record<string, string>`, the same union as `quiz.answer`). Absent means 0, false, and no answer recorded. Older payloads stay valid, and an older app accepts the new keys, because payloads are loose objects.
 - Documents for `lesson.puzzle`: a reveal is its own event with `correct: false`, `hintsUsed: 2`, `revealed: true`, and `attempt` = Check presses so far + 1.
 
-- [ ] **Step 1: Write the failing tests** in `events.test.ts`:
+- [x] **Step 1: Write the failing tests** in `events.test.ts`:
   - `checkPayload('lesson.check', { lesson: 'l', checkId: 'c', correct: true, attempt: 1, again: false })` still passes.
   - The same with `hintsUsed: 2, revealed: true, response: 'b'` passes, and so do `response: true` and `response: { '0': '1' }`.
   - `hintsUsed: 3` and `response: 4` throw `StoreError` with code `'invalid-event'`.
   - `expectTypeOf<PayloadOf<'lesson.check'>['hintsUsed']>().toEqualTypeOf<0 | 1 | 2 | undefined>()`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/events.test.ts`. Expected: FAIL on the new cases.
-- [ ] **Step 3:** add the three fields with `.optional()`, reusing the `hintsUsed` schema and the `quiz.answer` response union. Update both rows in the local-store doc.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(store): hint and answer fields on lesson.check`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/store/events.test.ts`. Expected: FAIL on the new cases.
+- [x] **Step 3:** add the three fields with `.optional()`, reusing the `hintsUsed` schema and the `quiz.answer` response union. Update both rows in the local-store doc.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(store): hint and answer fields on lesson.check`.
 
 ### Task 3: Hint levels, event builders, and plain inline text
 
@@ -171,16 +171,16 @@ export function checkRevealEvent(a: { lesson: string; checkId: string; again: bo
 
 - `checkAnswerEvent` sets `attempt` to 1, or 2 when `again` is true, and `hintsUsed: hintsUsedOf(level)`, `revealed: false`. `checkRevealEvent` sets `correct: false`, `attempt` the same way, `hintsUsed: 2`, `revealed: true`, and no `response`. `puzzleCheckEvent` sets `revealed: false` and `hintsUsed: hintsUsedOf(level)`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `requestHint`: (0, 1) is 1, (1, 2) is 2, (2, 3) is 3, (0, 3) is 0, (1, 1) is 1, and (3, 3) is 3. `hintsUsedOf(3)` is 2. `isRevealed(2)` is false.
   - `puzzleRevealEvent({ lesson: 'l', puzzleId: 'p', checksSoFar: 2 }).payload` equals `{ lesson: 'l', puzzleId: 'p', correct: false, attempt: 3, hintsUsed: 2, revealed: true }`, and with `checksSoFar: 0`, `attempt` is 1.
   - `checkAnswerEvent({ ..., again: true, level: 1, response: 'b' }).payload` has `attempt: 2`, `again: true`, `hintsUsed: 1`, and `response: 'b'`.
   - Every builder's payload passes `checkPayload(event.type, event.payload)`.
   - ``inlineText('Use **mod** and `x % n`, see [docs](https://example.org)')`` is `'Use mod and x % n, see docs'`. Plain text comes back unchanged.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/hints src/features/md`. Expected: FAIL.
-- [ ] **Step 3:** implement the four files.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(hints): hint levels and result payloads`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/hints src/features/md`. Expected: FAIL.
+- [x] **Step 3:** implement the four files.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(hints): hint levels and result payloads`.
 
 ### Task 4: `HintFlow`
 
@@ -208,17 +208,17 @@ export function HintFlow(props: {
 
 - `onRequest(next)` from `HintControl` calls `onLevel(requestHint(level, next))`. A ref remembers that the reveal was sent, so a second press before the parent re-renders doesn't call `onReveal` again. Mounting at level 3 never calls it.
 
-- [ ] **Step 1: Write the failing tests** (`createRoot`, `act`):
+- [x] **Step 1: Write the failing tests** (`createRoot`, `act`):
   - With a parent that keeps the level in state, three presses call `onLevel` with 1, 2, then 3, and `onReveal` once. The cards read "Hint 1", "Hint 2", and "Answer shown".
   - With a fixed `level={2}` and no re-render, two clicks on "Show the answer" call `onReveal` once.
   - Mounted at `level={3}`: no button, and `onReveal` isn't called.
   - `hints={['Use **mod**', 'b']}` shows the text "Use mod".
   - `done` hides the button and keeps the cards.
   - Type check: `expectTypeOf<HintLevel>().toEqualTypeOf<import('@/ui').HintLevel>()` with `import type`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/hints`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(hints): HintFlow over the design-system hint control`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/hints`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(hints): HintFlow over the design-system hint control`.
 
 ### Task 5: Puzzle model, pseudo-code keywords, copy, and the reference puzzle
 
@@ -280,7 +280,7 @@ export const REFERENCE_PUZZLE: Puzzle;
   - dropped `Dropped <text> at position <p> of <n>.` or `Put <text> back with the blocks.` cancelled `Cancelled. <text> is back where it was.`
 - `REFERENCE_PUZZLE` is the mockup's `BLOCKS` in bank order e, x, c, g, a, f, d, b (texts and the distractor `why` verbatim, `d` at indent 1), `prompt` "Put the pieces of put(key, value) in order", the mockup's `HINTS`, `answer` a, b, c, d, e, g, f, and 7 rules, each `why` from the mockup's `RULES`: `before a b`, `before b c`, `adjacent c d`, `before d e`, `before d g`, `before g f`, plus `before e f` with the why from content-format Task 9. It's test data only. The real lesson comes from content.
 
-- [ ] **Step 1: Write the failing tests** in `model.test.ts`:
+- [x] **Step 1: Write the failing tests** in `model.test.ts`:
   - `PuzzleSchema.parse(REFERENCE_PUZZLE)` succeeds and `validatePuzzle(REFERENCE_PUZZLE)` is `[]`.
   - `bankIds(REF, [])` is `['e','x','c','g','a','f','d','b']`, and `bankIds(REF, ['a','x'])` is `['e','c','g','f','d','b']`.
   - `toggleTap([], 'a')` is `['a']`, and `toggleTap(['a','b'], 'a')` is `['b']`.
@@ -293,10 +293,10 @@ export const REFERENCE_PUZZLE: Puzzle;
   - `requiredCount(REF)` is 7, and `canCheck` is false with 6 placed and true with 7.
   - `pseudoTokens('for each entry in bucket')` marks "for each" and "in" as keywords, `pseudoTokens('index')` has none, and `pseudoTokens('resize()')` marks "resize".
   - `announce` and `blockLabel` return the exact strings above for one case of each kind.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle`. Expected: FAIL.
-- [ ] **Step 3:** implement the four files.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(puzzle): placement model, keyboard carry, and copy`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/puzzle`. Expected: FAIL.
+- [x] **Step 3:** implement the four files.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(puzzle): placement model, keyboard carry, and copy`.
 
 ### Task 6: `BlockPuzzle` with tap, keyboard, and announcements (needs Task 1 approved)
 
