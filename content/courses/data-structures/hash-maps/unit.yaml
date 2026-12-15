@@ -1,0 +1,7 @@
+id: hash-maps
+title: Hash maps
+summary: How keys become buckets, what happens when they collide, and the everyday jobs of sets, counting, and grouping.
+lessons:
+  - how-hashing-works
+  - collisions-and-load-factor
+  - sets-counting-and-grouping

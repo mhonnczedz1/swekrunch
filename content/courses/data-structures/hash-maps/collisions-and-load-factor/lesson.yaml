@@ -1,0 +1,390 @@
+id: collisions-and-load-factor
+title: Collisions and load factor
+summary: Why hash map keys collide, how maps cope, and when a crowded table has to grow.
+sources:
+  - title: "Java SE docs: HashMap, with its 0.75 default load factor and resizing"
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
+  - title: "OpenJDK: HashMap.java, the source behind chains that turn into trees"
+    url: https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashMap.java
+  - title: "CPython: Objects/dictobject.c, open addressing and the usable fraction of a dict"
+    url: https://github.com/python/cpython/blob/main/Objects/dictobject.c
+  - title: "Python docs: PYTHONHASHSEED and hash randomization"
+    url: https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED
+concepts:
+  - { id: why-collisions, title: Why collisions happen }
+  - { id: chaining, title: Chaining }
+  - { id: open-addressing, title: Open addressing }
+  - { id: load-factor, title: Load factor }
+  - { id: resizing, title: Resizing }
+  - { id: worst-case, title: The worst case }
+steps:
+  - id: hook
+    kind: hook
+    title: The coat check
+    body: |
+      [[figure]]
+
+      :::analogy
+      **Picture a coat check with 5 hooks.** You hand over your coat, and the attendant turns your name into a hook number. Fast: no searching.
+
+      Then two people get the same hook number. Now what? The attendant clips the second coat's hanger onto the bottom of the first, so they hang in a chain. Finding a coat on that hook now means checking each coat in the chain.
+
+      That's a **collision**. Today: why they happen, how hash maps survive them, and when the map has to grow.
+      :::
+    figure:
+      name: coats
+      caption: 'Fig. 1 · "Ana" and "Ben" both turn into hook 2'
+      props: { hooks: 5, coats: [["Mia", 0], ["Ana", 2], ["Ben", 2], ["Leo", 3]] }
+  - id: why-collisions
+    kind: explain
+    title: Why collisions can't be avoided
+    body: |
+      A hash function turns a key into a number. To use that number as a bucket index, we take it **mod** the number of buckets, so it always lands inside the table.
+
+      [[figure]]
+
+      There are far more possible keys than buckets, so different keys *must* sometimes land in the same bucket. This is the pigeonhole principle: 6 coats and 5 hooks means at least one hook holds two.
+
+      :::card
+      **The point:** a good hash map doesn't prevent collisions. It makes them rare and cheap to handle.
+      :::
+    figure:
+      name: keys
+      caption: "Fig. 2 · 7 keys, 5 buckets: 2 and 4 must be shared, 1 stays empty"
+      props: { size: 5, keys: [["cat", 7], ["dog", 12], ["owl", 3], ["elk", 22], ["ant", 9], ["bee", 15], ["yak", 4]] }
+  - id: two-ways
+    kind: explain
+    title: Two ways to handle a collision
+    body: |
+      :::card Chaining
+      Each bucket holds a small list. Colliding keys go into the same list. Like several coats on one hook.
+
+      [[figure:chain]]
+      :::
+
+      :::card Open addressing
+      If a bucket is taken, try the next one (or another bucket by some rule) until you find a free one. Like using the next empty hook.
+
+      [[figure:open]]
+      :::
+
+      ## Load factor: how full the table is
+
+      **Load factor = items ÷ buckets.** As it rises, chains get longer (or probing takes longer), and lookups slow down.
+
+      [[figure]]
+
+      So real hash maps **resize** past a threshold: they allocate more buckets and re-place every item. Java's HashMap resizes at 0.75 by default. Python's dict keeps its table no more than about two-thirds full.
+    figure:
+      name: loadGauge
+      caption: "Fig. 5 · Load factor, with the resize line"
+      props: { value: 0.8, threshold: 0.75, label: "4 ÷ 5 = 0.8" }
+    figures:
+      chain:
+        name: chain
+        caption: "Fig. 3 · The chain grows down from bucket 2"
+        props: { size: 5, items: [["bee", 0], ["cat", 2], ["dog", 2], ["elk", 2], ["owl", 3]], hot: 2 }
+      open:
+        name: open
+        caption: 'Fig. 4 · "dog" and "elk" move to the next free bucket'
+        props: { size: 5, items: [["bee", 0], ["cat", 2], ["dog", 3], ["elk", 4]], hot: [3, 4], note: "2 is taken: try 3, then 4" }
+  - id: fill-up
+    kind: see
+    title: Watch a table fill up
+    body: |
+      Each block is one item. Items in the same bucket stack up: that stack is the chain.
+
+      [[figure]]
+    figure:
+      name: bucketScene
+      caption: "Fig. 6 · A table filling up, one key at a time"
+      alt: Hash table buckets with stacked items
+      props: { size: 5, items: [] }
+    frames:
+      - note: 'An empty table with 5 buckets. Load factor: 0 / 5 = 0.'
+        props: { items: [] }
+      - note: '"cat" hashes to 7. 7 mod 5 = 2, so it goes in bucket 2. Load factor: 1 / 5 = 0.2.'
+        props: { items: [["cat", 2]] }
+      - note: '"dog" hashes to 12. 12 mod 5 = 2. Collision: bucket 2 now holds a chain of two.'
+        props: { items: [["cat", 2], ["dog", 2]], hot: 2 }
+      - note: '"owl" hashes to 3. Bucket 3 is empty, so no collision. Load factor: 3 / 5 = 0.6.'
+        props: { items: [["cat", 2], ["dog", 2], ["owl", 3]] }
+      - note: '"elk" hashes to 22. 22 mod 5 = 2 again. Finding "elk" now means walking a chain of three.'
+        props: { items: [["cat", 2], ["dog", 2], ["owl", 3], ["elk", 2]], hot: 2 }
+      - note: 'Load factor 4 / 5 = 0.8 is past 0.75, so the table doubles to 10 buckets and everything is re-placed. The longest chain drops from 3 to 2.'
+        props: { items: [["cat", 7], ["dog", 2], ["owl", 3], ["elk", 2]], size: 10 }
+  - id: lf-check-1
+    kind: check
+    question: A table has 8 buckets and 7 items. It resizes when the load factor goes above 0.75. What is the load factor, and does it resize?
+    body: |
+      Count the buckets and the items in the picture, then compare with the resize line.
+    figure:
+      name: tableCheck
+      caption: "Fig. 7 · Count them: 8 buckets, 7 items"
+      props: { buckets: 8, items: 7 }
+    options:
+      - { id: a, text: "0.875, and yes, it resizes", why: "Right. 7 ÷ 8 = 0.875, which is above 0.75, so the table grows." }
+      - { id: b, text: "1.14, and yes, it resizes", why: "1.14 is 8 ÷ 7, the ratio upside down. Load factor is items ÷ buckets, and that is 0.875." }
+      - { id: c, text: "0.875, and no, it does not", why: "The load factor is right, but 0.875 is above 0.75, so the table does resize." }
+      - { id: d, text: "7, and no, it does not", why: "7 is only the item count. Divide it by the 8 buckets to get the load factor." }
+    answer: a
+    again:
+      question: A table has 16 buckets and 13 items. It resizes above 0.75. What is the load factor, and does it resize?
+      options:
+        - { id: a, text: "0.8125, and yes, it resizes", why: "Right. 13 ÷ 16 = 0.8125, which is above 0.75, so the table grows." }
+        - { id: b, text: "0.8125, and no, it does not", why: "The load factor is right, but 0.8125 is above 0.75, so the table does resize." }
+        - { id: c, text: "1.23, and yes, it resizes", why: "1.23 is 16 ÷ 13, the ratio upside down. Load factor is items ÷ buckets." }
+      answer: a
+    hints:
+      - Load factor is items divided by buckets. Count both in the picture.
+      - Work out 7 ÷ 8, then ask whether it is above 0.75.
+    concept: load-factor
+    difficulty: 1
+  - id: put-order
+    kind: build
+    body: |
+      Put the pieces of `put(key, value)` in order, for a table that uses chaining. One block doesn't belong.
+    puzzle:
+      prompt: Put the pieces of `put(key, value)` in order, and leave out the one that doesn't belong.
+      blocks:
+        - { id: e, text: "append (key, value) to bucket", indent: 0 }
+        - id: x
+          text: "set i = hash(key)"
+          indent: 0
+          distractor: "hash(key) can be any large number, so it can point past the end of the table. You need the mod."
+        - { id: c, text: "for each entry in bucket", indent: 0 }
+        - { id: g, text: "set count = count + 1", indent: 0 }
+        - { id: a, text: "set i = hash(key) mod size(buckets)", indent: 0 }
+        - { id: f, text: "if count / size(buckets) > 0.75: resize()", indent: 0 }
+        - { id: d, text: "if entry.key == key: set entry.value = value, return", indent: 1 }
+        - { id: b, text: "set bucket = buckets[i]", indent: 0 }
+      rules:
+        - { type: before, a: a, b: b, why: "You need the bucket index before you can pick the bucket." }
+        - { type: before, a: b, b: c, why: "Pick the bucket before looping over it." }
+        - { type: indent, block: d, parent: c, why: "The key check belongs inside the loop." }
+        - { type: before, a: d, b: e, why: "Check for an existing key before appending, or you get duplicates." }
+        - { type: before, a: d, b: g, why: "Only count a new entry after you know the key is not already there." }
+        - { type: before, a: g, b: f, why: "Update the count before checking whether to resize." }
+        - { type: before, a: e, b: f, why: "Append before resizing. A resize replaces the buckets, so the bucket you picked earlier is gone." }
+      answer: [a, b, c, d, e, g, f]
+      hints:
+        - "Think in this order: find the bucket, look for the key, add it if it is new, then decide whether to grow."
+        - "One block computes an index that can land outside the table. That is the one that does not belong."
+  - id: lookup
+    kind: example
+    title: Looking a key up, in your language
+    body: |
+      Same idea in every tab: find the bucket, then walk its chain.
+
+      [[figure]]
+
+      Average cost: `O(1)`. Worst case: `O(n)`, when everything lands in one chain. That's the next step. The hashes in the figure are the ones used in this lesson. The code uses its own hash, so its buckets come out differently.
+    figure:
+      name: trace
+      caption: 'Fig. 8 · get("elk") walks the chain until a key matches'
+      props: { bucket: 2, chain: ["cat", "dog", "elk"], target: elk }
+    pseudo: |
+      function get(table, key)
+        set bucket = table.buckets[hash(key) mod size(table.buckets)]
+        for each (k, v) in bucket
+          if k == key: return v
+        return nothing
+  - id: all-one-bucket
+    kind: probe
+    question: What happens if every key hashes to the same bucket?
+    body: |
+      An interviewer might ask this. Think about your answer first, then reveal.
+
+      [[figure]]
+    figure:
+      name: allInOne
+      caption: "Fig. 9 · The worst case: every key in bucket 2"
+      props: { size: 5, bucket: 2, keys: ["k1", "k2", "k3", "k4", "k5", "k6"] }
+    answer: |
+      **Every lookup walks one long chain, so it's `O(n)` instead of `O(1)` on average.**
+
+      Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't pick colliding keys on purpose; or, like Java's HashMap, turn a very long chain into a small balanced tree so the worst case becomes `O(log n)`.
+    answerFigure:
+      name: chainVsTree
+      caption: "Fig. 10 · Same 7 keys: a long chain vs. a balanced tree"
+      props: { count: 7 }
+    points:
+      - Names the change from O(1) on average to O(n) in the worst case.
+      - Names at least one defense, such as a good hash, a random seed, or trees for long chains.
+  - id: resize-at-three-quarters
+    kind: rule
+    text: More than about 3/4 full? Grow the table.
+    body: |
+      Doubling the size on each resize keeps the average insert O(1), even though a single resize is O(n).
+    figure:
+      name: resize
+      caption: "Fig. 11 · Doubling shortens the chain from 3 to 2"
+      props:
+        threshold: 0.75
+        before: { size: 5, items: [["cat", 2], ["dog", 2], ["owl", 3], ["elk", 2]] }
+        after: { size: 10, items: [["cat", 7], ["dog", 2], ["owl", 3], ["elk", 2]] }
+questions:
+  - q: Why take the hash mod the number of buckets?
+    a: The hash can be any large number. Mod squeezes it into the range 0 to buckets minus 1, so it's always a valid index.
+  - q: Is a hash map lookup always O(1)?
+    a: On average, yes. In the worst case (everything in one bucket) it's O(n). Interviewers like hearing you say "average O(1)".
+  - q: Why not make the table huge from the start?
+    a: Most buckets would sit empty and waste memory. Growing as needed keeps memory proportional to the number of items.
+  - q: Is a resize slow?
+    a: That one insert is O(n), because every item is re-placed. Spread over all the inserts that came before it, the average stays O(1). This is called amortized cost.
+pool:
+  - id: lf-pool-1
+    concept: load-factor
+    difficulty: 1
+    question: A table has 12 buckets and holds 6 items. What is its load factor?
+    options:
+      - { id: a, text: "2.0", why: "That is 12 ÷ 6, the ratio upside down. Load factor is items ÷ buckets." }
+      - { id: b, text: "6.0", why: "6 is the item count. Divide it by the 12 buckets to get the load factor." }
+      - { id: c, text: "18.0", why: "Adding buckets and items does not give a ratio. Divide items by buckets." }
+      - { id: d, text: "0.5", why: "Right. 6 ÷ 12 = 0.5, so the table is half full." }
+    answer: d
+  - id: lf-pool-2
+    concept: load-factor
+    difficulty: 2
+    question: A table has 10 buckets and resizes when its load factor goes above 0.75. Which insert triggers the resize?
+    options:
+      - { id: a, text: "The 6th insert", why: "6 ÷ 10 = 0.6, which is still below 0.75." }
+      - { id: b, text: "The 7th insert", why: "7 ÷ 10 = 0.7, which is still below 0.75." }
+      - { id: c, text: "The 8th insert", why: "Right. 8 ÷ 10 = 0.8, the first count that goes above 0.75." }
+      - { id: d, text: "The 10th insert", why: "The table has already resized by then. 8 items give 0.8, which is above 0.75." }
+    answer: c
+  - id: lf-pool-3
+    concept: why-collisions
+    difficulty: 1
+    question: Why can't a hash map avoid collisions altogether?
+    options:
+      - { id: a, text: "A hash function picks buckets at random, so it sometimes repeats", why: "A hash function is not random. The same key always gets the same hash. Collisions come from having too few buckets." }
+      - { id: b, text: "There are far more possible keys than buckets", why: "Right. When more keys exist than buckets, some different keys must share a bucket." }
+      - { id: c, text: "The mod step sometimes lands outside the table", why: "Mod always lands inside the table. It is the step that makes the index valid." }
+      - { id: d, text: "Keys must be kept in sorted order, which forces repeats", why: "A hash map keeps no sorted order, and sorting would not cause collisions anyway." }
+    answer: b
+  - id: lf-pool-4
+    concept: why-collisions
+    difficulty: 1
+    question: A chaining table has 10 buckets and holds 11 keys. What must be true?
+    options:
+      - { id: a, text: "Some bucket holds at least 2 keys", why: "Right. With more keys than buckets, at least one bucket has to hold two or more." }
+      - { id: b, text: "Every bucket holds at least 1 key", why: "Not necessarily. One bucket could hold 2 keys while another stays empty." }
+      - { id: c, text: "At least one bucket is empty", why: "Not necessarily. Ten buckets could hold one key each, with the eleventh sharing one of them." }
+      - { id: d, text: "The table has already resized", why: "A table resizes by its load factor, and it can hold more keys than buckets before that." }
+    answer: a
+  - id: lf-pool-5
+    concept: chaining
+    difficulty: 1
+    format: truefalse
+    question: With chaining, a key that collides goes into the same bucket's list.
+    answer: true
+    why: Chaining keeps a small list in every bucket, and keys that land in the same bucket join that list.
+  - id: lf-pool-6
+    concept: chaining
+    difficulty: 2
+    question: A bucket holds cat, dog, and elk, in that order. A lookup of elk walks the chain from the front. How many keys does it check, counting elk itself?
+    options:
+      - { id: a, text: "2 keys", why: "It checks cat and dog, but elk is the third key, so it has not been found yet." }
+      - { id: b, text: "3 keys", why: "Right. It checks cat, then dog, then elk, and stops at the match." }
+      - { id: c, text: "4 keys", why: "There are only 3 keys in this bucket, and the walk stops at elk." }
+      - { id: d, text: "1 key", why: "One check only works when elk is first in the chain. Here it is last." }
+    answer: b
+  - id: lf-pool-7
+    concept: open-addressing
+    difficulty: 1
+    question: A table uses linear probing, which tries the next bucket, then the next. A key's home bucket is 4 and it is taken. Bucket 5 is free. Where does the key go?
+    options:
+      - { id: a, text: "Bucket 3", why: "Linear probing moves forward to the next bucket, not back." }
+      - { id: b, text: "Bucket 0", why: "Probing starts at the bucket after the taken one, and only wraps to the start at the end of the table." }
+      - { id: c, text: "Bucket 5", why: "Right. The next bucket after 4 is free, so the key goes there." }
+      - { id: d, text: "A list in bucket 4", why: "That is chaining. Open addressing never builds a list in a bucket." }
+    answer: c
+  - id: lf-pool-8
+    concept: open-addressing
+    difficulty: 2
+    question: A table has 8 buckets, numbered 0 to 7, and uses linear probing. A key's home bucket is 7 and it is taken. Bucket 0 is free. Where does the key go?
+    options:
+      - { id: a, text: "Bucket 8", why: "There is no bucket 8. The buckets end at 7." }
+      - { id: b, text: "Bucket 6", why: "Linear probing moves forward, not back." }
+      - { id: c, text: "Nowhere, the table has ended", why: "A free bucket exists. Probing wraps around the end to find it." }
+      - { id: d, text: "Bucket 0, by wrapping around", why: "Right. After the last bucket, probing continues from bucket 0." }
+    answer: d
+  - id: lf-pool-9
+    concept: open-addressing
+    difficulty: 3
+    question: A table has 4 buckets and holds 6 items. Which strategy could it be using?
+    options:
+      - { id: a, text: "Chaining, since buckets can hold lists", why: "Right. Each bucket holds a list, so a table can hold more items than buckets. Open addressing cannot, since each bucket holds one item." }
+      - { id: b, text: "Open addressing, since probing finds room", why: "Probing only finds a free bucket, and 4 buckets hold at most 4 items." }
+      - { id: c, text: "Either one, since both can grow past full", why: "Open addressing puts one item in each bucket, so its load factor can never pass 1." }
+      - { id: d, text: "Neither, since a table can't be over full", why: "A chaining table can be over full. Its load factor can pass 1." }
+    answer: a
+  - id: lf-pool-10
+    concept: resizing
+    difficulty: 1
+    format: truefalse
+    question: A resize keeps every item in the same bucket it was in.
+    answer: false
+    why: A resize changes the number of buckets, and the bucket is the hash mod that number, so items can move. That is why every item is re-placed.
+  - id: lf-pool-11
+    concept: resizing
+    difficulty: 2
+    question: A table grows from 5 buckets to 10. The keys cat, dog, owl, and elk have hashes 7, 12, 3, and 22. Which keys land in a different bucket?
+    options:
+      - { id: a, text: "All four keys", why: "Only one key moves. dog, owl, and elk stay put." }
+      - { id: b, text: "Only cat", why: "Right. cat goes from 7 mod 5 = 2 to 7 mod 10 = 7. The other three keep their buckets." }
+      - { id: c, text: "Only owl", why: "owl is 3 mod 5 = 3 and 3 mod 10 = 3, so it stays in bucket 3." }
+      - { id: d, text: "dog and elk", why: "dog is 12 mod 5 = 2 and 12 mod 10 = 2. elk is 22 mod 5 = 2 and 22 mod 10 = 2. Both stay in bucket 2." }
+    answer: b
+  - id: lf-pool-12
+    concept: resizing
+    difficulty: 3
+    question: A table adds a fixed 10 buckets on every resize, instead of doubling. Over many inserts, what is the average cost of an insert?
+    options:
+      - { id: a, text: "O(1)", why: "That only holds when the table doubles. With a fixed step, resizes keep coming at a steady pace." }
+      - { id: b, text: "O(log n)", why: "A resize costs O(n), and a fixed step makes resizes frequent, not logarithmic." }
+      - { id: c, text: "O(n)", why: "Right. A resize every few inserts re-places all n items, so the average insert costs O(n)." }
+      - { id: d, text: "O(n^2)", why: "O(n^2) is closer to the total cost of all the inserts. The average per insert is O(n)." }
+    answer: c
+  - id: lf-pool-13
+    concept: resizing
+    difficulty: 3
+    question: A table starts with 8 buckets and doubles whenever its load factor goes above 0.75. How many buckets does it have after 13 inserts?
+    options:
+      - { id: a, text: "8", why: "The 7th insert makes the load factor 7 ÷ 8 = 0.875, so the table has already grown." }
+      - { id: b, text: "16", why: "The table is 16 after the 7th insert, but the 13th gives 13 ÷ 16 = 0.8125, which is above 0.75 again." }
+      - { id: c, text: "24", why: "Doubling never gives 24. The sizes go 8, 16, 32." }
+      - { id: d, text: "32", why: "Right. It doubles to 16 on the 7th insert and to 32 on the 13th." }
+    answer: d
+  - id: lf-pool-14
+    concept: worst-case
+    difficulty: 2
+    format: match
+    question: Match each idea to what it does.
+    pairs:
+      - { left: "Chaining", right: "Colliding keys share a list in one bucket" }
+      - { left: "Open addressing", right: "A taken bucket sends the key on to a free one" }
+      - { left: "Resizing", right: "More buckets, and every item is re-placed" }
+      - { left: "A random hash seed", right: "Stops attackers from picking keys that collide" }
+    why: Chaining and open addressing are two ways to cope with a collision. Resizing keeps the load factor down, and a random seed keeps anyone from forcing the worst case.
+  - id: lf-pool-15
+    concept: worst-case
+    difficulty: 3
+    question: In Java 8 and later, a HashMap turns a very long chain into a balanced tree. When every key sits in one such chain, what is the worst-case lookup cost?
+    options:
+      - { id: a, text: "O(1)", why: "That is the average case when keys spread out. A tree still has to be searched." }
+      - { id: b, text: "O(log n)", why: "Right. A balanced tree is searched in O(log n) steps, where a plain chain would take O(n)." }
+      - { id: c, text: "O(n)", why: "That is a plain chain. The tree is what brings it down." }
+      - { id: d, text: "O(n log n)", why: "Searching a tree for one key does not cost that much. It takes O(log n) steps." }
+    answer: b
+  - id: lf-pool-16
+    concept: worst-case
+    difficulty: 2
+    question: What does a random hash seed defend against?
+    options:
+      - { id: a, text: "Keys chosen on purpose to collide", why: "Right. If the hash depends on a secret seed, an attacker can't tell which keys will collide." }
+      - { id: b, text: "Two different keys that look alike", why: "Look-alike keys can still collide. A seed does not change that." }
+      - { id: c, text: "A table that runs low on memory", why: "Memory is handled by resizing, not by a seed." }
+      - { id: d, text: "A resize that happens too often", why: "How often a table resizes depends on its load factor, not on a seed." }
+    answer: a
