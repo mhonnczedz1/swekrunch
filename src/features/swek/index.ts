@@ -14,3 +14,5 @@ export type {
   IdleStep,
   PauseReason,
 } from './idle-machine';
+export { startIdleHops } from './idle-driver';
+export type { IdleHopper } from './idle-driver';
