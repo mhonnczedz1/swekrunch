@@ -77,14 +77,7 @@
   .dk nav .spacer { flex: 1; }
   .dk nav a.soft { font: 11px var(--font-mono); border: var(--bw) dashed var(--line-control); text-transform: none; letter-spacing: 0; justify-content: center; }
   .dmain { overflow-y: auto; scrollbar-width: thin; padding: 30px 40px 60px; }
-  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 40px; align-items: start; max-width: 960px; }
-  .rail { position: sticky; top: 0; font-size: 14px; }
-  .rail .k { margin-bottom: 8px; }
-  .rail ul { list-style: none; border-left: var(--bw) solid var(--line-faint); }
-  .rail li a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px; text-decoration: none; color: var(--muted); font: 12px var(--font-mono); }
-  .rail li a:hover { color: var(--ink); background: var(--soft); }
-  .rail li.course { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 12px 12px 4px; color: var(--ink); }
-  .rail li.dim a { opacity: .45; pointer-events: none; }
+  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 
   /* ===== the page (shared by phone and desktop) ===== */
   .pg { padding: 0 var(--pad, 18px); }
@@ -110,9 +103,6 @@
   .search .clr { position: absolute; right: 2px; width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font: 600 20px/1 var(--font-mono); color: var(--muted); border-radius: 3px; }
   .search .clr[hidden] { display: none; }
   .status { font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 8px 0 14px; min-height: 18px; }
-  .statusrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 6px; }
-  .statusrow .status { margin: 0; }
-  .statusrow .btn { padding: 8px 12px; min-height: 44px; }
   .status b { color: var(--accent-text); font-weight: 600; }
 
   .course { margin-top: 22px; }
@@ -224,7 +214,7 @@
 
   <section id="desktop">
     <h2 class="sec">Desktop, left nav</h2>
-    <p class="lede">A jump list on the right lists each unit with its rule count, and follows the search.</p>
+    <p class="lede">One column, at a comfortable reading width. The search filters the units as you type.</p>
     <div class="row" style="flex-direction:column; gap:36px">
       <figure class="fr"><figcaption><b>5</b> Browsing, live search</figcaption><div class="deskwrap"><div class="scr dk" id="d1"></div></div></figure>
       <figure class="fr"><figcaption><b>6</b> Search in progress</figcaption><div class="deskwrap"><div class="scr dk" id="d2"></div></div></figure>
@@ -235,7 +225,7 @@
     <h2 class="sec">Print preview</h2>
     <p class="lede">One column, black on white in system colors (Canvas and CanvasText), whatever the theme. A search on screen never changes the printout.</p>
     <figure class="fr">
-      <figcaption><b>7</b> Print preview, with "sorted" typed in the search box</figcaption>
+      <figcaption><b>7</b> Print preview, with "hash" typed in the search box</figcaption>
       <div class="printrow">
         <div class="tray"><div class="paper" id="paper"></div></div>
         <div class="gone">
@@ -243,8 +233,8 @@
           <ul>
             <li>Left nav, phone tabs, and the theme switch</li>
             <li>Search box and the match count</li>
-            <li>The Print button and every other button</li>
-            <li class="keep">All 12 rules, even with a search active</li>
+            <li>Every button</li>
+            <li class="keep">All 9 rules, even with a search active</li>
             <li class="keep">"How to spot it" as a boxed word and a filled bullet, so it survives black and white</li>
             <li class="keep">The lesson name, as plain text (links do not print)</li>
           </ul>
@@ -258,15 +248,15 @@
     <h2 class="sec">Reference, already approved in 07</h2>
     <p class="lede">The side panel card and the nav count on the path home, and the phone tab bar with the page's home under More.</p>
     <div class="ref">
-      <figure class="fr"><figcaption>Side panel card</figcaption><div class="scr refcard"><div class="card"><div class="k">Cheat sheet</div><p>12 rules saved. Latest: "More than about 3/4 full? Grow the table."</p></div></div></figure>
-      <figure class="fr"><figcaption>Nav count</figcaption><div class="scr"><div class="refnav"><a href="#">Review <span class="n">7</span></a><a class="on" href="#">Cheat sheet <span class="n">12</span></a><a href="#">FAQ</a></div></div></figure>
+      <figure class="fr"><figcaption>Side panel card</figcaption><div class="scr refcard"><div class="card"><div class="k">Cheat sheet</div><p>9 rules saved. Latest: "More than about 3/4 full? Grow the table."</p></div></div></figure>
+      <figure class="fr"><figcaption>Nav count</figcaption><div class="scr"><div class="refnav"><a href="#">Review <span class="n">7</span></a><a class="on" href="#">Cheat sheet <span class="n">9</span></a><a href="#">FAQ</a></div></div></figure>
       <figure class="fr"><figcaption>Phone tabs</figcaption><div class="scr reftabs"><div class="tabs"><div>Path</div><div>Courses</div><div>Review<span class="n">7</span></div><div>Mock</div><div class="on">More</div></div></div></figure>
     </div>
   </section>
 </div>
 
 <script>
-/* ================= sample data: one learner, 12 rules, in course > unit > lesson > rule order ================= */
+/* ================= sample data: one learner, 9 rules (Core Patterns is still locked, as in 07), in course > unit > lesson > rule order ================= */
 const COURSES = [
   { n: 1, name: 'Data Structures', units: [
     { name: 'Arrays', id: 'arrays', rules: [
@@ -274,18 +264,13 @@ const COURSES = [
       ['Off by one near the ends? Test the first, the last, and the empty case.', 'Two pointers on arrays'],
       ['Many range sums over data that never changes? Build prefix sums once, then subtract.', 'Prefix sums'] ] },
     { name: 'Big-O', id: 'bigo', rules: [
-      ['Nested loops over the same input? Expect about n squared.', 'Counting steps'],
+      ['Nested loops over the same input? Expect about n squared.', 'Counting steps', true],
       ['Halving the input on every step? That is log n.', 'Common growth rates'],
       ['Counting space? Count what you add, not the input you were handed.', 'Space vs. time'] ] },
     { name: 'Hash Maps', id: 'hash', rules: [
-      ['Asked "have I seen this before?" Reach for a hash set.', 'What a hash map really is'],
+      ['Asked "have I seen this before?" Reach for a hash set.', 'What a hash map really is', true],
       ['Equal keys must hash the same. Different keys may still collide.', 'Hashing: the coat-check analogy'],
       ['More than about 3/4 full? Grow the table.', 'Collisions and load factor'] ] } ] },
-  { n: 2, name: 'Core Patterns', units: [
-    { name: 'Two Pointers', id: 'two', rules: [
-      ['Sorted array and a pair to find? Think two pointers, one at each end.', 'Opposite ends', true],
-      ['A cycle, or the middle of a linked list? Think fast and slow pointers.', 'Fast and slow', true],
-      ['Two sorted inputs to combine? Walk both with one pointer each.', 'Merging sorted lists'] ] } ] },
 ];
 const TOTAL = COURSES.reduce((a, c) => a + c.units.reduce((b, u) => b + u.rules.length, 0), 0);
 
@@ -336,13 +321,6 @@ function list(fid, q) {
   return { n, html: none ? `<div class="notice" role="note">${ART_NONE}<h2>No rules match</h2><p>Nothing saved has all of "${esc(q.trim())}". Check the spelling, or try fewer words.</p><button type="button" class="btn ghost" data-clear>Clear search</button></div>` : html,
            status: !ws.length ? `<b>${TOTAL}</b> rules saved` : none ? 'No rules match' : `<b>${plural(n, 'rule', 'rules')}</b> ${n === 1 ? 'matches' : 'match'}` };
 }
-function railHtml(fid, q) {
-  const ws = words(q);
-  return COURSES.map(c => `<li class="course">${c.name}</li>` + c.units.map(u => {
-    const k = u.rules.filter(r => hits(r[0], ws)).length;
-    return `<li class="${k ? '' : 'dim'}"><a href="#${fid}-${u.id}" data-jump="${fid}-${u.id}">${u.name}<span>${k}</span></a></li>`;
-  }).join('')).join('');
-}
 function searchBox(fid, q) {
   return `<div class="searchwrap"><div class="search" role="search"><label class="sr" for="${fid}-q">Search rules</label>${ICON_SEARCH}
     <input id="${fid}-q" type="search" placeholder="Search rules" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(q)}">
@@ -350,7 +328,6 @@ function searchBox(fid, q) {
 }
 const LEAD = `<p class="sub">Saved automatically when you reach a rule of thumb in a lesson.</p>
   <p class="legend">${SPOT_TAG}<span>Worth a reread before a coding interview.</span></p>`;
-const PRINT_BTN = `<button type="button" class="btn ghost" data-print>Print or save as PDF</button>`;
 const EMPTY = `<div class="notice">${ART_EMPTY}<div class="k">Nothing saved yet</div><h2>Your first rule is waiting</h2>
   <p>Finish the Rule of thumb step in a lesson and it lands here, ready to reread.</p>
   <a class="btn" href="06-lesson.html">Up next: Collisions and load factor</a></div>`;
@@ -361,30 +338,28 @@ function phoneFrame(id, q, empty) {
   const el = document.getElementById(id);
   el.innerHTML = `<header class="phead"><div class="logo">SWE<em>Krunch</em></div><div class="r"><span><b>12</b> days</span><button class="modebtn" data-mode type="button">Dark</button></div></header>
     <main class="body" aria-label="Cheat sheet"><div class="pg"><div class="kicker">Cheat sheet</div><h1>Your rules of thumb</h1>
-      ${empty ? '<p class="sub">Saved automatically when you reach a rule of thumb in a lesson.</p><p class="status" style="margin-top:0"><b>0</b> rules saved</p>' : LEAD + searchBox(id, q) + '<div class="statusrow"><p class="status" role="status" aria-live="polite"></p>' + PRINT_BTN + '</div>'}
+      ${empty ? '<p class="sub">Saved automatically when you reach a rule of thumb in a lesson.</p><p class="status" style="margin-top:0"><b>0</b> rules saved</p>' : LEAD + searchBox(id, q) + '<p class="status" role="status" aria-live="polite"></p>'}
       <div class="results">${empty ? EMPTY : ''}</div></div></main>${TABS}`;
   if (!empty) wire(el, id, q);
 }
 function deskFrame(id, q) {
   const el = document.getElementById(id);
   el.innerHTML = `<nav aria-label="Main"><div class="logo">SWE<em>Krunch</em></div>
-      <a href="#">Path</a><a href="#">Courses</a><a href="#">Review <span class="n">7</span></a><a href="#">Mock</a><a class="on" href="#" aria-current="page">Cheat sheet <span class="n">12</span></a><a href="#">FAQ</a>
+      <a href="#">Path</a><a href="#">Courses</a><a href="#">Review <span class="n">7</span></a><a href="#">Mock</a><a class="on" href="#" aria-current="page">Cheat sheet <span class="n">9</span></a><a href="#">FAQ</a>
       <div class="spacer"></div><button class="modebtn" data-mode type="button" style="margin-bottom:8px">Dark mode</button><a class="soft" href="#">Sign in to sync (optional)</a></nav>
-    <main class="dmain" aria-label="Cheat sheet"><div class="dgrid"><div class="pg" style="--pad:0"><div class="dhead"><div><div class="kicker">Cheat sheet</div><h1>Your rules of thumb</h1></div>${PRINT_BTN}</div>
-      ${LEAD}${searchBox(id, q)}<p class="status" role="status" aria-live="polite"></p><div class="results"></div></div>
-      <aside class="rail" aria-label="Jump to a unit"><div class="kicker k">Jump to</div><ul></ul></aside></div></main>`;
+    <main class="dmain" aria-label="Cheat sheet"><div class="dgrid"><div class="pg" style="--pad:0"><div class="dhead"><div><div class="kicker">Cheat sheet</div><h1>Your rules of thumb</h1></div></div>
+      ${LEAD}${searchBox(id, q)}<p class="status" role="status" aria-live="polite"></p><div class="results"></div></div></div></main>`;
   wire(el, id, q);
 }
 function wire(el, fid, q0) {
-  const input = el.querySelector('input'), clr = el.querySelector('.clr'), res = el.querySelector('.results'), st = el.querySelector('.status'), rail = el.querySelector('.rail ul');
+  const input = el.querySelector('input'), clr = el.querySelector('.clr'), res = el.querySelector('.results'), st = el.querySelector('.status');
   const paint = q => {
-    const r = list(fid, q); res.innerHTML = r.html; st.innerHTML = r.status; clr.hidden = !q; if (rail) rail.innerHTML = railHtml(fid, q);
+    const r = list(fid, q); res.innerHTML = r.html; st.innerHTML = r.status; clr.hidden = !q;
   };
   input.addEventListener('input', () => paint(input.value));
   clr.addEventListener('click', () => { input.value = ''; paint(''); input.focus(); });
   el.addEventListener('click', e => {
     if (e.target.closest('[data-clear]')) { input.value = ''; paint(''); input.focus(); }
-    const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); document.getElementById(j.dataset.jump)?.scrollIntoView({ block: 'start' }); }
   });
   paint(q0);
 }
@@ -406,12 +381,11 @@ function setTheme(t) {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-theme]'); if (t) setTheme(t.dataset.theme);
   if (e.target.closest('[data-mode]')) setTheme(document.body.classList.contains('tA') ? 'B' : 'A');
-  if (e.target.closest('[data-print]')) window.print();
   if (e.target.closest('a[href="#"], a[href="#lesson"]')) e.preventDefault();
 });
 
 phoneFrame('p1', '', false);
-phoneFrame('p2', 'sorted', false);
+phoneFrame('p2', 'hash', false);
 phoneFrame('p3', 'binary heap', false);
 phoneFrame('p4', '', true);
 deskFrame('d1', '');
