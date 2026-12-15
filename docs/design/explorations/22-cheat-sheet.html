@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWEKrunch: cheat sheet (exploration 22)</title>
+<style>
+  /* No network: fonts are named with system fallbacks, like 10-contrast.html. The app self-hosts them with next/font. */
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-height: 100%; color: var(--ink); background: var(--page-bg); -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ===== themes: values from src/ui/tokens/theme.css (with the AA fixes from 10-contrast) ===== */
+  .tA { --page-bg: #e6e2d4; --bg: #f4f1e8; --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --line: #1b2a8f; --line-faint: #1b2a8f55; --line-control: #1b2a8f;
+        --soft: #1b2a8f14; --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409; --bar-bg: #f4f1e8ee; --panel-bg: transparent;
+        --bw: 1.5px; --rad: 4px; --sh-card: none; --sh-hot: 5px 5px 0 var(--accent); --sh-primary: 4px 4px 0 var(--ink); --mark: #ff6a1a33; --frame: #1b2a8f; }
+  .tB { --page-bg: #07050b; --bg: #17111d; --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --line: #5a4434; --line-faint: #5a4434; --line-control: #927660;
+        --soft: #f2b23e14; --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e; --bar-bg: #160f0cee; --panel-bg: #0d0a0e99;
+        --bw: 1px; --rad: 6px; --sh-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --sh-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080; --sh-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006;
+        --mark: #f2b23e38; --frame: #3a2c24; }
+  .scr { color: var(--ink); background-color: var(--bg); }
+  .tA .scr { background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+             background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .tB .scr { background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+
+  /* ===== mockup chrome (not part of the app) ===== */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--bar-bg); border-bottom: var(--bw) solid var(--line); backdrop-filter: blur(6px); }
+  .top h1 { font: 800 18px/1.2 var(--font-display); letter-spacing: -.01em; }
+  .top nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .top nav a { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; padding: 8px 10px; border-radius: 3px; color: var(--muted); }
+  .top nav a:hover { background: var(--soft); color: var(--ink); }
+  .seg { display: inline-flex; border: var(--bw) solid var(--line-control); border-radius: var(--rad); overflow: hidden; }
+  .seg button { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: none; border: 0; padding: 9px 14px; cursor: pointer; min-height: 36px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .tB .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .stage { max-width: 1280px; margin: 0 auto; padding: 8px 24px 80px; }
+  .stage > section { padding-top: 36px; }
+  .stage h2.sec { font: 800 24px/1.2 var(--font-display); letter-spacing: -.01em; }
+  .stage p.lede { color: var(--muted); font-size: 14px; max-width: 70ch; margin: 4px 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  figure.fr { min-width: 0; max-width: 100%; }
+  figure.fr > figcaption { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 8px; }
+  figure.fr > figcaption b { color: var(--accent-text); font-weight: 600; }
+
+  /* ===== phone frame: 390 wide screen ===== */
+  .phone { width: 410px; padding: 10px; border-radius: 44px; background: var(--frame); }
+  .phn { position: relative; width: 390px; height: 780px; border-radius: 34px; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; }
+  .phead { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
+  .logo { font: 800 21px var(--font-display); letter-spacing: -.02em; }
+  .logo em { font-style: normal; color: var(--accent-text); }
+  .phead .r { display: flex; align-items: center; gap: 10px; font: 12px var(--font-mono); }
+  .phead .r b { font: 800 22px var(--font-display); }
+  .modebtn { font: 600 11px var(--font-mono); text-transform: uppercase; border: var(--bw) solid var(--line-control); background: none; padding: 7px 10px; border-radius: 3px; cursor: pointer; }
+  .phn .body { overflow-y: auto; scrollbar-width: thin; padding: 6px 0 24px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 6px 14px; text-align: center; font: 11px var(--font-mono); text-transform: uppercase; border-top: var(--bw) solid var(--line); background: var(--bar-bg); }
+  .tabs .on { color: var(--accent-text); font-weight: 600; }
+  .tabs .n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 2px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 11px; }
+
+  /* ===== desktop frame ===== */
+  .deskwrap { overflow-x: auto; padding-bottom: 8px; }
+  .dk { width: 1180px; height: 720px; border: var(--bw) solid var(--line); border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 210px 1fr; }
+  .dk nav { padding: 26px 18px; display: flex; flex-direction: column; gap: 4px; border-right: var(--bw) solid var(--line); background: var(--panel-bg); overflow: hidden; }
+  .dk nav .logo { font-size: 24px; margin-bottom: 26px; }
+  .dk nav a { display: flex; justify-content: space-between; padding: 9px 12px; text-decoration: none; font: 12.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; border-radius: 3px; }
+  .dk nav a.on { background: var(--ink); color: var(--card); }
+  .tB .dk nav a.on { background: #f2b23e1f; color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .dk nav .n { font-weight: 600; }
+  .dk nav .spacer { flex: 1; }
+  .dk nav a.soft { font: 11px var(--font-mono); border: var(--bw) dashed var(--line-control); text-transform: none; letter-spacing: 0; justify-content: center; }
+  .dmain { overflow-y: auto; scrollbar-width: thin; padding: 30px 40px 60px; }
+  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 40px; align-items: start; max-width: 960px; }
+  .rail { position: sticky; top: 0; font-size: 14px; }
+  .rail .k { margin-bottom: 8px; }
+  .rail ul { list-style: none; border-left: var(--bw) solid var(--line-faint); }
+  .rail li a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px; text-decoration: none; color: var(--muted); font: 12px var(--font-mono); }
+  .rail li a:hover { color: var(--ink); background: var(--soft); }
+  .rail li.course { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 12px 12px 4px; color: var(--ink); }
+  .rail li.dim a { opacity: .45; pointer-events: none; }
+
+  /* ===== the page (shared by phone and desktop) ===== */
+  .pg { padding: 0 var(--pad, 18px); }
+  .phn .pg { --pad: 18px; }
+  .kicker { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0; }
+  .pg h1 { font: 800 clamp(26px, 4.6vw, 30px)/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: 14px; line-height: 1.45; margin-bottom: 12px; max-width: 56ch; }
+  .legend { font-size: 14px; line-height: 1.45; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 11px 14px; min-height: 44px; border: 0; border-radius: 3px; cursor: pointer; background: var(--accent); color: var(--accent-ink); text-decoration: none; transition: transform 90ms ease-out; }
+  .tA .btn:not(.ghost) { box-shadow: var(--sh-primary); }
+  .tB .btn:not(.ghost) { box-shadow: var(--sh-primary); }
+  .btn.ghost { background: none; color: inherit; border: var(--bw) solid var(--line-control); }
+  .btn:active { transform: translateY(1px); }
+  .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+
+  .searchwrap { position: sticky; top: 0; z-index: 3; margin: 0 calc(var(--pad, 18px) * -1); padding: 8px var(--pad, 18px); background: var(--bar-bg); }
+  .dmain .searchwrap { margin: 0; padding: 8px 0; background: transparent; position: static; }
+  .search { position: relative; display: flex; align-items: center; }
+  .search svg { position: absolute; left: 14px; pointer-events: none; color: var(--muted); }
+  .search input { width: 100%; height: 48px; padding: 0 48px 0 42px; font: 16px var(--font-body); color: var(--ink); background: var(--card); border: var(--bw) solid var(--line-control); border-radius: var(--rad); -webkit-appearance: none; appearance: none; }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+  .search .clr { position: absolute; right: 2px; width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font: 600 20px/1 var(--font-mono); color: var(--muted); border-radius: 3px; }
+  .search .clr[hidden] { display: none; }
+  .status { font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 8px 0 14px; min-height: 18px; }
+  .statusrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 6px; }
+  .statusrow .status { margin: 0; }
+  .statusrow .btn { padding: 8px 12px; min-height: 44px; }
+  .status b { color: var(--accent-text); font-weight: 600; }
+
+  .course { margin-top: 22px; }
+  .course:first-child { margin-top: 4px; }
+  .course h2 { font: 800 22px/1.2 var(--font-display); letter-spacing: -.01em; margin-bottom: 10px; }
+  .unit { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad); box-shadow: var(--sh-card); margin-bottom: 12px; scroll-margin-top: 70px; }
+  .unit h3 { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px 8px; font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; border-bottom: var(--bw) solid var(--line-faint); }
+  .unit h3 span { color: var(--muted); font-weight: 400; }
+  .unit ul { list-style: none; }
+  .rl { padding: 12px 14px 4px; border-top: 1px dashed var(--line-faint); position: relative; }
+  .rl:first-child { border-top: 0; }
+  .rl.spot { box-shadow: inset 4px 0 0 var(--accent); padding-left: 18px; }
+  .rl .txt { font: 800 17px/1.28 var(--font-display); letter-spacing: -.005em; }
+  .dk .rl .txt { font-size: 18px; }
+  .rl .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font: 12px var(--font-mono); margin-top: 2px; }
+  .rl .meta a { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; margin: -4px 0; min-height: 44px; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .rl .meta a:hover { text-decoration-thickness: 2.5px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px 3px 6px; border: var(--bw) solid var(--accent-text); color: var(--accent-text); border-radius: 3px; white-space: nowrap; }
+  .tag svg { flex: none; }
+  mark { background: var(--mark); color: inherit; font-weight: inherit; border-bottom: 2px solid var(--accent-text); padding: 0 1px; border-radius: 1px; }
+
+  .notice { background: var(--card); border: var(--bw) dashed var(--line-control); border-radius: var(--rad); padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .notice svg { color: var(--line-control); }
+  .notice h2 { font: 800 20px/1.2 var(--font-display); }
+  .notice p { color: var(--muted); font-size: 14px; max-width: 34ch; }
+  .notice .btn { margin-top: 8px; }
+  .notice .k { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); }
+
+  /* ===== print preview ===== */
+  .printrow { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .tray { background: #8b8b93; padding: 28px; border-radius: 10px; max-width: 100%; overflow-x: auto; }
+  .tB .tray { background: #2a2a31; }
+  /* Print uses system colors only, so a dark theme never prints dark pages. */
+  .paper { color-scheme: light; background: Canvas; color: CanvasText; width: 612px; min-height: 792px; padding: 54px 54px 72px; font-family: var(--font-body); font-size: 13px; line-height: 1.45; box-shadow: 0 6px 24px #0006; position: relative; }
+  .paper h1 { font: 800 24px/1.1 var(--font-display); letter-spacing: -.01em; margin-bottom: 2px; }
+  .paper .pmeta { color: GrayText; font: 12px var(--font-mono); margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid CanvasText; }
+  .paper h2 { font: 800 16px var(--font-display); margin: 16px 0 4px; padding-bottom: 3px; border-bottom: 1px solid CanvasText; }
+  .paper h3 { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; margin: 10px 0 4px; color: GrayText; }
+  .paper ul { list-style: none; }
+  .paper li { padding: 5px 0 5px 14px; position: relative; break-inside: avoid; }
+  .paper li::before { content: ""; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; border: 1.5px solid CanvasText; }
+  .paper li.spot::before { background: CanvasText; }
+  .paper .txt { font-weight: 600; font-size: 13.5px; }
+  .paper .from { color: GrayText; font: 11px var(--font-mono); display: block; }
+  .paper .spotlbl { font: 700 11px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; border: 1px solid CanvasText; padding: 0 4px; margin-right: 6px; color: CanvasText; }
+  .paper .pfoot { position: absolute; left: 54px; right: 54px; bottom: 20px; display: flex; justify-content: space-between; color: GrayText; font: 11px var(--font-mono); border-top: 1px solid GrayText; padding-top: 6px; }
+  .gone { max-width: 320px; }
+  .gone h3 { font: 800 18px var(--font-display); margin-bottom: 6px; }
+  .gone ul { list-style: none; margin-bottom: 14px; }
+  .gone li { padding: 7px 0 7px 26px; position: relative; border-top: 1px dashed var(--line-faint); font-size: 14px; }
+  .gone li::before { content: "x"; position: absolute; left: 0; top: 7px; width: 18px; height: 18px; text-align: center; font: 600 12px/16px var(--font-mono); border: var(--bw) solid var(--line-control); border-radius: 3px; color: var(--muted); }
+  .gone li.keep::before { content: "ok"; font-size: 11px; color: var(--accent-text); border-color: var(--accent-text); }
+  .gone p { color: var(--muted); font-size: 14px; }
+
+  /* ===== reference: pieces already approved in 07 ===== */
+  .ref { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .ref .scr { padding: 18px; border: var(--bw) solid var(--line); border-radius: 8px; }
+  .refcard { width: 300px; }
+  .card { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad); padding: 15px 16px; box-shadow: var(--sh-card); }
+  .card .k { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .card p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .refnav { width: 210px; display: flex; flex-direction: column; gap: 4px; }
+  .refnav a { display: flex; justify-content: space-between; padding: 9px 12px; text-decoration: none; font: 12.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; border-radius: 3px; }
+  .refnav a.on { background: var(--ink); color: var(--card); }
+  .tB .refnav a.on { background: #f2b23e1f; color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .refnav .n { font-weight: 600; }
+  .reftabs { width: 390px; padding: 0 !important; overflow: hidden; }
+  .reftabs .tabs { border-top: 0; }
+
+  @media (max-width: 480px) {
+    .top { padding: 10px 14px; }
+    .stage { padding: 4px 0 60px; }
+    .stage > section { padding: 28px 14px 0; }
+    .stage > section.bleed { padding-left: 0; padding-right: 0; }
+    .stage > section.bleed > :is(h2, p) { margin-left: 14px; margin-right: 14px; }
+    .row { gap: 28px; }
+    .phone { width: 100%; padding: 0; border-radius: 0; background: none; }
+    .phn { width: 100%; border-radius: 0; height: 780px; }
+    .tray { padding: 14px; }
+    .reftabs { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="tA">
+
+<header class="top">
+  <h1>Cheat sheet mockup</h1>
+  <nav aria-label="Jump to">
+    <a href="#phone">Phone</a><a href="#desktop">Desktop</a><a href="#print">Print</a><a href="#ref">Reference</a>
+  </nav>
+  <div class="seg" role="group" aria-label="Theme">
+    <button type="button" data-theme="A" aria-pressed="true">Light</button><button type="button" data-theme="B" aria-pressed="false">Dark</button>
+  </div>
+</header>
+
+<div class="stage">
+
+  <section id="phone" class="bleed">
+    <h2 class="sec">Phone, 390 wide</h2>
+    <p class="lede">The page lives under the More tab on phones. The first screen works: type to search. The others are fixed states.</p>
+    <div class="row">
+      <figure class="fr"><figcaption><b>1</b> Browsing, live search</figcaption><div class="phone"><div class="scr phn" id="p1"></div></div></figure>
+      <figure class="fr"><figcaption><b>2</b> Search in progress</figcaption><div class="phone"><div class="scr phn" id="p2"></div></div></figure>
+      <figure class="fr"><figcaption><b>3</b> No match</figcaption><div class="phone"><div class="scr phn" id="p3"></div></div></figure>
+      <figure class="fr"><figcaption><b>4</b> Nothing saved yet</figcaption><div class="phone"><div class="scr phn" id="p4"></div></div></figure>
+    </div>
+  </section>
+
+  <section id="desktop">
+    <h2 class="sec">Desktop, left nav</h2>
+    <p class="lede">A jump list on the right lists each unit with its rule count, and follows the search.</p>
+    <div class="row" style="flex-direction:column; gap:36px">
+      <figure class="fr"><figcaption><b>5</b> Browsing, live search</figcaption><div class="deskwrap"><div class="scr dk" id="d1"></div></div></figure>
+      <figure class="fr"><figcaption><b>6</b> Search in progress</figcaption><div class="deskwrap"><div class="scr dk" id="d2"></div></div></figure>
+    </div>
+  </section>
+
+  <section id="print">
+    <h2 class="sec">Print preview</h2>
+    <p class="lede">One column, black on white in system colors (Canvas and CanvasText), whatever the theme. A search on screen never changes the printout.</p>
+    <figure class="fr">
+      <figcaption><b>7</b> Print preview, with "sorted" typed in the search box</figcaption>
+      <div class="printrow">
+        <div class="tray"><div class="paper" id="paper"></div></div>
+        <div class="gone">
+          <h3>Left out of the printout</h3>
+          <ul>
+            <li>Left nav, phone tabs, and the theme switch</li>
+            <li>Search box and the match count</li>
+            <li>The Print button and every other button</li>
+            <li class="keep">All 12 rules, even with a search active</li>
+            <li class="keep">"How to spot it" as a boxed word and a filled bullet, so it survives black and white</li>
+            <li class="keep">The lesson name, as plain text (links do not print)</li>
+          </ul>
+          <p>Hidden-by-search rules are hidden on screen only.</p>
+        </div>
+      </div>
+    </figure>
+  </section>
+
+  <section id="ref">
+    <h2 class="sec">Reference, already approved in 07</h2>
+    <p class="lede">The side panel card and the nav count on the path home, and the phone tab bar with the page's home under More.</p>
+    <div class="ref">
+      <figure class="fr"><figcaption>Side panel card</figcaption><div class="scr refcard"><div class="card"><div class="k">Cheat sheet</div><p>12 rules saved. Latest: "More than about 3/4 full? Grow the table."</p></div></div></figure>
+      <figure class="fr"><figcaption>Nav count</figcaption><div class="scr"><div class="refnav"><a href="#">Review <span class="n">7</span></a><a class="on" href="#">Cheat sheet <span class="n">12</span></a><a href="#">FAQ</a></div></div></figure>
+      <figure class="fr"><figcaption>Phone tabs</figcaption><div class="scr reftabs"><div class="tabs"><div>Path</div><div>Courses</div><div>Review<span class="n">7</span></div><div>Mock</div><div class="on">More</div></div></div></figure>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= sample data: one learner, 12 rules, in course > unit > lesson > rule order ================= */
+const COURSES = [
+  { n: 1, name: 'Data Structures', units: [
+    { name: 'Arrays', id: 'arrays', rules: [
+      ['Reading by position is instant. Inserting in the middle shifts everything after it.', 'What an array really is'],
+      ['Off by one near the ends? Test the first, the last, and the empty case.', 'Two pointers on arrays'],
+      ['Many range sums over data that never changes? Build prefix sums once, then subtract.', 'Prefix sums'] ] },
+    { name: 'Big-O', id: 'bigo', rules: [
+      ['Nested loops over the same input? Expect about n squared.', 'Counting steps'],
+      ['Halving the input on every step? That is log n.', 'Common growth rates'],
+      ['Counting space? Count what you add, not the input you were handed.', 'Space vs. time'] ] },
+    { name: 'Hash Maps', id: 'hash', rules: [
+      ['Asked "have I seen this before?" Reach for a hash set.', 'What a hash map really is'],
+      ['Equal keys must hash the same. Different keys may still collide.', 'Hashing: the coat-check analogy'],
+      ['More than about 3/4 full? Grow the table.', 'Collisions and load factor'] ] } ] },
+  { n: 2, name: 'Core Patterns', units: [
+    { name: 'Two Pointers', id: 'two', rules: [
+      ['Sorted array and a pair to find? Think two pointers, one at each end.', 'Opposite ends', true],
+      ['A cycle, or the middle of a linked list? Think fast and slow pointers.', 'Fast and slow', true],
+      ['Two sorted inputs to combine? Walk both with one pointer each.', 'Merging sorted lists'] ] } ] },
+];
+const TOTAL = COURSES.reduce((a, c) => a + c.units.reduce((b, u) => b + u.rules.length, 0), 0);
+
+/* ================= search: fold case and accents, every word must match ================= */
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const words = q => fold(q).split(/\s+/).filter(Boolean);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hits = (t, ws) => ws.every(w => fold(t).includes(w));
+function mark(t, ws) {
+  if (!ws.length) return esc(t);
+  const f = fold(t), on = new Array(t.length).fill(false);
+  ws.forEach(w => { let i = f.indexOf(w); while (i > -1) { for (let k = i; k < i + w.length; k++) on[k] = true; i = f.indexOf(w, i + w.length); } });
+  let out = '', open = false;
+  for (let i = 0; i < t.length; i++) {
+    if (on[i] && !open) { out += '<mark>'; open = true; } else if (!on[i] && open) { out += '</mark>'; open = false; }
+    out += esc(t[i]);
+  }
+  return out + (open ? '</mark>' : '');
+}
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/* ================= pieces ================= */
+const ICON_SEARCH = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M12 12l4.5 4.5" stroke-linecap="round"/></svg>';
+const ICON_SPOT = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.2"/><circle cx="6" cy="6" r="1" fill="currentColor"/></svg>';
+const SPOT_TAG = `<span class="tag">${ICON_SPOT}How to spot it</span>`;
+const ART_EMPTY = `<svg width="120" height="104" viewBox="0 0 120 104" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" aria-hidden="true">
+  <path d="M60 4l40 20-40 20-40-20z"/><path d="M20 24v40l40 20V44M100 24v40L60 84"/><path d="M60 84l40-20" opacity="0"/>
+  <path d="M10 86l50 18 50-18" stroke-dasharray="2 5" opacity=".7"/><circle cx="60" cy="24" r="3" fill="var(--accent)" stroke="none"/></svg>`;
+const ART_NONE = `<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+  <circle cx="27" cy="27" r="17"/><path d="M40 40l16 16" stroke-linecap="round"/><path d="M20 27h14" stroke-linecap="round" stroke="var(--accent)"/></svg>`;
+
+function ruleLi(r, ws) {
+  return `<li class="rl${r[2] ? ' spot' : ''}"><p class="txt">${mark(r[0], ws)}</p>
+    <div class="meta">${r[2] ? SPOT_TAG : ''}<a href="#lesson">From ${esc(r[1])} <span aria-hidden="true">&rarr;</span></a></div></li>`;
+}
+function list(fid, q) {
+  const ws = words(q); let n = 0, html = '';
+  COURSES.forEach(c => {
+    let units = '';
+    c.units.forEach(u => {
+      const rs = u.rules.filter(r => hits(r[0], ws));
+      if (!rs.length) return; n += rs.length;
+      units += `<section class="unit" id="${fid}-${u.id}" aria-label="${u.name}"><h3>${u.name}<span>${plural(rs.length, 'rule', 'rules')}</span></h3><ul>${rs.map(r => ruleLi(r, ws)).join('')}</ul></section>`;
+    });
+    if (units) html += `<div class="course"><div class="kicker">Course ${c.n} of 5</div><h2>${c.name}</h2>${units}</div>`;
+  });
+  const none = ws.length && !n;
+  return { n, html: none ? `<div class="notice" role="note">${ART_NONE}<h2>No rules match</h2><p>Nothing saved has all of "${esc(q.trim())}". Check the spelling, or try fewer words.</p><button type="button" class="btn ghost" data-clear>Clear search</button></div>` : html,
+           status: !ws.length ? `<b>${TOTAL}</b> rules saved` : none ? 'No rules match' : `<b>${plural(n, 'rule', 'rules')}</b> ${n === 1 ? 'matches' : 'match'}` };
+}
+function railHtml(fid, q) {
+  const ws = words(q);
+  return COURSES.map(c => `<li class="course">${c.name}</li>` + c.units.map(u => {
+    const k = u.rules.filter(r => hits(r[0], ws)).length;
+    return `<li class="${k ? '' : 'dim'}"><a href="#${fid}-${u.id}" data-jump="${fid}-${u.id}">${u.name}<span>${k}</span></a></li>`;
+  }).join('')).join('');
+}
+function searchBox(fid, q) {
+  return `<div class="searchwrap"><div class="search" role="search"><label class="sr" for="${fid}-q">Search rules</label>${ICON_SEARCH}
+    <input id="${fid}-q" type="search" placeholder="Search rules" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(q)}">
+    <button type="button" class="clr" aria-label="Clear search"${q ? '' : ' hidden'}>&times;</button></div></div>`;
+}
+const LEAD = `<p class="sub">Saved automatically when you reach a rule of thumb in a lesson.</p>
+  <p class="legend">${SPOT_TAG}<span>Worth a reread before a coding interview.</span></p>`;
+const PRINT_BTN = `<button type="button" class="btn ghost" data-print>Print or save as PDF</button>`;
+const EMPTY = `<div class="notice">${ART_EMPTY}<div class="k">Nothing saved yet</div><h2>Your first rule is waiting</h2>
+  <p>Finish the Rule of thumb step in a lesson and it lands here, ready to reread.</p>
+  <a class="btn" href="06-lesson.html">Up next: Collisions and load factor</a></div>`;
+
+/* ================= frames ================= */
+const TABS = '<div class="tabs"><div>Path</div><div>Courses</div><div>Review<span class="n">7</span></div><div>Mock</div><div class="on">More</div></div>';
+function phoneFrame(id, q, empty) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<header class="phead"><div class="logo">SWE<em>Krunch</em></div><div class="r"><span><b>12</b> days</span><button class="modebtn" data-mode type="button">Dark</button></div></header>
+    <main class="body" aria-label="Cheat sheet"><div class="pg"><div class="kicker">Cheat sheet</div><h1>Your rules of thumb</h1>
+      ${empty ? '<p class="sub">Saved automatically when you reach a rule of thumb in a lesson.</p><p class="status" style="margin-top:0"><b>0</b> rules saved</p>' : LEAD + searchBox(id, q) + '<div class="statusrow"><p class="status" role="status" aria-live="polite"></p>' + PRINT_BTN + '</div>'}
+      <div class="results">${empty ? EMPTY : ''}</div></div></main>${TABS}`;
+  if (!empty) wire(el, id, q);
+}
+function deskFrame(id, q) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<nav aria-label="Main"><div class="logo">SWE<em>Krunch</em></div>
+      <a href="#">Path</a><a href="#">Courses</a><a href="#">Review <span class="n">7</span></a><a href="#">Mock</a><a class="on" href="#" aria-current="page">Cheat sheet <span class="n">12</span></a><a href="#">FAQ</a>
+      <div class="spacer"></div><button class="modebtn" data-mode type="button" style="margin-bottom:8px">Dark mode</button><a class="soft" href="#">Sign in to sync (optional)</a></nav>
+    <main class="dmain" aria-label="Cheat sheet"><div class="dgrid"><div class="pg" style="--pad:0"><div class="dhead"><div><div class="kicker">Cheat sheet</div><h1>Your rules of thumb</h1></div>${PRINT_BTN}</div>
+      ${LEAD}${searchBox(id, q)}<p class="status" role="status" aria-live="polite"></p><div class="results"></div></div>
+      <aside class="rail" aria-label="Jump to a unit"><div class="kicker k">Jump to</div><ul></ul></aside></div></main>`;
+  wire(el, id, q);
+}
+function wire(el, fid, q0) {
+  const input = el.querySelector('input'), clr = el.querySelector('.clr'), res = el.querySelector('.results'), st = el.querySelector('.status'), rail = el.querySelector('.rail ul');
+  const paint = q => {
+    const r = list(fid, q); res.innerHTML = r.html; st.innerHTML = r.status; clr.hidden = !q; if (rail) rail.innerHTML = railHtml(fid, q);
+  };
+  input.addEventListener('input', () => paint(input.value));
+  clr.addEventListener('click', () => { input.value = ''; paint(''); input.focus(); });
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-clear]')) { input.value = ''; paint(''); input.focus(); }
+    const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); document.getElementById(j.dataset.jump)?.scrollIntoView({ block: 'start' }); }
+  });
+  paint(q0);
+}
+
+/* ================= print sheet: always every rule, system colors only ================= */
+function paper() {
+  const body = COURSES.map(c => `<h2>${c.name}</h2>` + c.units.map(u => `<h3>${u.name}</h3><ul>` + u.rules.map(r =>
+    `<li class="${r[2] ? 'spot' : ''}"><span class="txt">${r[2] ? '<span class="spotlbl">How to spot it</span>' : ''}${esc(r[0])}</span><span class="from">From ${esc(r[1])}</span></li>`).join('') + '</ul>').join('')).join('');
+  document.getElementById('paper').innerHTML = `<h1>SWEKrunch cheat sheet</h1><div class="pmeta">${TOTAL} rules of thumb, by course and unit</div>${body}<div class="pfoot"><span>swekrunch.build-with-mhonn.dev</span><span>Page 1 of 1</span></div>`;
+}
+
+/* ================= theme ================= */
+function setTheme(t) {
+  document.body.className = 't' + t;
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+  document.querySelectorAll('[data-mode]').forEach(b => b.textContent = b.closest('nav') ? (t === 'A' ? 'Dark mode' : 'Light mode') : (t === 'A' ? 'Dark' : 'Light'));
+  document.querySelector('meta[name=color-scheme]')?.remove();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-theme]'); if (t) setTheme(t.dataset.theme);
+  if (e.target.closest('[data-mode]')) setTheme(document.body.classList.contains('tA') ? 'B' : 'A');
+  if (e.target.closest('[data-print]')) window.print();
+  if (e.target.closest('a[href="#"], a[href="#lesson"]')) e.preventDefault();
+});
+
+phoneFrame('p1', '', false);
+phoneFrame('p2', 'sorted', false);
+phoneFrame('p3', 'binary heap', false);
+phoneFrame('p4', '', true);
+deskFrame('d1', '');
+deskFrame('d2', 'grow');
+paper();
+setTheme(new URLSearchParams(location.search).get('theme') === 'B' || (!new URLSearchParams(location.search).get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) ? 'B' : 'A');
+</script>
+
+<style media="print">
+  /* Printing this mockup page itself: only the print sheet. In the app, the same idea hides the nav, search, and buttons. */
+  .top, .stage > section:not(#print), .gone, figcaption, .stage h2.sec, .stage p.lede { display: none !important; }
+  body, .stage { background: Canvas !important; padding: 0 !important; }
+  .tray { background: none !important; padding: 0 !important; }
+  .paper { box-shadow: none !important; }
+</style>
+</body>
+</html>

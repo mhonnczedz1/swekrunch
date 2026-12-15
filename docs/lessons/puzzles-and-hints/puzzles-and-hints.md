@@ -114,7 +114,7 @@ The Build step is approved in `06-lesson.html`, but four states it shows only pa
 
 **Files:** create `docs/design/explorations/20-puzzle-states.html` (loads nothing from the network; fonts as in `10-contrast.html`).
 
-- [ ] **Step 1: Build the mockup** with the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch:
+- [x] **Step 1: Build the mockup** with the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch:
   - a block picked up with the keyboard: its focus ring, a lifted look made with `transform` only, and the placeholder at its target slot
   - the carried block over the bank ("Over the blocks")
   - after a wrong Check: the problem block with the `--bad` border plus a glyph and the visually hidden "Problem block" text, so color isn't the only signal

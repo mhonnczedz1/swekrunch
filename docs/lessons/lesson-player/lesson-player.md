@@ -130,7 +130,7 @@ docs/design/explorations/21-lesson-additions.html
 
 **Files:** create `docs/design/explorations/21-lesson-additions.html`.
 
-- [ ] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch. Show the approved 06 version next to each change where one exists:
+- [x] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch. Show the approved 06 version next to each change where one exists:
   - **Header and footer:** Exit, the step bar, no streak or theme toggle. The footer has Back (secondary), the status line, Skip for now (quiet, on an unanswered Check, Build, or Again), and the primary button.
   - **Kickers:** "Explain" without "· 1 of 2", since `CLAUDE.md` rules out step-count meta lines (recommended), next to the approved one. The Hook keeps "Hash Maps · Lesson 3 of 3", which is the lesson's place in its unit.
   - **See it stepper:** "Previous" and "Next", so they don't read like the footer's Back.

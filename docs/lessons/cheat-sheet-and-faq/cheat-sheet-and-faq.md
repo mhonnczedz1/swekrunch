@@ -99,7 +99,7 @@ docs/design/explorations/22-cheat-sheet.html
 
 **Files:** create `docs/design/explorations/22-cheat-sheet.html`.
 
-- [ ] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide, with the phone tabs) and a desktop frame (with the left nav from `07-path.html`), with a light and dark switch:
+- [x] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide, with the phone tabs) and a desktop frame (with the left nav from `07-path.html`), with a light and dark switch:
   - the page: the title, the count, the search field, rules grouped under course and unit headings, each rule's text, a "How to spot it" marker (a label, not only a color), and a "From <lesson title>" link
   - a search in progress: matched words marked, and the "<n> rules match" line
   - no match, and the empty state with the up-next link
