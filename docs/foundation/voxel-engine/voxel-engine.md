@@ -491,17 +491,17 @@ function VoxelBackdrop(props: { theme: ThemeName; seed: number; moon?: boolean; 
   - Otherwise (on the server snapshot during hydration, or before mount), it queues the call and returns a promise for it. The scene runs queued calls in its layout effect right after the markup and actors commit, before paint, so `fill: 'backwards'` hides the items before their first paint. A caller can call it from its own `useLayoutEffect` on any load.
   - Unmounting resolves queued calls without animating. (Task 8 adds: a lazy scene that isn't near resolves at once.)
 
-- [ ] **Step 1: Write the failing tests**, with `Element.prototype.animate` stubbed as `vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }))`:
+- [x] **Step 1: Write the failing tests**, with `Element.prototype.animate` stubbed as `vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }))`:
   - Three IDs passed out of order are animated in `data-k` order, with delays 0, 60, and 120 for `staggerMs: 60`, and `translateY(30px)` at u 30 with no `distance`. With `distance: 12`, it's `translateY(12px)`.
   - Every keyframe has only `transform` and `opacity` keys.
   - Reduced motion: the keyframes hold only `opacity`, `duration` equals `fadeMs`, and `delay` is 0.
   - Unknown IDs are ignored, and `[]` resolves without calling `animate`.
   - Hydrated load (F5): the `finish` fixture with IDs on three items. A parent calls `handle.riseIn` for them from its own `useLayoutEffect`. Its server HTML comes from `renderToString`, then it is hydrated with `hydrateRoot` inside `act`. While the svg is empty, the promise is pending and `animate` hasn't been called. A `MutationObserver` on the container checks, for every added `g[data-id]` of the three, that `animate` was already called on it when the record is delivered (records arrive after the synchronous commit and its layout effects). In the end `animate` was called once per ID, and the promise resolves.
   - Client mount (`createRoot`): the same three items, with the same check and the same result.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react/rise-in.test.tsx`. Expected: FAIL.
-- [ ] **Step 3:** implement `animateRiseIn` and wire `handle.riseIn` to it, with the queue.
-- [ ] **Step 4:** run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** check `git status`, then commit: `feat(engine): rise-in animations with a reduced-motion fade`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react/rise-in.test.tsx`. Expected: FAIL.
+- [x] **Step 3:** implement `animateRiseIn` and wire `handle.riseIn` to it, with the queue.
+- [x] **Step 4:** run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/engine/react && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** check `git status`, then commit: `feat(engine): rise-in animations with a reduced-motion fade`.
 
 ### Task 8: Viewport culling, the lab page, and the performance check
 
@@ -577,7 +577,7 @@ Starts after design-system Task 12 (motion tokens and the `rise` and `land` pres
 - [x] Task 4: Backdrop and scene helpers
 - [x] Task 5: DOM placement, defs, hop math
 - [x] Task 6: `VoxelScene` and the actor handle
-- [ ] Task 7: Rise-in animations
+- [x] Task 7: Rise-in animations
 - [ ] Task 8: Viewport culling, lab page, performance check
 - [ ] Task 9: Motion pass done (`find-animation-opportunities`, reduced motion checked)
 - [ ] At the MVP: phone performance trace (Task 8 Step 6; not needed to tick Task 8)

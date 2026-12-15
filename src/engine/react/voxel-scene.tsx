@@ -9,7 +9,8 @@ import { THEMES } from '../themes/index.ts';
 import type { Theme } from '../core/types.ts';
 import { drawActor, interruptMove, moveActor } from './actor-motion.ts';
 import type { ActorState, MotionContext } from './actor-motion.ts';
-import type { ActorSpec, VoxelSceneHandle, VoxelSceneProps } from './types.ts';
+import { animateRiseIn } from './rise-in.ts';
+import type { ActorSpec, RiseInOptions, VoxelSceneHandle, VoxelSceneProps } from './types.ts';
 import { useMounted } from './use-mounted.ts';
 import { useVoxelRender } from './use-voxel-render.ts';
 
@@ -21,6 +22,8 @@ interface Controller {
   theme: Theme;
   u: number;
   svg: SVGSVGElement | null;
+  /** riseIn calls made before the markup is in the DOM. */
+  queue: { ids: readonly string[]; opts: RiseInOptions; resolve(): void }[];
   ctx: MotionContext;
   handle: VoxelSceneHandle;
 }
@@ -47,6 +50,7 @@ function createController(): Controller {
     theme: THEMES.light,
     u: 1,
     svg: null as SVGSVGElement | null,
+    queue: [] as Controller["queue"],
   } as Controller;
   c.ctx = { svg: () => c.svg, u: () => c.u };
   const stateOf = (id: string): ActorState => {
@@ -68,7 +72,10 @@ function createController(): Controller {
       return moveActor(s, c.ctx, to, opts);
     },
     getActor: (id) => c.actors.get(id)?.at,
-    riseIn: () => Promise.resolve(),
+    riseIn(ids, opts) {
+      if (c.svg) return animateRiseIn(c.svg, ids, c.u, opts);
+      return new Promise<void>((resolve) => c.queue.push({ ids, opts, resolve }));
+    },
   };
   return c;
 }
@@ -120,10 +127,19 @@ export function VoxelScene(props: VoxelSceneProps): ReactElement {
     c.prev = specs;
   }, [actors, mounted, result.markup]);
 
+  // After the markup and actors commit, still before paint: run the riseIn calls that came too early.
+  useLayoutEffect(() => {
+    const c = (ctlRef.current ??= createController());
+    if (!mounted || !c.svg) return;
+    const queued = c.queue.splice(0);
+    for (const q of queued) void animateRiseIn(c.svg, q.ids, c.u, q.opts).then(q.resolve);
+  }, [mounted, result.markup]);
+
   useLayoutEffect(() => {
     const c = (ctlRef.current ??= createController());
     return () => {
       for (const s of c.actors.values()) interruptMove(s);
+      for (const q of c.queue.splice(0)) q.resolve();
     };
   }, []);
 
