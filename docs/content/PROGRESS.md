@@ -3,8 +3,8 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
 - **Active:** yes (stage 2)
-- **Next:** Hash Maps Task 2 (lesson 1 text), then Tasks 4 to 6
-- **Waiting on:** the daily API cost cap (parked, resume when it resets), and voxel-engine Task 6 on main for content-format Task 9
+- **Next:** content-format Task 9 (the voxel swap of `bucketScene`), then Task 11 (authoring guide) and the Milestone 2 units
+- **Waiting on:** the lead's review of PR #25
 
 Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaffold) is on `main`. Work top to bottom.
 
@@ -24,14 +24,14 @@ Build order for the Content orchestrator. Starts once app-shell Task 1 (the scaf
 ## Hand-offs other features wait on
 
 - [x] content-format Task 3 on `main`: the puzzle checker for Lessons
-- [ ] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home
-- [ ] The Hash Maps unit complete: needed for the MVP
+- [ ] content-format Task 10 on `main`: the content API and real catalog for Lessons and Path home (done on the branch, in the PR)
+- [x] The Hash Maps unit complete: needed for the MVP (awaiting the user's read-through; on the branch, in the PR)
 
 ## Status
 
 | Specific feature | Doc | Status |
 | --- | --- | --- |
-| Content format | `content-format/content-format.md` | in progress, 8 of 11 tasks (Task 9 waits on Foundation) |
+| Content format | `content-format/content-format.md` | in progress, 9 of 11 tasks (Task 9 only waits on voxel-engine Task 6 for the `bucketScene` swap; Task 11 next) |
 | Code examples | `code-examples/code-examples.md` | done |
 | Course outline | `course-outline/course-outline.md` | draft, needs the user's approval |
-| Hash Maps unit | `hash-maps/hash-maps.md` | plan approved by the lead as proxy; examples for lessons 1 and 3 done (2 of 9 tasks), lesson text parked on the cost cap |
+| Hash Maps unit | `hash-maps/hash-maps.md` | done, awaiting the user's read-through (3 lessons, 61 questions, in the PR) |

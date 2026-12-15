@@ -698,6 +698,6 @@ Depends on the design-system figure primitives (design-system Task 10: `Figure`,
 - [x] Task 6: Released IDs and retired.yaml
 - [x] Task 7: Figure registry and checks
 - [x] Task 8: Emit, CLI, and the content API
-- [ ] Task 9: Port "Collisions and load factor" (fact-check approval recorded here; voxel swap pending)
-- [ ] Task 10: Wire content into the app and `verify`
+- [ ] Task 9: Port "Collisions and load factor" (lesson text, pool, and 11 figures written and fact-checked in the Hash Maps phase; only the voxel swap of `bucketScene` is pending on voxel-engine Task 6. The fact-check approval and change list are in `hash-maps/hash-maps.md`)
+- [x] Task 10: Wire content into the app and `verify` (approved by the lead as proxy (2026-12-16) to build against the real three-lesson tree. Break-it: `kind: explian` fails with `lesson.yaml:39:11 Unknown step kind`, a tab with `lesson.yaml:40:1 Tab character. Indent with spaces.`, and figure `coatz` passes `content:build` by design and fails `content:check` with `lesson.yaml:35:13 Figure "coatz" isn't in figures.tsx`. `next build` accepted the empty `/mock/[mock]` params. Deviations: `offline.spec.ts` doesn't exist yet, so only `routes.spec.ts` uses `route-list.ts`; `vitest.content.config.ts` spreads the base config because `mergeConfig` re-ran the whole suite; `catalog.ts` reads `./generated/catalog.ts` directly so the store worker stays light)
 - [ ] Task 11: Authoring guide and lesson template
