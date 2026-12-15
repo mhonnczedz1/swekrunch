@@ -22,8 +22,8 @@ Part of **Path home**. Building popovers, the Resume bar, the desktop nav and si
 - **Resume bar** above the tabs: "Resume · step 6 of 9", the lesson title, and Go. When nothing is in progress, it shows the next lesson instead ("Up next · Hash Maps"). It is hidden only when everything is built. **(my call)**
 - **Tabs:** Path, Courses, Review (with the due count), Mock, and **More** (Test yourself, Progress, FAQ, Cheat sheet, Stories, Settings, Account).
   - The approved mockup has FAQ as the fifth tab. More replaces it so the cheat sheet, stories, settings, and account have a home on phones. This changes the approved mockup, so it needs the Task 1 mockup approved first. **(my call)**
-- **Header:** the logo, the streak, and the light and dark toggle.
-- **Daily quiz card** at the top of the path home: "Daily quiz · 7 questions", or "Done today, 6 of 7" once taken. **(my call)**
+- **Header:** the logo, the streak, and the light and dark toggle. Only this logo row is sticky.
+- **Daily quiz card** at the top of the path home, under the header row (it scrolls away with the path, it is not sticky): "Daily quiz · 7 questions", or "Done today, 6 of 7" once taken. **(my call)**
 
 ### Desktop
 
@@ -67,8 +67,15 @@ Part of **Path home**. Building popovers, the Resume bar, the desktop nav and si
 - **Theme toggle:** one button that switches to the other resolved theme and stores it as an explicit preference (`writeThemePref` and `applyTheme` from `src/shell/theme.ts`), so a later system change no longer flips it. Settings keeps Light, Dark, and System. It reads `Dark mode` or `Light mode` in the nav and `Dark` or `Light` in the phone header (07).
 - **Layout (my call, confirmed by the Task 1 mockup):**
   - Desktop (900px and wider): the frame's nav column is 200px. On the path home, the main column is a grid of `minmax(0, 1fr)` and a right panel of `clamp(220px, 24vw, 300px)` (220px at 900, 300px at 1250 and wider). At exactly 900px that leaves the path column 480px, room for a 300px island and its 80px zigzag on each side. The panel is `position: sticky` at the top and scrolls on its own when taller than the viewport.
-  - Phone: the header is sticky at the top. The daily card sits in it, under the logo row, so it stays in reach while the path opens centered on the suggested unit. The Resume bar is fixed 10px above the tab bar, 12px from each side, and the path gets that much extra space at its end.
+  - Phone: only the header's logo row (logo, streak, toggle) is sticky at the top. The daily card sits under it and scrolls away with the page, so it takes no room on a short screen or at 200% text; the path opens centered on the suggested unit. The Resume bar is fixed 10px above the tab bar, 12px from each side, and the path gets that much extra space at its end.
   - The frame defines `--tabbar-h` (design-system Task 9's height: `10px + var(--tap-min) + max(12px, env(safe-area-inset-bottom)) + var(--border-w)`) and reserves it at the end of `.content`.
+- **Approved by the lead as proxy (2026-12-15), from `docs/design/explorations/15-navigation.html`.** Later tasks use these values:
+  - **Layout widths:** nav column 200px; right panel `clamp(220px, 24vw, 300px)`; path column 480px at exactly 900px. The daily card wrapping to two lines in the 220px panel at 900px is accepted. Island 236px wide on the phone (54px zigzag) and 300px on desktop (80px zigzag).
+  - **Header and daily card:** under 900px only the logo row (logo, streak, toggle) is sticky. The daily card sits under it and scrolls away with the path (the path opens centered on the suggested unit). The Resume bar is fixed 10px above the tabs, 12px from each side.
+  - **Copy:** as in the popover, Resume bar, panel, and nav tables above. The popovers use the kicker `<unit> · Lesson <n> · <state>`. The streak is a number with "days" or "day streak", with no icon or reward.
+  - **Tabs:** Path, Courses, Review (count badge), Mock, More. Labels are mono caps at 11px, capped at 13px when the text is enlarged. The current tab is accent text with a 2px underline. More is marked the same way when the current page is one of its 7 items. The More list is a card panel above the bar, at most the screen height minus the tab bar minus 16px, scrolling inside, links at least 44px, above the Resume bar.
+  - **Press states:** tabs and nav links only tint the background (`--soft`), with no animation. The Resume bar moves 2px (light, and its shadow shrinks to 2px) or scales to .985 (dark), 120ms, and with reduced motion it only dims to .8. The popover grows from its building (8px of movement and a scale from .94, 180ms, ease-out), and with reduced motion it only fades (120ms).
+  - **Accepted as is:** building buttons as narrow as 27px wide (5-lesson units on a phone, as in 13), and the AA contrast numbers (accent text 5.87:1 on the card and 5.29:1 on the page in light, 8.64:1 in dark; the light orange button text 5.46:1).
 - **The page heading:** the path home's one `<h1>` is the logo text `SWEKrunch` in the phone header. At 900px and wider it is visually hidden (the nav shows the logo, `aria-hidden`).
 - **The popover on the path (my call):** the design-system `Popover` (top layer, non-modal `role="dialog"`) does the placement, closing, and focus. The path home adds:
   - `aria-haspopup="dialog"` on every building button, and `aria-expanded` on the open one
@@ -94,7 +101,7 @@ Decided above: the building focus order (DOM order, from islands Task 7) and the
 
 ## Implementation plan
 
-**Plan approval:** approved by the lead as proxy (2026-12-15), with these rulings: Practice reuses `/learn/...` and Review goes to `/review?lesson=<id>` (the lead relays this to Lessons); "step N of M" loads the lesson's steps on demand, with no content-format change; Lessons and Accounts name their views and result shapes for Task 15 (the lead relays this); the `14-navigation.html` mockup settles the 900px layout and the sticky phone header with the daily card.
+**Plan approval:** approved by the lead as proxy (2026-12-15), with these rulings: Practice reuses `/learn/...` and Review goes to `/review?lesson=<id>` (the lead relays this to Lessons); "step N of M" loads the lesson's steps on demand, with no content-format change; Lessons and Accounts name their views and result shapes for Task 15 (the lead relays this); the `15-navigation.html` mockup settles the 900px layout and the sticky phone header with the daily card.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -206,23 +213,23 @@ tests/gallery/nav.spec.ts                   nav lab
 tests/gallery/path-popover.spec.ts          popovers on the path lab
 tests/gallery/path-screen.spec.ts           header, daily card, Resume bar, right panel
 tests/gallery/path-screen-screenshots.spec.ts   @screenshot baselines
-docs/design/explorations/14-navigation.html the Task 1 mockup (use the next free number if 14 is taken)
+docs/design/explorations/15-navigation.html the Task 1 mockup (14 is taken by 14-swek.html)
 ```
 
 ### Task 1: Navigation mockup (needs the user's approval)
 
 07 shows FAQ as the fifth tab, the Up soon and Locked popovers with "Test out", a shorter left nav, no daily card, and a review card with a time line. Every change below is visible, so it is mocked first.
 
-**Files:** create `docs/design/explorations/14-navigation.html` (loads `voxel-engine.js`, no other scripts), built from 07's styles and its island drawing.
+**Files:** create `docs/design/explorations/15-navigation.html` (loads `voxel-engine.js`, no other scripts), built from 07's styles and its island drawing.
 
-- [ ] **Step 1:** build the mockup. Frames: phone 360 by 800, desktop 1280 by 800, and desktop 900 by 800. Switches: light and dark, reduced motion, and facts (`MVP`: no streak, review, or daily, cheat sheet count 0; `full`; `everything built`). It shows:
-  - phone: the sticky header (logo, streak, toggle) with the daily card in both states under it, the path, the Resume bar in both variants (resume with a step count, up next) plus a 64-character title, and the tabs with the Review count and More closed and open (7 items, the current item marked, More marked when the current page is inside it), plus the open More list at 200% text, scrolling
+- [x] **Step 1:** build the mockup. Frames: phone 360 by 800, desktop 1280 by 800, and desktop 900 by 800. Switches: light and dark, reduced motion, and facts (`MVP`: no streak, review, or daily, cheat sheet count 0; `full`; `everything built`). It shows:
+  - phone: the sticky header row (logo, streak, toggle) with the daily card in both states under it (the card scrolls away, it is not sticky), the path, the Resume bar in both variants (resume with a step count, up next) plus a 64-character title, and the tabs with the Review count and More closed and open (7 items, the current item marked, More marked when the current page is inside it), plus the open More list at 200% text, scrolling
   - the four popover states with the copy from Decisions (not started with a summary and with the concepts fallback, in progress with and without a count, built with and without a next review date, due), near the left and right edges on the phone and on the desktop
   - desktop: the left nav with every item, the counts, the logo, the toggle, and `Sign in to sync` (plus the username variant); the right panel with every card (both daily states, review with a count and with nothing due) and the MVP set (Up next and course progress only); the 900px frame with nothing scrolling sideways
   - motion: the popover growing from its building (`pop-enter` from `12-motion.html`, or 07's feel if 12 isn't approved yet), the tab press state, the Resume bar press, and the reduced-motion fades
-- [ ] **Step 2:** open it with Playwright MCP at 360 by 800, 900 by 800, and 1280 by 800 in both themes, save screenshots to `/tmp/swk-shots/navigation/`, and check that nothing scrolls sideways and text at 360 is at least 11px.
-- [ ] **Step 3 (user):** the user reviews and approves the mockup in this session (or names the lead as proxy for it; record who approved). A message from another session isn't approval by itself.
-- [ ] **Step 4:** record the approved layout widths, header and daily card placement, copy, and press states under Decisions (mark them approved). If the user changed any, list the new values there; later tasks use them.
+- [x] **Step 2:** open it with Playwright MCP at 360 by 800, 900 by 800, and 1280 by 800 in both themes, save screenshots to `/tmp/swk-shots/navigation/`, and check that nothing scrolls sideways and text at 360 is at least 11px.
+- [x] **Step 3 (user):** approved by the lead as proxy (2026-12-15), not by the user directly; the user's own sign-off is still open (see Decisions). The user reviews and approves the mockup in this session (or names the lead as proxy for it; record who approved). A message from another session isn't approval by itself.
+- [x] **Step 4:** (done, under Decisions, marked approved by the lead as proxy) record the approved layout widths, header and daily card placement, copy, and press states under Decisions (mark them approved). If the user changed any, list the new values there; later tasks use them.
 
 ### Task 2: Popover copy and routes
 
@@ -560,13 +567,13 @@ Waits for design-system Tasks 3 and 9 on `main`, the Task 1 approval, and Task 1
 - Produces:
 
 ```ts
-function PhoneHeader(props: { streak: number | null; daily: DailyFact | null; heading?: boolean }): JSX.Element;   // logo (h1 when heading), streak, compact toggle, DailyCard
+function PhoneHeader(props: { streak: number | null; daily: DailyFact | null; heading?: boolean }): JSX.Element;   // the sticky row (logo as h1 when heading, streak, compact toggle), then the DailyCard outside the sticky row, so it scrolls away
 function DailyCard(props: { daily: DailyFact | null }): JSX.Element | null;                                      // one link to /daily named by dailyLine
 function PathResumeBar(props: { target: ResumeTarget | null; lastStepId: string | null; steps: StepsLookup }): JSX.Element | null;
 ```
 
 - Streak markup: `<p><span class="visually-hidden">Streak: </span><b>12</b> days</p>`, left out when null.
-- Layout per Decisions: under 900px the header is sticky (above the islands, below the top layer) and the Resume bar fixed at `inset-block-end: calc(var(--tabbar-h) + 10px)`, `inset-inline: 12px`. At 900px and wider, the header's logo row is visually hidden (the h1 stays in the document), and the daily card and Resume bar aren't shown.
+- Layout per Decisions: under 900px the header's logo row is sticky (above the islands, below the top layer; the daily card is not sticky and scrolls away) and the Resume bar fixed at `inset-block-end: calc(var(--tabbar-h) + 10px)`, `inset-inline: 12px`. At 900px and wider, the header's logo row is visually hidden (the h1 stays in the document), and the daily card and Resume bar aren't shown.
 
 - [ ] **Step 1: Write the failing tests.**
   - `screen.test.tsx` (happy-dom): `PhoneHeader` renders an `h1` only when `heading`; streak text `Streak: 12 days` with 12 and no streak element with null. `DailyCard` is a link to `/daily` named `Daily quiz · 7 questions`, or `Done today, 6 of 7`, and renders nothing for null. `PathResumeBar` is named `Resume <title>, step 6 of 9` once steps resolve, `Resume <title>` while they load or fail, and renders nothing for a null target.
@@ -598,7 +605,7 @@ Waits for design-system Tasks 7 and 9 on `main`, the Task 1 approval, and Task 1
 - [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path/screen && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- path-screen`. Expected: FAIL.
 - [ ] **Step 3:** implement.
 - [ ] **Step 4:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS (screenshots skipped locally).
-- [ ] **Step 5:** compare the lab pages with `14-navigation.html` side by side with Playwright MCP at 360, 900, and 1280 wide in both themes (screenshots to `/tmp/swk-shots/navigation/`). List any difference here. Anything not in the approved mockup goes back to the user before it ships.
+- [ ] **Step 5:** compare the lab pages with `15-navigation.html` side by side with Playwright MCP at 360, 900, and 1280 wide in both themes (screenshots to `/tmp/swk-shots/navigation/`). List any difference here. Anything not in the approved mockup goes back to the user before it ships.
 - [ ] **Step 6:** tick Tasks 7 to 12, update the progress files in step, and commit with the tracker: `feat(path): right panel with today's cards`. Harvest the baselines from CI as the design-system plan describes, then open the Phase B PR (or add to the islands Phase B PR).
 
 ### Task 13: The real route
@@ -667,10 +674,10 @@ For each source:
 ## Tracker
 
 - [ ] Task 1: Navigation mockup (user approval)
-  - [ ] Step 1: Build `14-navigation.html`
-  - [ ] Step 2: Check at 360, 900, and 1280 wide, both themes
-  - [ ] Step 3 (user): Approved
-  - [ ] Step 4: Decisions updated with the approved values
+  - [x] Step 1: Build `15-navigation.html`
+  - [x] Step 2: Check at 360, 900, and 1280 wide, both themes
+  - [x] Step 3 (user): Approved by the lead as proxy (2026-12-15)
+  - [x] Step 4: Decisions updated with the approved values
 - [ ] Task 2: Popover copy and routes
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
