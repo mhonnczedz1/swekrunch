@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { THEMES as ENGINE_THEMES, cullHidden, render } from '@/engine';
+import { FIXTURES } from '@/engine/testing/fixtures';
 import { ISLAND_PAD, ISLAND_U, islandScene, slotLayout } from './island-scene';
 import type { IslandBlock, IslandItem, IslandScene } from './island-scene';
 import type { BuildingState, LandmarkState, PathUnit } from './model';
@@ -385,5 +387,42 @@ describe('purity', () => {
   it('returns a new scene each time', () => {
     const unit = hashMaps();
     expect(islandScene(unit, 'light').scene.items).not.toBe(islandScene(unit, 'light').scene.items);
+  });
+});
+
+describe('engine fit', () => {
+  const cases: [string, PathUnit][] = [
+    ['hash-maps', hashMaps()],
+    ['not started', makeUnit([['a', NS], ['b', NS], ['c', NS]])],
+    ['due', makeUnit([['a', built(1, true)], ['b', built(2)], ['c', built(1)]])],
+    ['one lesson', makeUnit([['a', built(3)]])],
+    ['five lessons', makeUnit([['a', built(3)], ['b', built(2)], ['c', IP], ['d', NS], ['e', NS]])],
+    ['planned landmark', makeUnit([['a', NS], ['b', NS]], { landmark: 'planned' })],
+    ['raised landmark', makeUnit([['a', built(3)], ['b', built(3)]], { landmark: 'raised', here: true })],
+  ];
+
+  for (const theme of THEMES)
+    for (const [name, unit] of cases)
+      it(`renders ${name} in ${theme} without throwing`, () => {
+        const { scene } = islandScene(unit, theme);
+        expect(() => render(scene, ENGINE_THEMES[theme])).not.toThrow();
+      });
+
+  const fixture = FIXTURES.find((f) => f.name === 'island-hash-maps')!;
+  for (const theme of THEMES)
+    it(`hash-maps with levels 2, 1, 0 has the engine fixture's viewBox (${theme})`, () => {
+      const unit = makeUnit([['a', built(2)], ['b', built(1)], ['c', IP]]);
+      const mine = render(islandScene(unit, theme).scene, ENGINE_THEMES[theme]);
+      const fx = fixture.build({ port: ENGINE_THEMES[theme], ref: ENGINE_THEMES[theme] });
+      expect(mine.viewBoxAttr).toBe(render(fx.scene, ENGINE_THEMES[theme]).viewBoxAttr);
+    });
+
+  it('cullHidden keeps every item with an id', () => {
+    for (const theme of THEMES)
+      for (const [, unit] of cases) {
+        const { items } = islandScene(unit, theme).scene;
+        const kept = new Set(cullHidden(items));
+        for (const it of items) if (it.id !== undefined) expect(kept.has(it)).toBe(true);
+      }
   });
 });
