@@ -1,0 +1,67 @@
+/* Layout only. Colors and type come from the design tokens. The wide breakpoint is 900px. */
+
+.island {
+  position: relative;
+  inline-size: 236px;
+  max-inline-size: 100%;
+}
+
+.wrap {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The anchor is the center-top of the box: centered on the building, 34px down from the top. */
+.hit {
+  position: absolute;
+  block-size: 58px;
+  min-inline-size: 24px;
+  transform: translate(-50%, -34px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hit:hover {
+  background: var(--soft);
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.label {
+  margin: -2px 0 0;
+  text-align: center;
+  font: 600 0.72rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.label small {
+  display: block;
+  font: 0.78rem var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.island[data-here] .label small {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .island {
+    inline-size: 300px;
+  }
+}
