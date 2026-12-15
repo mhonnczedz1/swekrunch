@@ -162,6 +162,55 @@ export function thirtyUnitCatalog(): Catalog {
   );
 }
 
+/** The longest real-looking names the path should survive: long course and unit titles and a 64-character lesson title. */
+export function longNameCatalog(): Catalog {
+  return catalogOf('long', 'System Design Interview Preparation Path', [
+    {
+      id: 'sdf',
+      title: 'System Design Fundamentals',
+      units: [
+        {
+          id: 'partitioning',
+          title: 'Partitioning and Consistent Hashing',
+          lessons: [
+            ['pa-1', 'Why one machine is never enough for a growing data set'],
+            ['pa-2', 'Hash partitioning, range partitioning, and the hot key problem'],
+            ['pa-3', 'Consistent hashing with virtual nodes (a 64 character lesson)'],
+          ],
+        },
+        {
+          id: 'replication',
+          title: 'Replication, Leader Election, and Failover',
+          lessons: [
+            ['re-1', 'Leaders, followers, and replication lag explained slowly'],
+            ['re-2', 'Quorum reads and writes'],
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dda',
+      title: 'Distributed Data Architecture and Consistency Models',
+      units: [
+        {
+          id: 'transactions',
+          title: 'Transactions Across Multiple Services and Databases',
+          lessons: [
+            ['tx-1', 'Two-phase commit and why people avoid it'],
+            ['tx-2', 'Sagas, compensation, and idempotency keys for retries'],
+            ['tx-3', 'Outbox pattern and change data capture pipelines'],
+          ],
+        },
+      ],
+    },
+  ]);
+}
+
+/** A catalog with no courses at all. */
+export function emptyCatalog(): Catalog {
+  return catalogOf('empty', 'Nothing here yet', []);
+}
+
 /** The content API over a catalog, with no loaders. This is what `buildPathModel` takes as its content. */
 export function fixtureContent(catalog: Catalog = FIXTURE_CATALOG): ContentApi {
   return createContentApi(catalog, EMPTY_LOADERS);
