@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choice states and kicker tracking for approval (exploration 11)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-width: 380px; }
+
+  /* ===== theme scopes: colour tokens are set inline from the script (Task 1 values); shapes live here ===== */
+  .t-light { --bw: 1.5px; --rad: 4px; --sh-card: none; --sh-primary: 4px 4px 0 var(--ink); --panel-bg: transparent;
+    color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px),
+                      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  .t-dark { --bw: 1px; --rad: 6px; --sh-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --sh-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006; --panel-bg: #0d0a0e99;
+    color: var(--ink);
+    background: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+
+  /* ===== page chrome (light) ===== */
+  .page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 56px; }
+  .page-head { max-width: 760px; }
+  .eyebrow { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .page h2 { font: 800 22px/1.2 var(--font-display); margin: 44px 0 6px; }
+  .lede { max-width: 66ch; margin-bottom: 10px; }
+  .sub { color: var(--muted); max-width: 70ch; font-size: 14px; margin-bottom: 14px; }
+  .ask { margin-top: 18px; max-width: 760px; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; padding: 16px 20px 18px; box-shadow: 5px 5px 0 var(--accent); }
+  .ask h2 { margin: 0 0 8px; font-size: 18px; }
+  .ask ol { padding-left: 22px; display: grid; gap: 8px; }
+  .ask li b { font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px; margin: 22px 0 4px; position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line-faint); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 36px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  body[data-tv="light"] [data-t="dark"], body[data-tv="dark"] [data-t="light"] { display: none !important; }
+  body[data-sv="phone"] [data-s="desktop"], body[data-sv="desktop"] [data-s="phone"] { display: none !important; }
+
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 10px 12px; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  td { padding: 9px 12px; border-top: 1px solid var(--line-faint); vertical-align: middle; white-space: nowrap; }
+  tr:first-child td { border-top: 0; }
+  td.num { font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+  td.grp { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: var(--soft); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; border: 1.5px solid; white-space: nowrap; }
+  .badge.pass { color: #2a7043; background: #e6f2e9; border-color: #2a7043; }
+  .badge.fail { color: #b4400c; background: #fbe9df; border-color: #b4400c; }
+  .badge.pass::before { content: '\2713'; font-weight: 800; }
+  .badge.fail::before { content: '\2715'; font-weight: 800; }
+
+  /* ===== shared lesson pieces (copied from 06-lesson.html, with Task 1 tokens) ===== */
+  .kicker { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; }
+  .choices { display: grid; gap: 10px; margin-top: 8px; }
+  .cwrap { display: flex; flex-direction: column; gap: 4px; }
+  .st { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .choice { text-align: left; font: 16px var(--font-body); padding: 13px 15px; border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: var(--rad);
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  /* the mockup's selected style (06-lesson.html), kept only so it can be compared */
+  .choice.sel-old { outline: 3px solid var(--accent); outline-offset: -1px; }
+  /* the proposed selected style: no outline, so the global focus ring still shows */
+  .choice.sel-new { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .choice.ring { outline: 3px solid var(--focus); outline-offset: 2px; }          /* the global :focus-visible ring */
+  .choice.right { background: var(--ok-bg); border-color: var(--ok); }
+  .choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
+  .choice.right.sel-new { box-shadow: inset 0 0 0 2px var(--ok); }
+  .choice.wrong.sel-new { box-shadow: inset 0 0 0 2px var(--bad); }
+  .res { font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+  .choice.right .res { color: var(--ok); }
+  .choice.wrong .res { color: var(--bad); }
+  .res b { font-weight: 800; font-size: 14px; }
+  .go { font: 600 14px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 13px 22px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh-primary); min-width: 150px; min-height: 44px; }
+  .ghost { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: none; border: var(--bw) solid var(--line-control); color: var(--ink); padding: 11px 14px; border-radius: 4px; min-height: 44px; }
+
+  /* ===== comparison cards ===== */
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 860px) { .vs { grid-template-columns: 1fr; } }
+  .side { border: 1.5px solid var(--line-faint); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+  .side.new { border-color: var(--line); }
+  .side .lab { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 7px 12px; background: var(--soft); color: var(--ink); display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line-faint); }
+  .side .stage { padding: 20px 20px 22px; display: grid; gap: 14px; }
+  .side .note { padding: 10px 14px; font-size: 13px; line-height: 1.5; border-top: 1px solid var(--line-faint); background: var(--card); color: var(--ink); }
+  .stage .row { display: grid; gap: 14px; }
+  .tcell { border-radius: 4px; padding: 14px; display: grid; gap: 12px; }
+  .tcell h4 { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  /* ===== frames ===== */
+  .groups { display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-start; margin-top: 16px; }
+  .group h3 { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .pairrow { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .scroll-x { overflow-x: auto; max-width: 100%; padding-bottom: 6px; }
+  .frame { position: relative; overflow: hidden; border: var(--bw) solid var(--line); border-radius: 18px; font-family: var(--font-body); }
+  .frame.phone { width: 390px; display: flex; flex-direction: column; }
+  .frame.desktop { width: 1280px; display: grid; grid-template-columns: 220px 1fr 340px; }
+  .frame * { min-width: 0; }
+  .hd { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; }
+  .hd .x { width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .bar i { height: 8px; background: var(--soft); border: 1px solid var(--line-faint); border-radius: 2px; }
+  .bar i.done { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .streak { font: 600 13px var(--font-mono); white-space: nowrap; }
+  .body { padding: 8px 18px 20px; flex: 1; }
+  .frame h1 { font: 800 24px/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 10px; }
+  .frame p { font-size: 16px; margin-bottom: 12px; }
+  .q { font: 800 19px/1.25 var(--font-display); margin: 16px 0 6px; }
+  .phase { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 4px; border-top: 1px dashed var(--line-faint); padding-top: 10px; }
+  .ft { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 16px; border-top: var(--bw) solid var(--line); background: var(--bar-bg); }
+  .nav { padding: 22px 16px; border-right: var(--bw) solid var(--line); background: var(--panel-bg); display: flex; flex-direction: column; gap: 6px; }
+  .nav .brand { font: 800 20px var(--font-display); margin: 0 6px 16px; letter-spacing: -.01em; }
+  .nav a { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 11px 10px; border-radius: 4px; color: var(--muted); border-left: 3px solid transparent; }
+  .nav a.on { color: var(--ink); border-left-color: var(--accent); background: var(--soft); }
+  .centre { display: flex; flex-direction: column; border-right: var(--bw) solid var(--line); }
+  .centre .body { padding: 8px 40px 24px; max-width: 700px; }
+  .centre .hd { padding: 22px 40px 10px; max-width: 700px; }
+  .centre .ft { padding: 12px 40px 18px; }
+  .side-panel { padding: 22px 20px; background: var(--panel-bg); display: flex; flex-direction: column; gap: 10px; }
+  .side-panel h4 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .side-panel p.sm { font-size: 14px; margin: 0; }
+  .legend { display: grid; gap: 8px; font-size: 14px; margin-top: 4px; }
+  .legend div { display: flex; gap: 8px; align-items: center; }
+  .legend i { width: 18px; height: 18px; border-radius: 3px; flex: none; border: var(--bw) solid var(--line-control); background: var(--card); }
+
+  /* ===== kicker panel ===== */
+  .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+  .kcell { padding: 16px 18px 18px; border-radius: 4px; border: var(--bw) solid var(--line); display: grid; gap: 14px; }
+  .kcell h3 { font: 800 16px var(--font-display); }
+  .kcell .where { font-size: 13px; color: var(--muted); margin-top: -8px; }
+  .krow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kbox { background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad); padding: 12px 14px; display: grid; gap: 6px; box-shadow: var(--sh-card); }
+  .kbox .cap { font: 11px var(--font-mono); color: var(--muted); letter-spacing: 0; text-transform: none; }
+  .k { font: 600 11px var(--font-mono); text-transform: uppercase; }
+  .k.acc { color: var(--accent-text); }
+  .k.mut { color: var(--muted); }
+  .kbox.new { border-color: var(--focus); }
+  .foot { margin-top: 48px; border-top: 1.5px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--muted); max-width: 90ch; }
+  .foot p + p { margin-top: 6px; }
+</style>
+</head>
+<body data-tv="both" data-sv="both">
+<div class="page t-light" id="page">
+  <header class="page-head">
+    <div class="eyebrow">Design system, Task 3, Step 1</div>
+    <h1>Choice states and kicker tracking, for your approval</h1>
+    <p class="lede">Two small changes to the approved lesson look. Both are shown as real UI, in light and dark, on a phone and on a desktop, with the Task 1 token values. Every ratio on this page is computed by the script below, using the WCAG 2 formula.</p>
+  </header>
+
+  <section class="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">What I'm asking you to approve</h2>
+    <ol>
+      <li><b>Selected choice style.</b> Replace <code>outline: 3px solid var(--accent)</code> with <code>border-color: var(--focus)</code> plus an inner ring, <code>box-shadow: inset 0 0 0 2px var(--focus)</code>. It is easier to see (3:1 or better in both themes), and it no longer uses <code>outline</code>, so the keyboard focus ring stays visible on a selected choice. In light, selection turns rust instead of orange. In dark it stays amber.</li>
+      <li><b>One kicker tracking: 0.08em.</b> The mockups space kickers anywhere from 0.06em to 0.08em. The app uses one value everywhere. The difference is a fraction of a pixel per letter.</li>
+    </ol>
+  </section>
+
+  <div class="controls" role="group" aria-label="View filters">
+    <div class="seg" id="seg-t"><span>Theme</span>
+      <button data-v="both" aria-pressed="true">Both</button><button data-v="light" aria-pressed="false">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" id="seg-s"><span>Frame</span>
+      <button data-v="both" aria-pressed="true">Both</button><button data-v="phone" aria-pressed="false">Phone</button><button data-v="desktop" aria-pressed="false">Desktop</button></div>
+  </div>
+
+  <h2>1. Selected choice: the numbers</h2>
+  <p class="sub">The selection indicator (outline or ring) is a non-text part, so it needs 3:1 against what it sits on: the page paper (<code>--bg</code>) and the choice card (<code>--card</code>). In dark, <code>--bg</code> is a gradient; its middle stop is measured here, and the table notes the weakest stop.</p>
+  <div class="tablewrap"><table id="ratios"></table></div>
+
+  <h2>Old and new, side by side</h2>
+  <p class="sub">Left: the mockup style. Right: the proposed style. Each shows idle, selected, and selected with the keyboard focus ring. In the old style the focus ring and the selection use the same property, so the ring disappears.</p>
+  <div class="vs" id="vs-light" data-t="light"></div>
+  <div class="vs" id="vs-dark" data-t="dark"></div>
+
+  <h2>2. Whole screens: phone and desktop</h2>
+  <p class="sub">The lesson Check step from <code>06-lesson.html</code> with the proposed style. Before Check: idle, selected, selected with focus ring, idle. After Check: one right answer with a check glyph and text, one wrong selected answer with a cross glyph and text. Color is never the only signal.</p>
+  <div data-s="phone"><div class="groups" id="phone-groups"></div></div>
+  <div data-s="desktop"><div class="groups" id="desktop-groups"></div></div>
+
+  <h2>3. Kicker tracking</h2>
+  <p class="sub">The three kickers, each at the tracking its earlier mockup used (left) and at the single proposed 0.08em (right), in <code>--accent-text</code> and in <code>--muted</code>. All are 11px mono, weight 600, uppercase.</p>
+  <div class="kgrid" id="kgrid"></div>
+  <div class="tablewrap" style="margin-top:16px"><table id="ktable"></table></div>
+
+  <footer class="foot">
+    <p>Tracking values found in the mockups: lesson kicker 0.08em (<code>06-lesson.html</code>), hint card label 0.06em (<code>06-lesson.html</code>), popover label 0.06em, resume label 0.06em, side card label 0.07em (<code>07-path.html</code>), card label 0.08em (<code>02-light-dark.html</code>), floating hint 0.08em and island label 0.06em (<code>05-layouts.html</code>).</p>
+    <p>Fonts load from Google Fonts here, as in the sibling mockups. The app uses Bricolage Grotesque, IBM Plex Sans, and IBM Plex Mono. Swek is left out on purpose; this page is about states and spacing only.</p>
+  </footer>
+</div>
+
+<script>
+/* ---------- WCAG math ---------- */
+const rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const lum = h => { const [r, g, b] = rgb(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const fmt = n => n.toFixed(2);
+
+/* ---------- Task 1 token values (src/ui/tokens/theme.css) ---------- */
+const BASE = {
+  light: { '--bg': '#f4f1e8', '--ink': '#1b2a8f', '--muted': '#4a558f', '--card': '#fffdf8', '--soft': '#1b2a8f14',
+    '--line': '#1b2a8f', '--line-faint': '#1b2a8f55', '--line-control': '#1b2a8f', '--accent': '#ff6a1a', '--accent-ink': '#0e1866',
+    '--accent-text': '#a94409', '--focus': '#a94409', '--ok': '#2a7043', '--ok-bg': '#e6f2e9', '--bad': '#b4400c', '--bad-bg': '#fbe9df',
+    '--progress-fill': '#1b2a8f', '--bar-bg': '#f4f1e8ee' },
+  dark: { '--bg': '#17111d', '--ink': '#efdcbf', '--muted': '#b9a486', '--card': '#2a1e18', '--soft': '#f2b23e14',
+    '--line': '#5a4434', '--line-faint': '#5a4434', '--line-control': '#927660', '--accent': '#f2b23e', '--accent-ink': '#1b130f',
+    '--accent-text': '#f2b23e', '--focus': '#f2b23e', '--ok': '#9ad66a', '--ok-bg': '#22301a', '--bad': '#f08a5a', '--bad-bg': '#3a1f14',
+    '--progress-fill': '#86c95a', '--bar-bg': '#160f0cee' }
+};
+const DARK_STOPS = ['#0c0912', '#17111d', '#261819', '#34201a'];
+const vars = t => Object.entries(BASE[t]).map(([k, v]) => `${k}:${v}`).join(';');
+const scope = (t, cls, inner, extra = '') => `<div class="t-${t} ${cls || ''}" data-t="${t}" style="${vars(t)};${extra}">${inner}</div>`;
+const RESULTS = {};   /* printed for verification: RESULTS['light.old.bg'] etc. */
+
+/* ---------- 1. the ratio table ---------- */
+(function () {
+  const rows = [];
+  const need = 3;
+  for (const t of ['light', 'dark']) {
+    const B = BASE[t];
+    const surfaces = [['paper (--bg)', B['--bg']], ['card (--card)', B['--card']]];
+    const styles = [['Old: outline 3px accent', 'old', B['--accent'], '--accent'], ['New: border and inner ring, focus', 'new', B['--focus'], '--focus']];
+    rows.push(`<tr><td class="grp" colspan="5">${t === 'light' ? 'Light (Blueprint to Build)' : 'Dark (Scrap Garden at night)'}</td></tr>`);
+    for (const [label, key, col, tok] of styles) {
+      for (const [sl, sv] of surfaces) {
+        const r = ratio(col, sv); RESULTS[`${t}.${key}.${sl.startsWith('paper') ? 'bg' : 'card'}`] = +fmt(r);
+        rows.push(`<tr><td>${label}</td><td class="num">${tok} ${col}</td><td>${sl} ${sv}</td><td class="num">${fmt(r)}:1</td><td><span class="badge ${r >= need ? 'pass' : 'fail'}">${r >= need ? 'Pass' : 'Fail'} 3:1</span></td></tr>`);
+      }
+    }
+    if (t === 'dark') {
+      const wc = BASE.dark['--focus'];
+      const w = DARK_STOPS.reduce((a, s) => ratio(wc, s) < ratio(wc, a) ? s : a, DARK_STOPS[0]);
+      RESULTS['dark.new.weakest-bg-stop'] = +fmt(ratio(wc, w));
+      rows.push(`<tr><td>New, weakest gradient stop</td><td class="num">--focus ${wc}</td><td>page gradient ${w}</td><td class="num">${fmt(ratio(wc, w))}:1</td><td><span class="badge ${ratio(wc, w) >= need ? 'pass' : 'fail'}">${ratio(wc, w) >= need ? 'Pass' : 'Fail'} 3:1</span></td></tr>`);
+    }
+  }
+  document.getElementById('ratios').innerHTML = `<thead><tr><th>Style</th><th>Indicator color</th><th>Sits on</th><th>Ratio</th><th>Verdict</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+})();
+
+/* ---------- old vs new side by side ---------- */
+const choice = (txt, cls, extra = '') => `<button class="choice ${cls}" ${extra}>${txt}</button>`;
+const cw = (label, btn) => `<div class="cwrap"><span class="st">${label}</span>${btn}</div>`;
+function sideBySide(t) {
+  const B = BASE[t];
+  const mk = (which) => {
+    const sel = which === 'old' ? 'sel-old' : 'sel-new';
+    const bgR = fmt(ratio(which === 'old' ? B['--accent'] : B['--focus'], B['--bg']));
+    const cardR = fmt(ratio(which === 'old' ? B['--accent'] : B['--focus'], B['--card']));
+    const tok = which === 'old' ? '--accent' : '--focus';
+    const focusNote = which === 'old'
+      ? 'With the keyboard on this choice, the focus ring and the selection are the same property (<code>outline</code>), so the ring is lost.'
+      : 'With the keyboard on this choice, the 3px ring still shows outside the inner ring.';
+    const stage = `<div class="stage">
+      <div class="tcell" style="background:var(--bg)"><h4>On paper</h4>
+        ${cw('Idle', choice('0.875, and yes, it resizes', ''))}
+        ${cw('Selected', choice('1.14, and yes, it resizes', sel, 'aria-pressed="true"'))}
+        ${cw('Selected, keyboard focus', choice('0.875, and no, it does not', sel + (which === 'old' ? '' : ' ring'), 'aria-pressed="true"'))}
+      </div>
+      <div class="tcell" style="background:var(--card);border:var(--bw) solid var(--line-faint)"><h4>On a card</h4>
+        ${cw('Selected', choice('1.14, and yes, it resizes', sel, 'aria-pressed="true"'))}
+      </div></div>`;
+    return `<div class="side ${which}"><div class="lab"><span>${which === 'old' ? 'Mockup style' : 'Proposed style'}</span><span>${tok}</span></div>${stage}<div class="note">${focusNote}<br><b>${bgR}:1</b> on paper, <b>${cardR}:1</b> on card. Needs 3:1.</div></div>`;
+  };
+  return scope(t, '', mk('old') + mk('new'), 'display:contents');
+}
+document.getElementById('vs-light').innerHTML = sideBySide('light');
+document.getElementById('vs-dark').innerHTML = sideBySide('dark');
+
+/* ---------- 2. whole screens ---------- */
+const GL = { ok: '✓', no: '✕' };
+function checkStep(t) {
+  const before = `
+    <div class="phase">Before Check</div>
+    <div class="choices">
+      ${cw('Idle', choice('0.875, and yes, it resizes', ''))}
+      ${cw('Selected', choice('1.14, and yes, it resizes', 'sel-new', 'aria-pressed="true"'))}
+      ${cw('Selected, keyboard focus', choice('0.875, and no, it does not', 'sel-new ring', 'aria-pressed="true"'))}
+      ${cw('Idle', choice('7, and no, it does not', ''))}
+    </div>
+    <div class="phase">After Check</div>
+    <div class="choices">
+      ${cw('Right answer', `<button class="choice right"><span>0.875, and yes, it resizes</span><span class="res"><b aria-hidden="true">${GL.ok}</b>Right answer</span></button>`)}
+      ${cw('Idle', choice('1.14, and yes, it resizes', ''))}
+      ${cw('Your answer, wrong', `<button class="choice wrong sel-new" aria-pressed="true"><span>0.875, and no, it does not</span><span class="res"><b aria-hidden="true">${GL.no}</b>Your answer, not right</span></button>`)}
+      ${cw('Idle', choice('7, and no, it does not', ''))}
+    </div>`;
+  const head = `<div class="hd"><span class="x" aria-hidden="true">×</span><div class="bar"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div><span class="streak">Streak 4</span></div>`;
+  const text = `<div class="kicker">Hash maps</div><h1>Which layout still resizes?</h1><p>Pick the answer that keeps the ratio and lets the box grow.</p><div class="q">Pick one answer</div>`;
+  const foot = `<div class="ft"><button class="ghost">Skip</button><button class="go">Check</button></div>`;
+  return { head, text, before, foot };
+}
+function phoneFrame(t) {
+  const s = checkStep(t);
+  return scope(t, 'frame phone', `${s.head}<div class="body">${s.text}${s.before}</div>${s.foot}`);
+}
+function desktopFrame(t) {
+  const s = checkStep(t);
+  const nav = `<nav class="nav"><div class="brand">SWEKrunch</div><a class="on">Path</a><a>Review</a><a>Mock</a><a>Settings</a></nav>`;
+  const side = `<aside class="side-panel"><h4>Choice key</h4><div class="legend">
+      <div><i></i>Idle</div>
+      <div><i style="border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus)"></i>Selected</div>
+      <div><i style="border-color:var(--ok);background:var(--ok-bg)"></i>Right answer, with a check</div>
+      <div><i style="border-color:var(--bad);background:var(--bad-bg)"></i>Your answer, not right, with a cross</div></div>
+      <p class="sm" style="color:var(--muted)">Selection uses a border and an inner ring, never an outline. The 3px focus ring stays free for the keyboard.</p></aside>`;
+  return scope(t, 'frame desktop', `${nav}<div class="centre">${s.head}<div class="body">${s.text}${s.before}</div>${s.foot}</div>${side}`);
+}
+document.getElementById('phone-groups').innerHTML = ['light', 'dark'].map(t =>
+  `<div class="group" data-t="${t}"><h3>Phone, ${t}</h3>${phoneFrame(t)}</div>`).join('');
+document.getElementById('desktop-groups').innerHTML = ['light', 'dark'].map(t =>
+  `<div class="group" data-t="${t}"><h3>Desktop, ${t}</h3><div class="scroll-x">${desktopFrame(t)}</div></div>`).join('');
+
+/* ---------- 3. kickers ---------- */
+const KICKERS = [
+  { name: 'Lesson kicker', where: '06-lesson.html, above the step title', label: 'Hash maps', mock: 0.08, mockMuted: 0.08, surface: 'bg', file: '06-lesson' },
+  { name: 'Popover label', where: '07-path.html, on the island popover', label: 'Next up', mock: 0.06, mockMuted: 0.06, surface: 'card', file: '07-path' },
+  { name: 'Side card label', where: '07-path.html, on the side cards (muted there)', label: 'Today', mock: 0.07, mockMuted: 0.07, surface: 'card', file: '07-path' }
+];
+const PROPOSED = 0.08;
+function kcells(t) {
+  return KICKERS.map(k => {
+    const box = (tr, tone, cls) => `<div class="kbox ${cls}"><span class="k ${tone}" style="letter-spacing:${tr}em">${k.label}</span><span class="cap">${tone === 'acc' ? '--accent-text' : '--muted'}, ${tr.toFixed(2)}em</span></div>`;
+    const inner = `<h3>${k.name}</h3><div class="where">${k.where}</div>
+      <div class="krow">${box(k.mock, 'acc', '')}${box(PROPOSED, 'acc', 'new')}</div>
+      <div class="krow">${box(k.mockMuted, 'mut', '')}${box(PROPOSED, 'mut', 'new')}</div>
+      <div class="krow"><span class="st">Mockup</span><span class="st">Proposed, shared</span></div>`;
+    return scope(t, 'kcell', inner);
+  }).join('');
+}
+document.getElementById('kgrid').innerHTML = ['light', 'dark'].map(t => `<div data-t="${t}" style="display:contents">${kcells(t)}</div>`).join('');
+
+(function () {
+  const rows = [];
+  for (const t of ['light', 'dark']) {
+    const B = BASE[t];
+    rows.push(`<tr><td class="grp" colspan="5">${t}</td></tr>`);
+    for (const [tok, name] of [['--accent-text', 'accent'], ['--muted', 'muted']]) {
+      for (const [sl, sv] of [['paper', B['--bg']], ['card', B['--card']]]) {
+        const r = ratio(B[tok], sv); RESULTS[`${t}.kicker.${name}.${sl}`] = +fmt(r);
+        rows.push(`<tr><td>${tok} ${B[tok]}</td><td>on ${sl} ${sv}</td><td class="num">${fmt(r)}:1</td><td><span class="badge ${r >= 4.5 ? 'pass' : 'fail'}">${r >= 4.5 ? 'Pass' : 'Fail'} 4.5:1</span></td><td>11px text, so 4.5:1 applies</td></tr>`);
+      }
+    }
+  }
+  document.getElementById('ktable').innerHTML = `<thead><tr><th>Kicker color</th><th>Sits on</th><th>Ratio</th><th>Verdict</th><th>Note</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+})();
+
+/* ---------- view filters ---------- */
+for (const [id, attr] of [['seg-t', 'tv'], ['seg-s', 'sv']]) {
+  const seg = document.getElementById(id);
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.body.dataset[attr] = b.dataset.v;
+  });
+}
+window.RESULTS = RESULTS;
+console.log('RESULTS ' + JSON.stringify(RESULTS));
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+/* Every color in the app lives here, defined for both themes. A test fails on color literals elsewhere. */
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f1e8;
+  --grid-major: #1b2a8f10;
+  --grid-minor: #1b2a8f07;
+  --bg-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  --bg-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+  --ink: #1b2a8f;
+  --muted: #4a558f;
+  --card: #fffdf8;
+  --code-bg: #f6f3ea;
+  --soft: #1b2a8f14;
+  --line: #1b2a8f;
+  --line-faint: #1b2a8f55;
+  --line-control: #1b2a8f;
+  --accent: #ff6a1a;
+  --accent-ink: #0e1866;
+  --accent-text: #a94409;
+  --focus: #a94409;
+  --ok: #2a7043;
+  --ok-bg: #e6f2e9;
+  --bad: #b4400c;
+  --bad-bg: #fbe9df;
+  --progress-fill: #1b2a8f;
+  --backdrop: #0b0d1f66;
+  --bar-bg: #f4f1e8ee;
+  --panel-bg: transparent;
+  --fig-halo: var(--card);
+  --border-w: 1.5px;
+  --radius-card: 4px;
+  --shadow-card: none;
+  --shadow-hot: 5px 5px 0 var(--accent);
+  --shadow-primary: 4px 4px 0 var(--ink);
+  --shadow-pop: 5px 5px 0 var(--line);
+  --shadow-resume: 4px 4px 0 var(--accent);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17111d;
+  --grid-major: transparent;
+  --grid-minor: transparent;
+  --bg-image: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%);
+  --bg-size: auto;
+  --ink: #efdcbf;
+  --muted: #b9a486;
+  --card: #2a1e18;
+  --code-bg: #1d1511;
+  --soft: #f2b23e14;
+  --line: #5a4434;
+  --line-faint: #5a4434;
+  --line-control: #927660;
+  --accent: #f2b23e;
+  --accent-ink: #1b130f;
+  --accent-text: #f2b23e;
+  --focus: #f2b23e;
+  --ok: #9ad66a;
+  --ok-bg: #22301a;
+  --bad: #f08a5a;
+  --bad-bg: #3a1f14;
+  --progress-fill: #86c95a;
+  --backdrop: #000000aa;
+  --bar-bg: #160f0cee;
+  --panel-bg: #0d0a0e99;
+  --fig-halo: var(--card);
+  --border-w: 1px;
+  --radius-card: 6px;
+  --shadow-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006;
+  --shadow-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080;
+  --shadow-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006;
+  --shadow-pop: 0 10px 28px #0003;
+  --shadow-resume: none;
+}
