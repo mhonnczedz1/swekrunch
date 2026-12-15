@@ -15,6 +15,21 @@ const EXEMPT = ['src/content/build/**', '**/*.test.ts', '**/*.test.tsx', '**/*.c
 // `@/server`, relative paths into a `server/` folder, and src/server by path. `next/server` is not matched.
 const SERVER_GROUP = ['@/server', '@/server/**', './server', './server/**', '../**/server', '../**/server/**', '**/src/server/**'];
 
+// Module specifiers that reach server code: `@/server`, `./server`, `../x/server`, `.../src/server`. Not `next/server`.
+// (`\x2f` is `/`, because esquery regexes cannot contain a literal slash.)
+const SERVER_SOURCE = '/^(@\\x2fserver|(\\.\\.?\\x2f)+(.*\\x2f)?server|.*\\x2fsrc\\x2fserver)(\\x2f|$)/';
+// Module specifiers that reach client code from the server: `@/store`, `../../ui/button`, and so on.
+const CLIENT_SOURCE = '/^(@\\x2f|(\\.\\.\\x2f)+(.*\\x2f)?)(store|ui|features)(\\x2f|$)/';
+const SERVER_DYNAMIC_MESSAGE = 'Server code is for app/api and src/server only. A dynamic import() or require() does not get around that.';
+const CLIENT_DYNAMIC_MESSAGE = 'Server code never imports client code (store, ui, features). A dynamic import() or require() does not get around that.';
+
+const dynamicSelectors = (source, message) => [
+  { selector: `ImportExpression[source.value=${source}]`, message },
+  { selector: `ImportExpression[source.quasis.0.value.cooked=${source}]`, message },
+  { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message },
+  { selector: `CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=${source}]`, message },
+];
+
 const BUILD_GROUP = [
   // The bare folder forms (`./build`, `../build`, `**/content/build`) are blocked too.
   '**/content/build',
@@ -29,7 +44,7 @@ const BUILD_GROUP = [
   '../build/**',
 ];
 
-function restrictions({ files, ignores, allowNode, extraPatterns }) {
+function restrictions({ files, ignores, allowNode, extraPatterns, extraSelectors = [] }) {
   const dynamicSources = allowNode ? [BUILD_SOURCE] : [BUILD_SOURCE, NODE_SOURCE];
   return {
     files,
@@ -54,6 +69,7 @@ function restrictions({ files, ignores, allowNode, extraPatterns }) {
           { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message: DYNAMIC_MESSAGE },
           { selector: `CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=${source}]`, message: DYNAMIC_MESSAGE },
         ]),
+        ...extraSelectors,
       ],
       'no-restricted-imports': [
         'error',
@@ -101,6 +117,7 @@ export default defineConfig([
     ignores: [...EXEMPT, 'src/server/**', 'app/api/**'],
     allowNode: false,
     extraPatterns: [{ group: SERVER_GROUP, message: 'Server code is for app/api and src/server only.' }],
+    extraSelectors: dynamicSelectors(SERVER_SOURCE, SERVER_DYNAMIC_MESSAGE),
   }),
   // Route handlers: server code, so Node modules are fine. The content-build ban stays.
   restrictions({
@@ -116,9 +133,13 @@ export default defineConfig([
     allowNode: true,
     extraPatterns: [
       {
-        group: ['@/store', '@/store/**', '@/ui', '@/ui/**', '@/features', '@/features/**'],
+        group: [
+          '@/store', '@/store/**', '@/ui', '@/ui/**', '@/features', '@/features/**',
+          '../**/store', '../**/store/**', '../**/ui', '../**/ui/**', '../**/features', '../**/features/**',
+        ],
         message: 'Server code never imports client code (store, ui, features).',
       },
     ],
+    extraSelectors: dynamicSelectors(CLIENT_SOURCE, CLIENT_DYNAMIC_MESSAGE),
   }),
 ]);

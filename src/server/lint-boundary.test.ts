@@ -64,4 +64,48 @@ describe('server import boundary', () => {
     expect(await restricted('src/features/account/x.test.ts', imp('@/server/accounts/handlers'))).toEqual([]);
     expect(await restricted('src/server/accounts/x.test.ts', imp('@/store'))).toEqual([]);
   });
+
+  it.each([
+    ["export const x = () => import('@/server/accounts/handlers');\n", 'src/features/account/api.ts'],
+    ["export const x = () => import('../../server/accounts/handlers');\n", 'src/features/account/api.ts'],
+    ["export const x = () => import(`@/server/accounts/handlers`);\n", 'src/features/account/api.ts'],
+    ["export const x = () => import('../../src/server/accounts/handlers');\n", 'app/(learn)/account/page.tsx'],
+    ["const x = require('@/server/accounts/handlers');\nexports.x = x;\n", 'src/features/account/x.cjs'],
+    ["const x = require('../../server/accounts/handlers');\nexports.x = x;\n", 'src/features/account/x.cjs'],
+  ])('blocks a dynamic server import: %s in %s', async (code, file) => {
+    expect(await restricted(file, code)).toHaveLength(1);
+  });
+
+  it('allows dynamic server imports in app/api and src/server, and next/server anywhere', async () => {
+    const dyn = "export const x = () => import('@/server/accounts/handlers');\n";
+    expect(await restricted('app/api/account/signup/route.ts', dyn)).toEqual([]);
+    expect(await restricted('src/server/accounts/other.ts', dyn)).toEqual([]);
+    expect(await restricted('src/features/account/api.ts', imp('next/server'))).toEqual([]);
+    expect(await restricted('src/features/account/api.ts', "export const x = () => import('next/server');\n")).toEqual([]);
+  });
+
+  it.each([
+    '../../store/index',
+    '../../store',
+    '../../ui/button',
+    '../../features/account/api',
+    '../store/index.ts',
+  ])('blocks the relative client import %s from server code', async (spec) => {
+    expect((await restricted('src/server/accounts/h.ts', imp(spec))).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    "export const x = () => import('@/store');\n",
+    "export const x = () => import('../../store/index');\n",
+    "export const x = () => import('../../ui/button');\n",
+    "const x = require('../../features/account/api');\nexports.x = x;\n",
+  ])('blocks a dynamic client import in server code: %s', async (code) => {
+    const file = code.includes('require(') ? 'src/server/accounts/h.cjs' : 'src/server/accounts/h.ts';
+    expect(await restricted(file, code)).toHaveLength(1);
+  });
+
+  it('allows server code to import its own neighbours and unrelated relative paths', async () => {
+    expect(await restricted('src/server/accounts/h.ts', imp('../db/adapter.ts'))).toEqual([]);
+    expect(await restricted('src/server/accounts/h.ts', imp('../../lib/x.ts'))).toEqual([]);
+  });
 }, 30_000);
