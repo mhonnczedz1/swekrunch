@@ -7,6 +7,8 @@ const style =
   'nav[aria-label="Main"], nav[aria-label="Tabs"], div:has(> a[aria-label^="Resume"]) { visibility: hidden !important }';
 
 test.beforeEach(async ({ page }) => {
+  // Reduced motion pauses Swek's idle hops, so he is always standing at home when the shot is taken.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/dev/path?fixture=states');
   await page.waitForSelector('[data-path-lab][data-ready="true"]');
   await page.evaluate(() => document.fonts.ready);
