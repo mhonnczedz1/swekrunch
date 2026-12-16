@@ -16,7 +16,12 @@ export function MoreMenu({ children }: { children: ReactNode }) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
 
+  // Close only when the page changes. The effect also runs once on mount, and a list the user already opened
+  // before hydration finished (it is a native <details>) must stay open.
+  const shownFor = useRef(pathname);
   useEffect(() => {
+    if (shownFor.current === pathname) return;
+    shownFor.current = pathname;
     if (details.current) details.current.open = false;
   }, [pathname]);
 
