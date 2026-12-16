@@ -594,6 +594,8 @@ function PathResumeBar(props: { target: ResumeTarget | null; lastStepId: string 
 
 ### Task 12: Right panel
 
+**Built trimmed (the lead's ruling, MVP set only):** `TodayPanel` draws each card only when its data exists, so with the MVP facts it shows Up next and course progress, plus the cheat sheet card once its count is above 0. The `@screenshot` spec `path-screen-screenshots.spec.ts` is not written; the `path-states` baselines come from the path screenshots spec (it now also hides the fixed Resume bar). **Known (Task 12 review, minor):** each card is a named region inside the `Today` aside, which adds nested landmarks; a streak of 0 would show "0 day streak" (the header does the same); one gallery selector assumes `data-here` is on an ancestor of the in-progress building.
+
 Waits for design-system Tasks 7 and 9 on `main`, the Task 1 approval, and Task 11.
 
 **Files:** create `src/features/path/screen/today-panel.tsx`, `today-panel.test.tsx`, and `tests/gallery/path-screen-screenshots.spec.ts`. Modify `path-home-screen.tsx`, `screen.module.css`, `tests/gallery/path-screen.spec.ts`, and `index.ts`.
@@ -746,13 +748,13 @@ For each source:
   - [x] Step 3: Implemented
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 12: Right panel (Phase B PR)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes
-  - [ ] Step 5: Compared with the mockup
-  - [ ] Step 6: Tracker committed, baselines harvested, PR opened
+- [x] Task 12: Right panel (Phase B PR)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, `verify` passes
+  - [x] Step 5: Compared with the mockup
+  - [x] Step 6: Tracker committed, baselines harvested, PR opened
 - [ ] Task 13: The real route (waits for islands Task 10 and content-format Task 10)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing

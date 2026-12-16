@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test.skip(!process.env.CI, 'Screenshot baselines are compared in CI only');
 
-// The frame's sticky nav and fixed tab bar must never cover or join the shot.
-const style = 'nav[aria-label="Main"], nav[aria-label="Tabs"] { visibility: hidden !important }';
+// The frame's sticky nav, the fixed tab bar and the fixed Resume bar must never cover or join the shot.
+const style =
+  'nav[aria-label="Main"], nav[aria-label="Tabs"], div:has(> a[aria-label^="Resume"]) { visibility: hidden !important }';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/dev/path?fixture=states');
