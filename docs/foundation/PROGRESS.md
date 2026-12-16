@@ -2,9 +2,9 @@
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** in progress
-- **Active:** yes (stage 2)
-- **Next:** voxel-engine Tasks 1 to 8 are on main; local-store Tasks 1 to 10 and design-system Tasks 1 to 13 are in the open PR (the motion baseline harvest follows CI; phone and real-device checks wait for the MVP)
-- **Waiting on:** nothing
+- **Active:** no (idle, session closed)
+- **Next:** voxel-engine, local-store, design-system, and app-shell Tasks 1 to 7 are on main; app-shell Tasks 8 to 10 stay parked until the lead calls (they need mockups); the phone and real-device checks run when the MVP preview is ready
+- **Waiting on:** the MVP preview (phone and offline device checks) and the lead's call for app-shell Tasks 8 to 10
 
 Build order for the Foundation orchestrator. Each line links to a task in the specific feature's doc. Work top to bottom; items on the same step can run in parallel. Tick an item when its task is merged to the feature branch, and mark hand-offs when they reach `main`.
 
