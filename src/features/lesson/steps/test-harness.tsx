@@ -2,9 +2,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { vi } from 'vitest';
+import { FinishContentProvider } from '../finish-scene';
 import { LessonIOProvider } from '../io';
 import { createMemoryIO } from '../memory-io';
 import { LessonPlayer } from '../player';
+import { FIXTURE_PATH_CONTENT } from '../testing/fixture-content';
 import { FIXTURE_FIGURES } from '../testing/fixture-figures';
 import { FIXTURE_LESSON, FIXTURE_LESSON_CATALOG, FIXTURE_UNIT } from '../testing/fixture-lesson';
 import type { StoreErrorCode } from '@/store';
@@ -27,7 +29,9 @@ export function createHarness() {
     });
   const view = (io: IO) => (
     <LessonIOProvider io={io}>
-      <LessonPlayer lesson={FIXTURE_LESSON} figures={FIXTURE_FIGURES} unit={FIXTURE_UNIT} backHref="/path" onExit={() => {}} />
+      <FinishContentProvider content={FIXTURE_PATH_CONTENT}>
+        <LessonPlayer lesson={FIXTURE_LESSON} figures={FIXTURE_FIGURES} unit={FIXTURE_UNIT} backHref="/path" onExit={() => {}} />
+      </FinishContentProvider>
     </LessonIOProvider>
   );
   const h = {

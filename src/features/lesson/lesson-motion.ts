@@ -28,3 +28,8 @@ export function useFadeOnChange<T extends HTMLElement>(key: string | null) {
 export function fadeInOnMount(el: HTMLElement | null) {
   if (el) play(el, 'fade-in');
 }
+
+/** The approved floor stagger (12-motion.html, design-system record). There is no stagger token in src/ui yet. */
+export const FLOOR_STAGGER = 150;
+/** How far a rising floor travels, in svg units: the `rise` preset's 16px. */
+export const RISE_DISTANCE = 16;

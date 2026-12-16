@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { FinishContentProvider } from '../finish-scene';
 import { LessonIOProvider } from '../io';
 import { createMemoryIO } from '../memory-io';
 import { LessonPlayer } from '../player';
+import { FIXTURE_PATH_CONTENT } from '../testing/fixture-content';
 import { FIXTURE_FIGURES } from '../testing/fixture-figures';
 import { FIXTURE_LESSON, FIXTURE_LESSON_CATALOG, FIXTURE_UNIT } from '../testing/fixture-lesson';
 
@@ -18,7 +20,9 @@ function Lab({ io }: { io: MemoryIO }) {
   return (
     <div data-lesson-lab="" data-hydrated="true" data-events={JSON.stringify(io.events())}>
       <LessonIOProvider io={io}>
-        <LessonPlayer lesson={FIXTURE_LESSON} figures={FIXTURE_FIGURES} unit={FIXTURE_UNIT} backHref={BACK_HREF} onExit={() => {}} />
+        <FinishContentProvider content={FIXTURE_PATH_CONTENT}>
+          <LessonPlayer lesson={FIXTURE_LESSON} figures={FIXTURE_FIGURES} unit={FIXTURE_UNIT} backHref={BACK_HREF} onExit={() => {}} />
+        </FinishContentProvider>
       </LessonIOProvider>
     </div>
   );

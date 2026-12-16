@@ -10,6 +10,7 @@ interface Seen {
   part: string | null;
   target: string;
   origin: string;
+  scene: boolean;
 }
 
 const lab = (page: Page) => page.locator('[data-lesson-lab]');
@@ -44,6 +45,7 @@ async function watch(page: Page) {
         part: tg?.dataset.finishPart ?? null,
         target: t ? `${t.tagName.toLowerCase()}${t.dataset.step !== undefined ? '[step]' : ''}` : '',
         origin: t ? getComputedStyle(t).transformOrigin : '',
+        scene: !!t?.closest('svg[role="img"]') && t.getAttribute('data-id') !== null,
       });
     };
     const orig = Element.prototype.animate;
@@ -158,6 +160,20 @@ test.describe('lesson motion', () => {
     onlyTokens(await seen(page));
   });
 
+  test('the building rises before the heading, then Swek lands, on tokens only', async ({ page }) => {
+    await toFinish(page);
+    await expect(page.getByRole('img', { name: 'Fixture unit island with the new building' })).toBeVisible();
+    await expect(page.locator('svg[role="img"] [data-actor="swek"]')).toHaveCount(1, { timeout: 5000 });
+    await page.waitForTimeout(1200);
+    const all = await seen(page);
+    const rise = all.filter((s) => s.scene);
+    const heading = all.find((s) => s.part === 'heading')!;
+    expect(rise.length).toBeGreaterThan(0);
+    expect(Math.min(...rise.map((s) => s.delay))).toBeLessThan(heading.delay);
+    for (const s of rise) expect(s.props.sort()).toEqual(['opacity', 'transform']);
+    onlyTokens(all);
+  });
+
   test.describe('reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 
@@ -168,6 +184,27 @@ test.describe('lesson motion', () => {
       expect(all.some((s) => s.part === 'text')).toBe(true);
       for (const s of all) expect(s.props, JSON.stringify(s)).toEqual(['opacity']);
       onlyTokens(all);
+      expect(all.some((s) => s.scene)).toBe(true);
+    });
+
+    test('Swek is placed without a hop: its position never changes after it appears', async ({ page }) => {
+      await toFinish(page);
+      const swek = page.locator('svg[role="img"] [data-actor="swek"]');
+      await expect(swek).toHaveCount(1, { timeout: 5000 });
+      const transforms = await page.evaluate(
+        () =>
+          new Promise<string[]>((resolve) => {
+            const out: string[] = [];
+            const t0 = performance.now();
+            const tick = () => {
+              out.push(document.querySelector('svg[role="img"] [data-actor="swek"]')?.getAttribute('transform') ?? '');
+              if (performance.now() - t0 < 700) requestAnimationFrame(tick);
+              else resolve(out);
+            };
+            requestAnimationFrame(tick);
+          }),
+      );
+      expect(new Set(transforms).size).toBe(1);
     });
   });
 });

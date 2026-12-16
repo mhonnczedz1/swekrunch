@@ -1,6 +1,11 @@
 import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { FIXTURE_LESSON } from './testing/fixture-lesson';
+import { FinishScreen } from './finish';
+import { FinishContentProvider } from './finish-scene';
+import { LessonIOProvider } from './io';
+import { FIXTURE_PATH_CONTENT } from './testing/fixture-content';
+import { FIXTURE_LESSON, FIXTURE_UNIT } from './testing/fixture-lesson';
 import { createHarness, newIO } from './steps/test-harness';
 import type { IO } from './steps/test-harness';
 
@@ -46,6 +51,39 @@ describe('Finish screen', () => {
     expect(document.activeElement).toBe(h.container.querySelector('h1'));
     expect(h.container.querySelectorAll('ol li')).toHaveLength(FIXTURE_LESSON.steps.length);
     expect(h.container.querySelector('ol [aria-current]')).toBeNull();
+  });
+
+  test('the finish screen shows the unit island with Swek on the new building', async () => {
+    const io = newIO();
+    await finishFirstRun(io);
+    const art = h.container.querySelector('svg[role="img"]')!;
+    expect(art.getAttribute('aria-label')).toBe('Fixture unit island with the new building');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 1500));
+    });
+    expect(art.querySelector('[data-actor="swek"]')).not.toBeNull();
+  });
+
+  test('Practice shows the island with Swek placed and nothing to rise', async () => {
+    const div = document.createElement('div');
+    document.body.append(div);
+    const root = createRoot(div);
+    const io = newIO();
+    act(() =>
+      root.render(
+        <LessonIOProvider io={io}>
+          <FinishContentProvider content={FIXTURE_PATH_CONTENT}>
+            <FinishScreen title="Fixture lesson" practice unit={FIXTURE_UNIT} built={1} total={2} rulesSaved={0} backHref="/path" courseId="fx-course" lessonId="fx-lesson" />
+          </FinishContentProvider>
+        </LessonIOProvider>,
+      ),
+    );
+    await h.settle();
+    const art = div.querySelector('svg[role="img"]')!;
+    expect(art.getAttribute('aria-label')).toBe('Fixture unit island');
+    expect(art.querySelector('[data-actor="swek"]')).not.toBeNull();
+    act(() => root.unmount());
+    div.remove();
   });
 
   test('the rules prefix is left out when no rule step was entered', async () => {

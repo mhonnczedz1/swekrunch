@@ -604,13 +604,28 @@ function islandScene(unit: PathUnit, theme: 'light' | 'dark', opts?: { u?: numbe
 
 The finish screen calls `islandScene(unit, theme, { u: 40, pad: 0.4 })`, hands `scene` to the voxel scene, and takes the new building's `itemIds` and `floorIds` (the finished lesson's entry in `buildings`) as what rises. Finish sequence, in this order: (1) rise the new building (or floor), (2) add Swek on that building's `top` and call `playLanding`, (3) show the text. Task 16 choreographs it; Task 15 wires the scene in. Swek's poses for the feedback dialog (`FeedbackArt`) come from Path home's Swek work; ask the lead for the export name when it lands. Plan against the approved `06-lesson.html` finish screen, and adjust to exact export names once Phase A is on `main`.
 
-**Files:** modify `src/features/lesson/seams.tsx` and `finish.test.tsx`.
+**Files:** modify `src/features/lesson/seams.tsx`, `finish.tsx`, `feedback.tsx` (only if the art slot needs a prop), and `finish.test.tsx`. Create `src/features/lesson/finish-scene.tsx` and `finish-scene.test.tsx`.
 
-- [ ] **Step 1: Write the failing tests:** the finish screen shows an `svg[role="img"]` named "<unit title> island with the new building", with Swek on the lesson's building. `FeedbackArt tone="ok"` renders Swek on a built block, `tone="bad"` on an empty lot, both inside the dialog's `aria-hidden` art slot.
-- [ ] **Step 2:** run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** replace the placeholder bodies with Path home's components.
-- [ ] **Step 4:** run it again, plus `npm run test:gallery -- lesson-lab`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): island scene and Swek on the finish screen and modal`.
+**Plan (drafted 2026-12-16 against Path home's API; it lands with #30; approved by the lead as proxy (2026-12-16)):**
+
+What Path home gives us (all from `@/features/swek` and `@/features/path`, no engine code of our own):
+- `SwekPose({ outcome: 'right' | 'wrong', className? })`: a `VoxelScene` of a built block with Swek (right) or an empty lot with Swek (wrong), decorative (no label, `aria-hidden`).
+- `finishPose(island, lessonId)` gives `{ scene, at, from, riseIds }`, `playLanding(stage, pose, { durationMs, reducedMotion })`, and `islandScene(unit, theme, { u, pad })`.
+- `VoxelScene` takes `scene`, `theme`, `label`, and a `ref` to `VoxelSceneHandle` (`placeActor`, `moveActor`, `riseIn`). `useDocumentTheme()` gives the theme.
+- `buildPathModel(content, { lessons, mastery })` builds the `PathUnit`s.
+
+Wiring:
+1. **`FeedbackArt`** (seams.tsx) becomes `<SwekPose outcome={tone === 'ok' ? 'right' : 'wrong'} />`. `FeedbackSheet` already puts it in the dialog's art slot, so nothing else changes.
+2. **`FinishScene`** (seams.tsx, props unchanged) becomes `finish-scene.tsx`: it needs the unit as a `PathUnit` with this lesson counted as built, even before the `lessons` view catches up (the finish screen already counts it that way). It reads `lessons` through `useLessonIO().useView('lessons')`, builds the model with `buildPathModel(content, { lessons: <view with this lesson forced to built>, mastery: noMastery })` using `content` from `@/content`, takes the unit with `unitId`, then `islandScene(unit, theme, { u: 40, pad: 0.4 })` and `finishPose(island, lessonId)`. It renders `<VoxelScene ref scene={pose.scene} theme label="<unit title> island with the new building" />` (role img), with Swek as an actor.
+3. **The finish sequence** (the `TODO(Task 15)` slot in `finish.tsx`): `FinishScene` exposes `onSettled` (or the sequence clock) so `finish.tsx` can order it: (1) `handle.riseIn(pose.riseIds, ...)` with the `slow`, `spring`, and stagger motion tokens, (2) `playLanding(handle, pose, { durationMs: motion.duration.base, reducedMotion })`, (3) the text `rise` parts already built. Under reduced motion `riseIn` fades and Swek is placed without a hop (both are already in the engine and `playLanding`).
+4. **Practice** shows the island with no rise and Swek placed on the building (nothing new was built).
+5. **Fallbacks:** if the unit or lesson isn't in the catalog (a fixture), `FinishScene` renders the reserved empty box it has today, so the memory-IO tests and the lab don't need a catalog.
+
+- [x] **Step 1: Write the failing tests:** the finish screen shows an `svg[role="img"]` named "<unit title> island with the new building", with Swek on the lesson's building. `FeedbackArt tone="ok"` renders Swek on a built block, `tone="bad"` on an empty lot, both inside the dialog's `aria-hidden` art slot. In Practice there is no rise. A lesson missing from the catalog renders the empty box and doesn't throw.
+- [x] **Step 2:** run `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** replace the placeholder bodies with Path home's components and fill the finish sequence slot.
+- [x] **Step 4:** run it again, plus `npm run test:gallery -- lesson-lab lesson-motion`. Expected: PASS. Extend `tests/gallery/lesson-motion.spec.ts`: the building's rise starts before the heading's, every Animation has only `transform` and `opacity`, and under reduced motion only `opacity`, with no `requestAnimationFrame` hop for Swek.
+- [x] **Step 5 (controller):** commit `feat(lesson): island scene and Swek on the finish screen and modal`. This also completes Task 16.
 
 ### Task 16: Motion pass (needs design-system Task 12, voxel-engine Task 7, and Task 15)
 
@@ -624,11 +639,11 @@ Runs with puzzles-and-hints Task 8, in the same phase.
   - **Again arriving:** the new segment plays `pop-enter` with its origin at its left edge.
   - **Finish:** the new building's items `riseIn` (slow, spring, a stagger from the tokens), then Swek lands with `moveActor` and the `land` squash (base), then the kicker, heading, and text play `rise`, in that order. Each part starts as the one before it settles, with no long pause. Under reduced motion, every part fades (`fade-in`) and Swek is placed without a hop.
 
-- [ ] **Step 1: Write the failing e2e tests:** on the finish screen, the building's animations start before the heading's. Every Animation has only `transform` and `opacity` keyframes, with durations equal to tokens. With `reducedMotion: 'reduce'`, every Animation has only `opacity`, and Swek's actor makes no `requestAnimationFrame` hop.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-motion`. Expected: FAIL.
-- [ ] **Step 3:** implement. Then run `find-animation-opportunities` on `src/features/lesson`, settle each finding (apply it or note why not here), and use `animation-performance` at 390x844: no frame over 50ms in the finish sequence.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): step, Again, and finish motion`. This ends the MVP phase for the lesson player: commit the trackers.
+- [x] **Step 1: Write the failing e2e tests:** on the finish screen, the building's animations start before the heading's. Every Animation has only `transform` and `opacity` keyframes, with durations equal to tokens. With `reducedMotion: 'reduce'`, every Animation has only `opacity`, and Swek's actor makes no `requestAnimationFrame` hop.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-motion`. Expected: FAIL.
+- [x] **Step 3:** implement. Then run `find-animation-opportunities` on `src/features/lesson`, settle each finding (apply it or note why not here), and use `animation-performance` at 390x844: no frame over 50ms in the finish sequence.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): step, Again, and finish motion`. This ends the MVP phase for the lesson player: commit the trackers.
 
 ### Later (not in the MVP)
 
@@ -652,5 +667,5 @@ Runs with puzzles-and-hints Task 8, in the same phase.
 - [x] Task 12: Lesson lab and Playwright. Phase 2 ends
 - [x] Task 13: Real route (content-format Task 10, lead go-ahead on the layout)
 - [x] Task 14: Playwright on the real lesson (content-format Tasks 9 and 10; offline after app-shell Task 5) (offline case waits on app-shell Task 5)
-- [ ] Task 15: Island scene and Swek (Path home)
-- [ ] Task 16: Motion pass (design-system Task 12, voxel-engine Task 7). Done: step fade, Again pop, finish text rise (frame times under 34 ms at 390x844). Left: the building rise and Swek landing, with Task 15
+- [x] Task 15: Island scene and Swek (Path home)
+- [x] Task 16: Motion pass (design-system Task 12, voxel-engine Task 7)

@@ -1,9 +1,9 @@
-// Placeholders. Task 15 replaces their bodies with the real art.
-export function FinishScene(props: { courseId: string; unitId: string; lessonId: string }) {
-  return <div data-lesson={props.lessonId} aria-hidden="true" data-seam="finish-scene" style={{ width: 360, maxWidth: '100%', height: 220 }} />;
-}
+'use client';
+import { SwekPose } from '@/features/swek';
 
-export function FeedbackArt(props: { tone: 'ok' | 'bad' }): null {
-  void props.tone;
-  return null;
+export { FinishScene } from './finish-scene';
+
+/** Swek on a built block when the answer was right, on an empty lot when not. Decorative. */
+export function FeedbackArt(props: { tone: 'ok' | 'bad' }) {
+  return <SwekPose outcome={props.tone === 'ok' ? 'right' : 'wrong'} />;
 }

@@ -1,10 +1,10 @@
 # Lessons progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** building
+- **Status:** MVP built
 - **Active:** yes
-- **Next:** the Swek poses and the island scene in the finish screen and feedback sheet (Task 15), then the finish sequence's building rise and Swek landing (Task 16); the Milestone 2 group after the MVP lands
-- **Waiting on:** Path home's #30 (island scene and Swek components) for Tasks 15 and 16; app-shell Task 5 for the offline cases
+- **Next:** the offline e2e cases for the lesson and the cheat sheet (the service worker is on main), then the Milestone 2 group (daily quiz runner first) when the lead starts it
+- **Waiting on:** the lead's review of the last MVP PR; the Milestone 2 go-ahead
 
 Build order for the Lessons orchestrator (Wave 2). Before building, write the detailed plans for the features in each group (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 
