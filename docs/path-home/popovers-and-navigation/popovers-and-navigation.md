@@ -712,24 +712,24 @@ For each source:
   - [x] Step 3: Implemented, in the Main nav
   - [x] Step 4: Passing, `verify` passes
   - [x] Step 5: Tracker committed, PR opened, lead told
-- [ ] Task 7: Desktop nav (waits for design-system Tasks 1 and 2, Task 1 approval)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented, lab page added
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 8: Phone tabs and More (waits for design-system Task 9, Task 1 approval)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented, `TabBar` adopted
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 9: Lesson popover (waits for design-system Tasks 3 and 5)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, lint
-  - [ ] Step 5: Committed
+- [x] Task 7: Desktop nav (waits for design-system Tasks 1 and 2, Task 1 approval)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented, lab page added
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 8: Phone tabs and More (waits for design-system Task 9, Task 1 approval)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented, `TabBar` adopted
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 9: Lesson popover (waits for design-system Tasks 3 and 5)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, lint
+  - [x] Step 5: Committed
 - [ ] Task 10: Popover on the path (waits for islands Tasks 6 to 8)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
