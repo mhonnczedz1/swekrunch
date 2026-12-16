@@ -89,6 +89,7 @@ The exact Serwist setup, the caching strategy per asset type, the lint and forma
 - If TypeScript 7 breaks `next build` type checking, pin the newest TypeScript 6 release and note it here.
   - **Applied (Task 1):** TypeScript is pinned to 6.0.3, because `eslint-config-next` 16.5.1 and `typescript-eslint` 8.75.0 both declare a `<6.1.0` peer range and typescript-eslint refuses to load on TS 7. `next build` type checking itself works on 7.0.2.
 - If `@serwist/turbopack` can't precache every generated route, switch to `@serwist/next` with `next build --webpack` and note it here.
+  - **Applied (Task 5):** no switch needed. `@serwist/turbopack` 9.6 serves the worker from `app/serwist/[path]/route.ts` (`/serwist/sw.js`, bundled by esbuild-wasm from `app/sw.ts`). Its default glob leaves out `.woff2` and `.wasm`, so the route sets `globPatterns` to cover `.next/static/**` (JS, CSS, fonts, the store worker chunk, and `sqlite3.wasm`) and `public/**`. The HTML of every route comes from `src/shell/precache-routes.ts` as `additionalPrecacheEntries` with one revision per build (`NEXT_PUBLIC_BUILD_ID` or the build time). The worker registers in production builds only, never in the gallery build.
 
 ### Review focus
 
@@ -252,7 +253,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - `/api/*` is never cached.
 - The worker posts `{ type: 'PRECACHE_DONE' }` to clients when installation finishes.
 
-- [ ] **Step 1: Write the failing test** `tests/e2e/offline.spec.ts`:
+- [x] **Step 1: Write the failing test** `tests/e2e/offline.spec.ts`:
   - Load `/` and wait for `PRECACHE_DONE`. Then `context.setOffline(true)` and visit every route from Task 4 that was never visited: each shows its `<h1>`.
   - Offline, `/review?from=path` and `/faq/` load from cache.
   - A request to `/api/anything` while offline fails normally and isn't served from cache.
@@ -260,11 +261,11 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
   - **The local store opens offline** (moved here from `foundation/local-store`, since it needs the service worker): load `/`, wait for `PRECACHE_DONE`, go offline, and reload. `window.__swkStore.getStatus()` reaches `state: 'ready'`, and an `append` resolves. This fails unless the precache includes the store's worker chunk and `sqlite3.wasm`.
 
   Chromium projects only: WebKit in Playwright doesn't run service workers reliably, so iOS offline is checked by hand on a device.
-- [ ] **Step 2:** `npm run build && npx playwright test offline --project=desktop --project=phone`. Expected: FAIL.
-- [ ] **Step 3:** set up Serwist per its Next.js docs (see the Global constraints fallback rule) and register the worker from `layout.tsx` in production builds only.
-- [ ] **Step 4:** run the same command. Expected: PASS.
+- [x] **Step 2:** `npm run build && npx playwright test offline --project=desktop --project=phone`. Expected: FAIL.
+- [x] **Step 3:** set up Serwist per its Next.js docs (see the Global constraints fallback rule) and register the worker from `layout.tsx` in production builds only.
+- [x] **Step 4:** run the same command. Expected: PASS.
 - [ ] **Step 5:** manual check on an iPhone (Safari and the installed app) and an Android phone: load once, turn on airplane mode, open three routes. Before the MVP there's no preview URL, so do this at the MVP against the first Vercel preview, and record the result in this doc.
-- [ ] **Step 6:** commit: `feat(shell): precache every route and work offline`.
+- [x] **Step 6:** commit: `feat(shell): precache every route and work offline`.
 
 ### Task 6: Update bar
 
@@ -349,7 +350,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [ ] Task 2: CI (done, first run green on PR #2); Vercel previews (at the MVP)
 - [x] Task 3: Theme with no flash
 - [x] Task 4: Routes and app frame
-- [ ] Task 5: Offline support
+- [x] Task 5: Offline support (Step 5, the real-device check, is pending until the first Vercel preview)
 - [ ] Task 6: Update bar
 - [ ] Task 7: Install support
 - [ ] Task 8: Settings (mockup approved first)

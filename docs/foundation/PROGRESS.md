@@ -17,7 +17,7 @@ Build order for the Foundation orchestrator. Each line links to a task in the sp
    - **local-store Tasks 1 to 10**
    - **design-system Tasks 1 to 10.** Task 1 needs the user to approve the contrast mockup first.
    - **voxel-engine Tasks 1 to 8.** Task 8 needs design-system Task 2 (the gallery build).
-5. **app-shell Tasks 5, 6, and 7:** offline, update bar, install. The precache must include the local store's worker and `sqlite3.wasm`.
+5. **app-shell Tasks 5, 6, and 7:** offline, update bar, install. The precache must include the local store's worker and `sqlite3.wasm`. Task 5 is done (its real-device Step 5 waits for the MVP).
 6. **design-system Task 11:** motion prototypes. Needs the user's approval. Then **Tasks 12 and 13**.
 7. **voxel-engine Task 9** and **app-shell Task 10:** motion passes.
 8. **app-shell Task 8:** settings. Needs local-store Task 9 and the settings mockup approved.
