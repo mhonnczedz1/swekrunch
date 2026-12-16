@@ -12,6 +12,10 @@
   background-color: var(--bg);
 }
 
+.tabs {
+  display: block;
+}
+
 @media (min-width: 900px) {
   .main {
     display: flex;
@@ -31,11 +35,5 @@
 
   .tabs {
     display: none;
-  }
-}
-
-@media (max-width: 899.98px) {
-  .tabs {
-    display: block;
   }
 }
