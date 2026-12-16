@@ -653,4 +653,4 @@ Runs with puzzles-and-hints Task 8, in the same phase.
 - [x] Task 13: Real route (content-format Task 10, lead go-ahead on the layout)
 - [x] Task 14: Playwright on the real lesson (content-format Tasks 9 and 10; offline after app-shell Task 5) (offline case waits on app-shell Task 5)
 - [ ] Task 15: Island scene and Swek (Path home)
-- [ ] Task 16: Motion pass (design-system Task 12, voxel-engine Task 7)
+- [ ] Task 16: Motion pass (design-system Task 12, voxel-engine Task 7). Done: step fade, Again pop, finish text rise (frame times under 34 ms at 390x844). Left: the building rise and Swek landing, with Task 15

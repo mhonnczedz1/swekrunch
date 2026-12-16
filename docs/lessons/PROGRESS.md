@@ -3,8 +3,8 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** building
 - **Active:** yes
-- **Next:** the lesson route and the cheat sheet route on the real Hash Maps content, the Swek poses in the finish screen and feedback sheet, then the motion pass
-- **Waiting on:** the lead's go-ahead to move `AppFrame` into route groups (lesson route); design-system Tasks 11 and 12 for motion
+- **Next:** the Swek poses and the island scene in the finish screen and feedback sheet (Task 15), then the finish sequence's building rise and Swek landing (Task 16); the Milestone 2 group after the MVP lands
+- **Waiting on:** Path home's #30 (island scene and Swek components) for Tasks 15 and 16; app-shell Task 5 for the offline cases
 
 Build order for the Lessons orchestrator (Wave 2). Before building, write the detailed plans for the features in each group (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 

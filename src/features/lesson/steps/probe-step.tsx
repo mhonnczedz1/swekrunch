@@ -6,6 +6,7 @@ import { LESSON_COPY } from '../copy';
 import type { ProbeRating } from '../run';
 import { StepBody, StepHeading } from './common';
 import styles from './example-probe.module.css';
+import { fadeInOnMount } from '../lesson-motion';
 
 const RATINGS: readonly ProbeRating[] = ['missed', 'partly', 'nailed'];
 
@@ -33,7 +34,7 @@ export function ProbeView(props: {
       </StepHeading>
       <StepBody source={step.body} figures={figures} figure={step.figure} />
       {revealed ? (
-        <>
+        <div ref={fadeInOnMount}>
           <Card className={styles.reveal}>
             <StepBody source={step.answer} figures={figures} figure={step.answerFigure} place="after" />
             <div className={styles.covers}>
@@ -64,7 +65,7 @@ export function ProbeView(props: {
               ))}
             </div>
           </div>
-        </>
+        </div>
       ) : (
         <div className={styles.revealBtn}>
           <Button variant="secondary" onClick={onReveal}>
