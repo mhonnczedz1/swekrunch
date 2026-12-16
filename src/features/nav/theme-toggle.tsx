@@ -2,6 +2,7 @@
 
 import { applyTheme, writeThemePref, type ResolvedTheme } from '@/shell/theme';
 import { useDocumentTheme } from '@/shell/use-document-theme';
+import styles from './theme-toggle.module.css';
 
 export function nextTheme(current: ResolvedTheme): ResolvedTheme {
   return current === 'dark' ? 'light' : 'dark';
@@ -17,6 +18,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
+      className={compact ? styles.toggle : `${styles.toggle} ${styles.full}`}
       onClick={() => {
         writeThemePref(next);
         applyTheme(next);

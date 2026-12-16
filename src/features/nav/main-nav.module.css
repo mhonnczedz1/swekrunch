@@ -1,0 +1,86 @@
+/* The desktop nav, from 15-navigation.html. Layout of the column itself lives in the frame. No animation. */
+
+.logo {
+  margin: 0 0 14px 8px;
+  font-family: var(--font-display);
+  /* Decoration: it stops growing with enlarged text so it never overflows the 200px column. */
+  font-size: min(1.5rem, 24px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.logo em {
+  font-style: normal;
+  color: var(--accent-text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--font-mono, inherit);
+  font-size: var(--text-button);
+  text-transform: uppercase;
+  letter-spacing: var(--text-button-tracking);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link [data-label] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-weight: 600;
+}
+
+.link:hover,
+.link:active {
+  background: var(--soft);
+}
+
+/* Light: an ink fill with card text. Dark (below): a soft fill, accent text, and a 3px accent bar. */
+.link[aria-current='page'] {
+  background: var(--ink);
+  color: var(--card);
+}
+
+:global(html[data-theme='dark']) .link[aria-current='page'] {
+  background: var(--soft);
+  color: var(--accent-text);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.spacer {
+  flex: 1;
+  min-height: 8px;
+}
+
+/* The quiet, optional account link. */
+.account {
+  justify-content: center;
+  border: 1.5px dashed var(--line);
+  font-size: var(--text-button);
+  text-transform: none;
+  letter-spacing: 0;
+}
