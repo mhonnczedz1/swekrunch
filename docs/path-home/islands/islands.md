@@ -495,13 +495,13 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [x] Step 3: Implemented
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 8: Lab page and gallery suite (waits for design-system Task 2)
+- [x] Task 8: Lab page and gallery suite (waits for design-system Task 2)
   - [x] Step 1: Failing tests (the lab was written before the suite ran; the suite's first full run failed on a server import)
   - [x] Step 2: Seen failing
   - [x] Step 3: Implemented
   - [x] Step 4: Passing (path specs; the 4x-throttle test is SWK_PERF=1 only and passes alone)
   - [x] Step 5: Compared with the mockups (360 wide, light and dark: no differences found; screenshots in /tmp/swk-shots/islands)
-  - [x] Step 6: Committed; [ ] baselines harvested from CI after the PR's first run
+  - [x] Step 6: Committed, baselines harvested from CI (12 path images, plus 20 desktop images rewritten because the 200px nav column narrows the desktop gallery sections). The full-page dark baseline shows the lowest islands blank, because culling does not render far islands, so it does not cover culled islands. The lab tests (widths, culling count, buttons, long names) cover them.
 - [ ] Task 9: Earned-change animations (waits for voxel-engine Task 7, design-system Task 12; Phase B PR)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
