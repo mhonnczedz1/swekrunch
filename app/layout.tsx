@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { StoreBoot } from '@/store/store-boot';
+import { SwRegister } from '@/shell/sw-register';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
 import '@/ui/tokens/theme.css';
 import '@/ui/tokens/scale.css';
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <StoreBoot />
+        <SwRegister />
         {children}
       </body>
     </html>
