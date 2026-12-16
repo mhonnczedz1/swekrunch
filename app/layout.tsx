@@ -12,6 +12,7 @@ import { fontClassNames } from '@/ui/fonts';
 export const metadata: Metadata = {
   title: { default: 'SWEKrunch', template: '%s · SWEKrunch' },
   // Lets the update test tell builds apart. Empty in normal builds.
+  icons: { apple: '/icons/icon-192.png' },
   other: { 'build-id': process.env.NEXT_PUBLIC_BUILD_ID ?? 'dev' },
 };
 

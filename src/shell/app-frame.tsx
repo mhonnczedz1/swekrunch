@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './app-frame.module.css';
+import { InstallTip } from './install-tip-card';
 import { MoreMenu } from './more-menu';
 import { NavLink } from './nav-link';
 import { UpdateBar } from './update-bar';
@@ -57,7 +58,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
           <Links items={[SIGN_IN]} />
         </ul>
       </nav>
-      <main className={styles.content}>{children}</main>
+      <main className={styles.content}>
+        <InstallTip />
+        {children}
+      </main>
       <UpdateBar />
       <nav aria-label="Tabs" className={styles.tabs}>
         <ul>
