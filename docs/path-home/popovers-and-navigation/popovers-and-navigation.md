@@ -564,6 +564,8 @@ function PathHomeScreen(props: PathScreenProps): JSX.Element;
 
 ### Task 11: Phone header, daily card, and Resume bar
 
+**Built trimmed (the lead's ruling, MVP has no streak, review, or daily):** `PhoneHeader` (logo as the page h1, compact toggle, streak markup only when a streak exists) and `PathResumeBar`; no `DailyCard`. The h1 moved from `app/(learn)/page.tsx` into the header, and the route draws the header alone until the store answers so the server page always has its h1. **Known (Task 11 review):** the header remounts once when the store answers (the route's early return and `PathHomeScreen` have different root types), which would drop focus on the toggle only if it was pressed within that instant; and in the installed app the sticky header's top padding adds the notch inset on top of the frame's own at scroll position 0. Both are cosmetic, left for the motion pass. The daily card and streak arrive with Milestone 2.
+
 Waits for design-system Tasks 3 and 9 on `main`, the Task 1 approval, and Task 10.
 
 **Files:** create `src/features/path/screen/phone-header.tsx`, `daily-card.tsx`, `path-resume-bar.tsx`, `screen.module.css`, `screen.test.tsx`, and `tests/gallery/path-screen.spec.ts`. Modify `path-home-screen.tsx`, `dev/path-lab.tsx` (`facts=empty|mvp|full|done|long`, from Task 4's fixtures; `done` is `FULL_FACTS` with the daily quiz taken, 6 of 7), and `index.ts`.
@@ -591,6 +593,8 @@ function PathResumeBar(props: { target: ResumeTarget | null; lastStepId: string 
 - [ ] **Step 5:** commit: `feat(path): phone header, daily card, and Resume bar`.
 
 ### Task 12: Right panel
+
+**Built trimmed (the lead's ruling, MVP set only):** `TodayPanel` draws each card only when its data exists, so with the MVP facts it shows Up next and course progress, plus the cheat sheet card once its count is above 0. The `@screenshot` spec `path-screen-screenshots.spec.ts` is not written; the `path-states` baselines come from the path screenshots spec (it now also hides the fixed Resume bar). **Known (Task 12 review, minor):** each card is a named region inside the `Today` aside, which adds nested landmarks; a streak of 0 would show "0 day streak" (the header does the same); one gallery selector assumes `data-here` is on an ancestor of the in-progress building.
 
 Waits for design-system Tasks 7 and 9 on `main`, the Task 1 approval, and Task 11.
 
@@ -738,19 +742,19 @@ For each source:
   - [x] Step 3: Implemented, islands suites still pass
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 11: Phone header, daily card, Resume bar
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 12: Right panel (Phase B PR)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing, `verify` passes
-  - [ ] Step 5: Compared with the mockup
-  - [ ] Step 6: Tracker committed, baselines harvested, PR opened
+- [x] Task 11: Phone header, daily card, Resume bar
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 12: Right panel (Phase B PR)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing, `verify` passes
+  - [x] Step 5: Compared with the mockup
+  - [x] Step 6: Tracker committed, baselines harvested, PR opened
 - [ ] Task 13: The real route (waits for islands Task 10 and content-format Task 10)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
