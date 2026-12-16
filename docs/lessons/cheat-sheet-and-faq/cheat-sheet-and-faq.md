@@ -291,6 +291,6 @@ Planned in detail when Milestone 2 starts, from `main` as it is then. The outlin
 - [x] Task 3: Rule index in the content build (coordinate with Content)
 - [x] Task 4: Search
 - [x] Task 5: Page, print view, card, summary (Task 1 approval)
-- [x] Task 6: Route, lab, Playwright (content-format Task 10; lesson-player Task 13; offline after app-shell Task 5) (the offline case waits on app-shell Task 5)
+- [x] Task 6: Route, lab, Playwright (content-format Task 10; lesson-player Task 13; offline after app-shell Task 5) (the offline case is in tests/e2e/offline.spec.ts)
 - [x] Task 7: Motion pass (design-system Task 12): nothing animates, by the spec
 - [ ] F1 to F5: FAQ (Milestone 2, planned then)
