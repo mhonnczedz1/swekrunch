@@ -185,7 +185,10 @@ describe('PathPopover', () => {
     expect(container.contains(document.activeElement)).toBe(true);
     await act(async () => root.render(view(anchor, model, lookup, 'a', { open: null })));
     expect(document.activeElement).toBe(anchor);
-    expect(container.querySelector('[role="dialog"]')?.hasAttribute('data-open')).toBe(false);
+    // The shared Popover plays an exit animation, so it hides once that finishes.
+    await vi.waitFor(() => expect(container.querySelector('[role="dialog"]')?.hasAttribute('data-open')).toBe(false), {
+      timeout: 2000,
+    });
   });
 
   it('returns focus to the anchor after Escape closes it', async () => {

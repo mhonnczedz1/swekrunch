@@ -19,6 +19,10 @@ function collectErrors(page: Page): string[] {
 }
 
 const dialog = (page: Page) => page.locator('[role="dialog"]:popover-open');
+/** The shared Popover scales in, and a bounding box measured mid-animation is off. Wait for its enter to finish. */
+const settled = async (page: Page) => {
+  await dialog(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));
+};
 const building = (page: Page, id: string) => page.locator(`button[data-lesson="${id}"]`);
 
 /** macOS WebKit skips buttons on a plain Tab; Option+Tab visits every control. */
@@ -132,6 +136,7 @@ test.describe('path popovers: edges and long names', () => {
       return rightmost.getAttribute('data-lesson')!;
     });
     await building(page, lessonId).click();
+    await settled(page);
     const box = await dialog(page).boundingBox();
     const vw = page.viewportSize()!.width;
     expect(box).not.toBeNull();
@@ -153,6 +158,7 @@ test.describe('path popovers: edges and long names', () => {
         const d = dialog(page);
         await expect(d).toHaveCount(1);
         const vw = page.viewportSize()!.width;
+        await settled(page);
         const box = (await d.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(vw);
@@ -188,6 +194,7 @@ test.describe('path popovers: live changes', () => {
     await building(page, 'arr-1').click();
     const d = dialog(page);
     await expect(d).toHaveCount(1);
+    await settled(page);
     const before = (await d.boundingBox())!;
     await page.evaluate(() => {
       const root = document.documentElement;
@@ -195,6 +202,7 @@ test.describe('path popovers: live changes', () => {
     });
     await page.waitForTimeout(300);
     await expect(d).toHaveCount(1);
+    await settled(page);
     const after = (await d.boundingBox())!;
     expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(2);
   });

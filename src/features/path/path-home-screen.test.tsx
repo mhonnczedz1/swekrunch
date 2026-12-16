@@ -69,6 +69,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// The shared Popover plays an exit animation, so it leaves the top layer only once that finishes.
+const exited = () => vi.waitFor(() => expect(shown()).toBeNull(), { timeout: 2000 });
 const building = (id: string): HTMLButtonElement => container.querySelector<HTMLButtonElement>(`button[data-lesson="${id}"]`)!;
 const dialog = (): HTMLElement | null => container.querySelector<HTMLElement>('[role="dialog"]');
 const shown = (): HTMLElement | null => container.querySelector<HTMLElement>('[role="dialog"][data-shown]');
@@ -90,8 +92,9 @@ describe('PathHomeScreen popovers', () => {
     expect(container.querySelectorAll('section[data-open]')).toHaveLength(1);
 
     await act(async () => b.click());
-    expect(shown()).toBeNull();
     expect(b.getAttribute('aria-expanded')).toBe('false');
+    await exited();
+    expect(shown()).toBeNull();
     expect(b.closest('section')?.hasAttribute('data-open')).toBe(false);
   });
 
@@ -114,6 +117,8 @@ describe('PathHomeScreen popovers', () => {
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
+    expect(document.activeElement).toBe(b);
+    await exited();
     expect(shown()).toBeNull();
     expect(dialog()).not.toBeNull();
     expect(document.activeElement).toBe(b);
