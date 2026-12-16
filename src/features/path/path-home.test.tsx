@@ -170,3 +170,77 @@ describe('PathHome', () => {
     expect(got).toEqual(expected);
   });
 });
+
+describe('PathHome with Swek', () => {
+  class Visible {
+    private cb: IntersectionObserverCallback;
+    constructor(cb: IntersectionObserverCallback) {
+      this.cb = cb;
+    }
+    observe(el: Element): void {
+      this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+    }
+    disconnect(): void {}
+    unobserve(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+  beforeEach(() => {
+    globalThis.IntersectionObserver = Visible as unknown as typeof IntersectionObserver;
+  });
+
+  /** A model with `hereUnit` as the here unit: earlier units built, later ones not started. */
+  const withHere = (hereUnit: string | null): PathModel => {
+    const m = model();
+    const at = hereUnit === null ? m.units.length : m.units.findIndex((u) => u.id === hereUnit);
+    const units = m.units.map((u) => {
+      const lessons = u.lessons.map((l, i) => ({
+        ...l,
+        state:
+          u.index < at
+            ? ({ kind: 'built', level: 1, due: false } as const)
+            : u.index === at && i === 0
+              ? ({ kind: 'in-progress' } as const)
+              : ({ kind: 'not-started' } as const),
+      }));
+      return { ...u, lessons, here: u.index === at };
+    });
+    const here = hereUnit === null ? null : { unitId: hereUnit, lessonId: units[at]!.lessons[0]!.id };
+    return { ...m, courses: m.courses.map((c) => ({ ...c, units: c.units.map((u) => units[u.index]!) })), units, here };
+  };
+  const swekIn = (): string[] =>
+    [...container.querySelectorAll<SVGGElement>('g[data-actor="swek"]')].map((g) => g.closest('section')!.dataset.unit!);
+
+  it('puts exactly one Swek in the here unit', () => {
+    mount(model());
+    expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(1);
+    expect(swekIn()).toEqual(['arrays']);
+  });
+
+  it('puts Swek in the last unit when every lesson is built', () => {
+    mount(withHere(null));
+    expect(swekIn()).toEqual(['sliding-window']);
+  });
+
+  it('shows no Swek and no error for an empty model', () => {
+    mount({ courses: [], units: [], here: null });
+    expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(0);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('keeps exactly one Swek when the here unit moves from hash-maps to trees', () => {
+    mount(withHere('hash-maps'));
+    expect(swekIn()).toEqual(['hash-maps']);
+    act(() => root!.render(<PathHome model={withHere('trees')} />));
+    expect(swekIn()).toEqual(['trees']);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('never gives Swek focus or adds tab stops', () => {
+    mount(model());
+    expect(container.querySelectorAll('g[data-actor="swek"][tabindex], g[data-actor="swek"] [tabindex]')).toHaveLength(0);
+    expect(container.querySelectorAll('button[data-lesson]')).toHaveLength(20);
+    expect(document.activeElement).toBe(document.body);
+  });
+});

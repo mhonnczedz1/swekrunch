@@ -203,3 +203,28 @@ describe('Island', () => {
     expect(Math.min(...pts.map((p) => p[1]))).toBeLessThanOrEqual(cy - island.scene.u * 0.8);
   });
 });
+
+describe('Island actors and sectionRef', () => {
+  const swekCount = (): number => svgOf().querySelectorAll('g[data-actor="swek"]').length;
+
+  it('holds one Swek actor with actors, and none without', () => {
+    mount(view(unit({ here: true }), 'light', { actors: [{ id: 'swek', at: [1, 1, 2] }] }));
+    intersect();
+    expect(swekCount()).toBe(1);
+    mount(view(unit({ here: true }), 'light', { actors: [] }));
+    intersect();
+    expect(swekCount()).toBe(0);
+  });
+
+  it('has no actor by default', () => {
+    mount(view(unit(), 'light'));
+    intersect();
+    expect(swekCount()).toBe(0);
+  });
+
+  it('gives sectionRef the section', () => {
+    const sectionRef = { current: null as HTMLElement | null };
+    mount(view(unit(), 'light', { sectionRef }));
+    expect(sectionRef.current).toBe(container.querySelector('section'));
+  });
+});
