@@ -1,0 +1,111 @@
+/* The phone header and Resume bar, from 15-navigation.html. The wide breakpoint is 900px. */
+
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  /* Above the islands (z-index 1 when open), below the top layer (popovers) and the tab bar. */
+  z-index: 3;
+  padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+  background: var(--bar-bg);
+  border-block-end: var(--border-w) solid var(--line-faint);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.logo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(1.3125rem, 21px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.logo em {
+  font-style: normal;
+  color: var(--accent-text);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono, inherit);
+  font-size: var(--text-sm);
+}
+
+.streak {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+}
+
+.streak b {
+  margin-inline-end: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+/* The Resume bar floats 10px above the tab bar, 12px from each side, under the open More list. */
+.dock {
+  position: fixed;
+  inset-inline: 12px;
+  inset-block-end: calc(var(--tabbar-h) + 10px);
+  z-index: 1;
+}
+
+.dock > a {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+
+.dock > a:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--accent);
+}
+
+:global(html[data-theme='dark']) .dock > a:active {
+  transform: scale(0.985);
+  box-shadow: none;
+  background: var(--soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock > a {
+    transition: none;
+  }
+
+  .dock > a:active,
+  :global(html[data-theme='dark']) .dock > a:active {
+    transform: none;
+    opacity: 0.8;
+  }
+}
+
+@media (min-width: 900px) {
+  /* Only the h1 stays, visually hidden. The nav column has the logo and the toggle. */
+  .header {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .right,
+  .dock {
+    display: none;
+  }
+}

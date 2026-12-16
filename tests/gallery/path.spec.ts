@@ -13,7 +13,8 @@ async function open(page: Page, fixture: string): Promise<void> {
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // The lab has no routes behind the Resume bar link, so its prefetch can answer 404. That is not an app error.
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource.*404/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
   return errors;
 }

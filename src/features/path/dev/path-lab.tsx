@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Catalog, ContentApi } from '@/content';
 import { EMPTY_FACTS } from '@/features/nav';
+import type { NavFacts } from '@/features/nav';
+import { FULL_FACTS, MVP_FACTS } from '@/features/nav/testing/facts';
 import type { ViewResult } from '@/store';
 import type { LessonStatus, LessonsView } from '@/store/views/lessons';
 import { buildPathModel } from '../model';
@@ -14,7 +16,10 @@ import { emptyCatalog, FIXTURE_CATALOG, fixtureContent, longNameCatalog, thirtyU
 
 export type LabState = 'not-started' | 'in-progress' | 'built' | 'due';
 
-export type LabFixture = 'states' | 'thirty' | 'long' | 'empty';
+export type LabFixture = 'states' | 'thirty' | 'long' | 'empty' | 'built';
+
+export type LabFacts = 'empty' | 'mvp' | 'full';
+const FACTS: Record<LabFacts, NavFacts> = { empty: EMPTY_FACTS, mvp: MVP_FACTS, full: FULL_FACTS };
 
 interface Fixture {
   catalog: Catalog;
@@ -56,6 +61,9 @@ function fixtureOf(name: LabFixture): Fixture {
       };
     case 'long':
       return { catalog: longNameCatalog(), status: (id) => (id === 'pa-1' ? 'in-progress' : 'not-started'), mastery: none };
+    case 'built':
+      // Every lesson is built: nothing is in progress or up next, so there is no Resume bar.
+      return { catalog: FIXTURE_CATALOG, status: () => 'built', mastery: none };
     case 'empty':
       return { catalog: emptyCatalog(), status: () => 'not-started', mastery: none };
   }
@@ -90,6 +98,8 @@ function lessonsViewOf(content: ReturnType<typeof fixtureContent>, status: Fixtu
 
 export interface PathLabProps {
   fixture: LabFixture;
+  /** The nav facts the phone header reads. Default `empty`. */
+  facts?: LabFacts;
   /** `live=1`: exposes `window.__pathLab` to change a lesson's state or remove it (tests only). */
   live?: boolean;
 }
@@ -133,7 +143,7 @@ function withoutLessons(catalog: Catalog, removed: readonly string[]): Catalog {
 }
 
 /** The path home from fixtures, never the store. Clicking a building writes its lesson ID to `data-selected`. */
-export function PathLab({ fixture, live = false }: PathLabProps): ReactElement {
+export function PathLab({ fixture, facts = 'empty', live = false }: PathLabProps): ReactElement {
   const [selected, setSelected] = useState('');
   const [overrides, setOverrides] = useState<Readonly<Record<string, LabState>>>({});
   const [removed, setRemoved] = useState<readonly string[]>([]);
@@ -182,7 +192,8 @@ export function PathLab({ fixture, live = false }: PathLabProps): ReactElement {
         steps={LAB_STEPS}
         nextReview={LAB_NEXT_REVIEW}
         today={LAB_TODAY}
-        facts={EMPTY_FACTS}
+        facts={FACTS[facts]}
+        heading
         onSelectLesson={(id) => setSelected(id)}
       />
     </div>
