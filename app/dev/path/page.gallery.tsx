@@ -10,5 +10,6 @@ export default async function PathLabPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const raw = Array.isArray(params.fixture) ? params.fixture[0] : params.fixture;
   const fixture = FIXTURES.find((f) => f === raw) ?? 'states';
-  return <PathLab fixture={fixture} />;
+  const live = (Array.isArray(params.live) ? params.live[0] : params.live) === '1';
+  return <PathLab fixture={fixture} live={live} />;
 }

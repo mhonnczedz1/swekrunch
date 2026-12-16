@@ -7,6 +7,12 @@
   transform: translateX(calc(var(--zig, 0) * 54px));
 }
 
+/* The island with an open popover is raised above its neighbors. */
+.island[data-open="true"] {
+  position: relative;
+  z-index: 1;
+}
+
 .wrap {
   position: relative;
 }

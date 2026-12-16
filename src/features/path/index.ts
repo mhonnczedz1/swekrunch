@@ -8,3 +8,5 @@ export { LessonPopoverBody, PathPopover } from './popover/lesson-popover';
 export type { PathPopoverProps } from './popover/lesson-popover';
 export { usePathPopover } from './popover/use-path-popover';
 export type { OpenPopover } from './popover/use-path-popover';
+export { PathHomeScreen } from './path-home-screen';
+export type { PathScreenProps } from './path-home-screen';

@@ -69,9 +69,6 @@ test.describe('path lab: states', () => {
       expect(box!.width, `${id} width`).toBeGreaterThanOrEqual(24);
       expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(44);
     }
-    await page.locator(`button[data-lesson="${ids[3]}"]`).dispatchEvent('click');
-    await expect(page.locator('[data-path-lab]')).toHaveAttribute('data-selected', ids[3]!);
-
     await page.evaluate(() => {
       window.scrollTo(0, 0);
       (document.activeElement as HTMLElement | null)?.blur();
@@ -85,6 +82,10 @@ test.describe('path lab: states', () => {
       if (id) reached.push(id);
     }
     expect(reached).toEqual(ids);
+
+    // Last, because a click opens the building's popover and moves the focus start point.
+    await page.locator(`button[data-lesson="${ids[3]}"]`).dispatchEvent('click');
+    await expect(page.locator('[data-path-lab]')).toHaveAttribute('data-selected', ids[3]!);
   });
 });
 

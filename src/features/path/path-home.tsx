@@ -24,9 +24,13 @@ export function resetPathScroll(): void {
 export interface PathHomeProps {
   model: PathModel;
   onSelectLesson?: IslandProps['onSelectLesson'];
+  openLessonId?: string | null;
+  popover?: IslandProps['popover'];
+  /** Keeps the popover mounted at this lesson while it closes (see `IslandProps`). */
+  popoverLessonId?: string | null;
 }
 
-export function PathHome({ model, onSelectLesson }: PathHomeProps): ReactElement {
+export function PathHome({ model, onSelectLesson, openLessonId = null, popover, popoverLessonId }: PathHomeProps): ReactElement {
   const theme = useDocumentTheme();
   const columnRef = useRef<HTMLDivElement>(null);
   const scenes = useMemo(
@@ -84,6 +88,9 @@ export function PathHome({ model, onSelectLesson }: PathHomeProps): ReactElement
                 theme={theme}
                 zig={ZIG[unit.index % 4]}
                 onSelectLesson={onSelectLesson}
+                openLessonId={openLessonId}
+                popoverLessonId={popoverLessonId}
+                popover={popover}
               />,
             ];
           }),

@@ -2,12 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { Catalog } from '@/content/types';
+import type { Catalog, ContentApi } from '@/content/types';
+import { EMPTY_FACTS } from '@/features/nav';
+import type { ViewResult } from '@/store';
 import type { LessonStatus, LessonsView } from '@/store/views/lessons';
 import { buildPathModel } from '../model';
 import type { Level, MasteryLookup } from '../model';
-import { PathHome } from '../path-home';
+import { PathHomeScreen } from '../path-home-screen';
+import type { LessonStep, StepsLookup } from '../steps';
 import { emptyCatalog, FIXTURE_CATALOG, fixtureContent, longNameCatalog, thirtyUnitCatalog } from '../testing/fixtures';
+
+export type LabState = 'not-started' | 'in-progress' | 'built' | 'due';
 
 export type LabFixture = 'states' | 'thirty' | 'long' | 'empty';
 
@@ -68,7 +73,7 @@ function lessonsViewOf(content: ReturnType<typeof fixtureContent>, status: Fixtu
       status: status(l.id),
       builtBy: null,
       builtAt: null,
-      lastStepId: null,
+      lastStepId: status(l.id) === 'in-progress' ? 's6' : null,
       stepsSeen: [],
       lastTouchedAt: null,
     };
@@ -85,24 +90,101 @@ function lessonsViewOf(content: ReturnType<typeof fixtureContent>, status: Fixtu
 
 export interface PathLabProps {
   fixture: LabFixture;
+  /** `live=1`: exposes `window.__pathLab` to change a lesson's state or remove it (tests only). */
+  live?: boolean;
+}
+
+declare global {
+  interface Window {
+    __pathLab?: { setState(lessonId: string, state: LabState): void; remove(lessonId: string): void };
+  }
+}
+
+/** Nine steps for every lesson, created once so the lookup has a stable identity. */
+const LAB_STEPS_LIST: readonly LessonStep[] = Array.from({ length: 9 }, (_, i): LessonStep => ({ id: `s${i + 1}`, kind: 'explain' }));
+const LAB_STEPS: StepsLookup = () => Promise.resolve(LAB_STEPS_LIST);
+const LAB_TODAY = '2026-01-02';
+/** Every built lesson is next due three days from the lab's `today`. */
+const LAB_NEXT_REVIEW = () => '2026-01-05';
+
+const LONG_SUMMARY =
+  'Covers how a very long lesson summary wraps inside the popover without leaving the viewport, even at two hundred percent text size.';
+
+/** The fixture's content, with a one-line summary for every lesson so the not-started popover has a body. */
+function labContent(catalog: Catalog, long: boolean): Pick<ContentApi, 'getLesson' | 'catalog'> {
+  const content = fixtureContent(catalog);
+  return {
+    catalog: content.catalog,
+    getLesson: (id) => {
+      const lesson = content.getLesson(id);
+      return lesson && { ...lesson, summary: long ? LONG_SUMMARY : `Covers ${lesson.title.toLowerCase()}, with one worked example.` };
+    },
+  };
+}
+
+function withoutLessons(catalog: Catalog, removed: readonly string[]): Catalog {
+  if (removed.length === 0) return catalog;
+  const gone = new Set(removed);
+  return {
+    ...catalog,
+    lessons: catalog.lessons.filter((l) => !gone.has(l.id)),
+    units: catalog.units.map((u) => ({ ...u, lessons: u.lessons.filter((id) => !gone.has(id)) })),
+  };
 }
 
 /** The path home from fixtures, never the store. Clicking a building writes its lesson ID to `data-selected`. */
-export function PathLab({ fixture }: PathLabProps): ReactElement {
+export function PathLab({ fixture, live = false }: PathLabProps): ReactElement {
   const [selected, setSelected] = useState('');
+  const [overrides, setOverrides] = useState<Readonly<Record<string, LabState>>>({});
+  const [removed, setRemoved] = useState<readonly string[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   // Tests wait for this: set on the element itself once hydrated, so no state update is needed.
   useEffect(() => {
     rootRef.current?.setAttribute('data-ready', 'true');
   }, []);
-  const model = useMemo(() => {
-    const f = fixtureOf(fixture);
-    const content = fixtureContent(f.catalog);
-    return buildPathModel(content, { lessons: lessonsViewOf(content, f.status), mastery: f.mastery });
-  }, [fixture]);
+  useEffect(() => {
+    if (!live) return;
+    window.__pathLab = {
+      setState: (id: string, state: LabState) => setOverrides((o) => ({ ...o, [id]: state })),
+      remove: (id: string) => setRemoved((r) => [...r, id]),
+    };
+    return () => {
+      delete window.__pathLab;
+    };
+  }, [live]);
+  const { model, lessons, content } = useMemo(() => {
+    const base = fixtureOf(fixture);
+    const catalog = withoutLessons(base.catalog, removed);
+    const fc = fixtureContent(catalog);
+    const status: Fixture['status'] = (id) => {
+      const o = Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+      return o === undefined ? base.status(id) : o === 'due' ? 'built' : o;
+    };
+    const mastery: MasteryLookup = (id) => {
+      const o = Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+      if (o === 'built') return { level: 1, due: false };
+      if (o === 'due') return { level: 2, due: true };
+      return base.mastery(id);
+    };
+    const view = lessonsViewOf(fc, status);
+    return {
+      model: buildPathModel(fc, { lessons: view, mastery }),
+      lessons: view as unknown as ViewResult<'lessons'>,
+      content: labContent(catalog, fixture === 'long'),
+    };
+  }, [fixture, overrides, removed]);
   return (
     <div ref={rootRef} data-path-lab data-fixture={fixture} data-selected={selected}>
-      <PathHome model={model} onSelectLesson={(id) => setSelected(id)} />
+      <PathHomeScreen
+        model={model}
+        lessons={lessons}
+        content={content}
+        steps={LAB_STEPS}
+        nextReview={LAB_NEXT_REVIEW}
+        today={LAB_TODAY}
+        facts={EMPTY_FACTS}
+        onSelectLesson={(id) => setSelected(id)}
+      />
     </div>
   );
 }

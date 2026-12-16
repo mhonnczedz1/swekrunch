@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import type { CSSProperties, ReactElement, Ref } from 'react';
+import { Fragment, useMemo } from 'react';
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { cullHidden, project } from '@/engine';
 import type { RenderLayers } from '@/engine';
 import { VoxelScene, useVoxelRender } from '@/engine/react';
@@ -21,6 +21,12 @@ export interface IslandProps {
   sceneRef?: Ref<VoxelSceneHandle>;
   /** Zigzag offset step (-1, 0, or 1), set as `--zig` for the CSS translate. */
   zig?: number;
+  /** The lesson whose popover is open: its button gets `aria-expanded="true"` and the section `data-open`. */
+  openLessonId?: string | null;
+  /** Rendered right after the button of `popoverLessonId` (else `openLessonId`), so Tab continues in path order. */
+  popover?: ReactNode;
+  /** Keeps `popover` mounted at this lesson while it closes, so focus can return to the building. */
+  popoverLessonId?: string | null;
 }
 
 /** The pitch between buildings, in scene units: 0.866 * u (see the islands Decisions). */
@@ -46,13 +52,25 @@ export function lampLayers(island: IslandScene, theme: 'light' | 'dark'): Render
 const stateOf = (lesson: PathUnit['lessons'][number]): string =>
   lesson.state.kind === 'built' && lesson.state.due ? 'due' : lesson.state.kind;
 
-export function Island({ unit, island, theme, onSelectLesson, sceneRef, zig }: IslandProps): ReactElement {
+export function Island({
+  unit,
+  island,
+  theme,
+  onSelectLesson,
+  sceneRef,
+  zig,
+  openLessonId = null,
+  popover,
+  popoverLessonId,
+}: IslandProps): ReactElement {
   const scene = useMemo(
     () => ({ ...island.scene, items: cullHidden(island.scene.items) }),
     [island.scene],
   );
   const layers = useMemo(() => lampLayers(island, theme), [island, theme]);
   const { viewBox } = useVoxelRender(scene, theme, layers);
+  const hasOpen = openLessonId !== null && unit.lessons.some((l) => l.id === openLessonId);
+  const slotId = popoverLessonId ?? openLessonId;
   const widthPct = ((PITCH * island.scene.u) / viewBox.w) * 100;
 
   return (
@@ -60,6 +78,7 @@ export function Island({ unit, island, theme, onSelectLesson, sceneRef, zig }: I
       className={styles.island}
       data-unit={unit.id}
       data-here={unit.here ? 'true' : undefined}
+      data-open={hasOpen ? 'true' : undefined}
       aria-label={`Unit ${unit.title}`}
       style={zig === undefined ? undefined : ({ '--zig': zig } as CSSProperties)}
     >
@@ -69,16 +88,20 @@ export function Island({ unit, island, theme, onSelectLesson, sceneRef, zig }: I
           const lesson = unit.lessons[i]!;
           const { leftPct, topPct } = hitBox(b.top, viewBox, island.scene.u);
           return (
-            <button
-              key={lesson.id}
-              type="button"
-              className={styles.hit}
-              data-lesson={lesson.id}
-              data-state={stateOf(lesson)}
-              aria-label={buildingLabel(lesson)}
-              style={{ left: `${leftPct}%`, top: `${topPct}%`, width: `${widthPct}%` }}
-              onClick={(e) => onSelectLesson?.(lesson.id, e.currentTarget)}
-            />
+            <Fragment key={lesson.id}>
+              <button
+                type="button"
+                className={styles.hit}
+                data-lesson={lesson.id}
+                data-state={stateOf(lesson)}
+                aria-label={buildingLabel(lesson)}
+                aria-haspopup="dialog"
+                aria-expanded={lesson.id === openLessonId}
+                style={{ left: `${leftPct}%`, top: `${topPct}%`, width: `${widthPct}%` }}
+                onClick={(e) => onSelectLesson?.(lesson.id, e.currentTarget)}
+              />
+              {lesson.id === slotId ? popover : null}
+            </Fragment>
           );
         })}
       </div>
