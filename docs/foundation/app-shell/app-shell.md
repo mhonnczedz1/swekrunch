@@ -275,15 +275,15 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - Consumes: `useServiceWorker()` (Task 5).
 - Produces: `<UpdateBar />`. When `updateWaiting` is true, it shows "Update ready" and a Reload button. It is hidden on `/learn/*`, `/review`, `/daily`, `/test-yourself`, `/diagnostic/*`, and `/mock/*` routes until the learner leaves them. Reload calls `applyUpdate()`: skip waiting, then reload once `controllerchange` fires.
 
-- [ ] **Step 1: Write the failing tests.** In the unit test: with `updateWaiting` true on `/`, the text "Update ready" and a "Reload" button render; on `/learn/a/b/c`, nothing renders; clicking Reload calls `applyUpdate` once.
+- [x] **Step 1: Write the failing tests.** In the unit test: with `updateWaiting` true on `/`, the text "Update ready" and a "Reload" button render; on `/learn/a/b/c`, nothing renders; clicking Reload calls `applyUpdate` once.
   `tests/e2e/update.spec.ts` (Chromium):
   - Serve build A and load `/`.
   - Rebuild with a changed `NEXT_PUBLIC_BUILD_ID`, restart, and reload.
   - Expect the bar. Click Reload, and expect the page to show the new build ID (rendered in a hidden `<meta name="build-id">`).
-- [ ] **Step 2:** run them. Expected: FAIL.
-- [ ] **Step 3:** implement `<UpdateBar />` and mount it in `AppFrame`.
-- [ ] **Step 4:** run them. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(shell): quiet update bar that never interrupts a lesson`.
+- [x] **Step 2:** run them. Expected: FAIL.
+- [x] **Step 3:** implement `<UpdateBar />` and mount it in `AppFrame`.
+- [x] **Step 4:** run them. Expected: PASS.
+- [x] **Step 5:** commit: `feat(shell): quiet update bar that never interrupts a lesson`.
 
 ### Task 7: Install support
 
@@ -351,7 +351,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] Task 3: Theme with no flash
 - [x] Task 4: Routes and app frame
 - [x] Task 5: Offline support (Step 5, the real-device check, is pending until the first Vercel preview)
-- [ ] Task 6: Update bar
+- [x] Task 6: Update bar
 - [ ] Task 7: Install support
 - [ ] Task 8: Settings (mockup approved first)
 - [ ] Task 9: Welcome card (mockup approved first)

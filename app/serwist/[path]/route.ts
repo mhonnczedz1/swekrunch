@@ -6,7 +6,7 @@ import { precacheRoutes } from '@/shell/precache-routes';
 const revision = process.env.NEXT_PUBLIC_BUILD_ID ?? String(Date.now());
 
 // The default patterns leave out fonts and .wasm, and the store needs sqlite3.wasm offline.
-const distDir = process.env.SWK_GALLERY === '1' ? '.next-gallery' : '.next';
+const distDir = process.env.SWK_DIST_DIR ?? (process.env.SWK_GALLERY === '1' ? '.next-gallery' : '.next');
 
 // Serves /serwist/sw.js (the worker, bundled from app/sw.ts with the precache manifest injected).
 // The manifest holds everything under .next/static (fonts, the engine, the store worker chunk and

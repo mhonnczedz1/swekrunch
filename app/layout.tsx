@@ -11,6 +11,8 @@ import { fontClassNames } from '@/ui/fonts';
 
 export const metadata: Metadata = {
   title: { default: 'SWEKrunch', template: '%s · SWEKrunch' },
+  // Lets the update test tell builds apart. Empty in normal builds.
+  other: { 'build-id': process.env.NEXT_PUBLIC_BUILD_ID ?? 'dev' },
 };
 
 // viewportFit 'cover' makes env(safe-area-inset-*) non-zero on iPhone. No themeColor here: src/shell/theme.ts manages it.

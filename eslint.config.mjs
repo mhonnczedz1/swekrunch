@@ -13,6 +13,7 @@ export default defineConfig([
   globalIgnores([
     '.next/**',
     '.next-gallery/**',
+    '.next-update-*/**',
     'out/**',
     'coverage/**',
     'blob-report/**',

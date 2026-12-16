@@ -7,6 +7,7 @@
 node_modules/
 .next/
 .next-gallery/
+.next-update-*/
 out/
 src/content/generated/
 public/sqlite/

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './app-frame.module.css';
 import { MoreMenu } from './more-menu';
 import { NavLink } from './nav-link';
+import { UpdateBar } from './update-bar';
 
 type Item = { href: string; label: string };
 
@@ -57,6 +58,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         </ul>
       </nav>
       <main className={styles.content}>{children}</main>
+      <UpdateBar />
       <nav aria-label="Tabs" className={styles.tabs}>
         <ul>
           <Links items={TAB_ITEMS} />
