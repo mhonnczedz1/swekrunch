@@ -139,7 +139,12 @@ export function createClient(deps: {
     }
     worker = spawned;
     worker.onmessage = (e) => onMessage(e.data);
-    worker.onerror = () => breakDown();
+    worker.onerror = (e) => {
+      // A worker script that cannot load (offline during the first visit, before the service worker holds it)
+      // is handled here as an unavailable store, so it must not also surface as an uncaught page error.
+      (e as { preventDefault?: () => void } | null)?.preventDefault?.();
+      breakDown();
+    };
     let force: string | null = null;
     try {
       force = deps.readForce();

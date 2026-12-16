@@ -45,7 +45,10 @@ function watchConsole(page: Page) {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (m.type() !== 'error' && m.type() !== 'warning') return;
+    // Designed behavior: when OPFS is unavailable (WebKit sometimes says so), the store falls back to IndexedDB and warns.
+    if (m.type() === 'warning' && /^\[store\] OPFS storage unavailable, trying IndexedDB/.test(m.text())) return;
+    problems.push(`${m.type()}: ${m.text()}`);
   });
   return problems;
 }
