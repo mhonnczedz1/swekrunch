@@ -52,7 +52,8 @@ export function useSwekOnIsland(spot: SwekSpot | null): {
     reducedRef.current = reduced;
   });
 
-  // One hopper per unit, with its listeners and observer.
+  // One hopper per unit, with its listeners and observer. The section and scene refs must be attached in the
+  // same commit as the unit's first spot (the island mounts with its unit): this effect does not rerun when a ref is set later.
   useEffect(() => {
     const handle = sceneRef.current;
     const initial = spotRef.current;

@@ -1,4 +1,4 @@
-import { act, useEffect } from 'react';
+import { act, StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,13 +65,20 @@ let root: Root | null;
 type Scene = ReturnType<typeof hashMaps>['scene'];
 let latest: { actors: readonly { id: string; at: Vec3 }[]; handle: () => VoxelSceneHandle | null } | null;
 
-function Harness({ spot, scene }: { spot: SwekSpot | null; scene: Scene }) {
+function Harness({ spot, scene, lazy = false }: { spot: SwekSpot | null; scene: Scene; lazy?: boolean }) {
   const { actors, sceneRef, sectionRef } = useSwekOnIsland(spot);
   useEffect(() => {
     latest = { actors, handle: () => sceneRef.current };
   });
   return (
-    <section ref={sectionRef} id="island">
+    <section
+      ref={(el) => {
+        sectionRef.current = el;
+        // The lazy island: its svg is culled (data-rendered="false") before the hook's effect runs.
+        if (lazy) el?.querySelector('svg')?.setAttribute('data-rendered', 'false');
+      }}
+      id="island"
+    >
       <VoxelScene scene={scene.scene as never} theme="light" actors={actors} ref={sceneRef} />
     </section>
   );
@@ -81,9 +88,10 @@ const actorAt = (): Vec3 | undefined => latest!.handle()?.getActor('swek');
 const svg = () => container.querySelector('svg')!;
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
-async function mount(spot: SwekSpot | null, scene: Scene) {
+async function mount(spot: SwekSpot | null, scene: Scene, opts: { lazy?: boolean; strict?: boolean } = {}) {
   root = createRoot(container);
-  await act(async () => root!.render(<Harness spot={spot} scene={scene} />));
+  const tree = <Harness spot={spot} scene={scene} lazy={opts.lazy} />;
+  await act(async () => root!.render(opts.strict ? <StrictMode>{tree}</StrictMode> : tree));
   await advance(0);
 }
 async function rerender(spot: SwekSpot | null, scene: Scene) {
@@ -280,5 +288,104 @@ describe('useSwekOnIsland', () => {
     }
     expect(mqListeners.size).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('disposal and start state', () => {
+    it('unmounting before the first hop leaves no timers and no later placeActor or moveActor', async () => {
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene);
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      const handle = latest!.handle()!;
+      const place = vi.spyOn(handle, 'placeActor');
+      const move = vi.spyOn(handle, 'moveActor');
+      await act(async () => root!.unmount());
+      root = null;
+      expect(vi.getTimerCount()).toBe(0);
+      await advance(3 * PERIOD);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(place).not.toHaveBeenCalled();
+      expect(move).not.toHaveBeenCalled();
+      expect(handle.getActor('swek')).toEqual(spot.home);
+    });
+
+    it('changing unit stops the old hopper: one Swek, one hop cycle', async () => {
+      const a = four('f-3');
+      const b = hashMaps();
+      await mount(a.spot, a.scene);
+      const timersBefore = vi.getTimerCount();
+      await rerender(b.spot, b.scene);
+      expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(timersBefore);
+      const move = vi.spyOn(latest!.handle()!, 'moveActor');
+      await advance(PERIOD + HOP + 100);
+      expect(move).toHaveBeenCalledTimes(1);
+      expect(b.spot.targets).toContainEqual(actorAt());
+    });
+
+    it('unmounting disconnects the mutation observer', async () => {
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene);
+      const handle = latest!.handle()!;
+      const place = vi.spyOn(handle, 'placeActor');
+      const svgEl = svg();
+      disconnect.mockClear();
+      await act(async () => root!.unmount());
+      root = null;
+      expect(disconnect).toHaveBeenCalled();
+      svgEl.setAttribute('data-rendered', 'false');
+      await advance(0);
+      expect(place).not.toHaveBeenCalled();
+    });
+
+    it('starts paused when the tab is hidden: home, no timers, for 20 s', async () => {
+      visibility = 'hidden';
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene);
+      await advance(20000);
+      expect(actorAt()).toEqual(spot.home);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('starts paused on a lazy island whose svg is not rendered, and hops once it is', async () => {
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene, { lazy: true });
+      expect(svg().getAttribute('data-rendered')).toBe('false');
+      await advance(20000);
+      expect(actorAt()).toEqual(spot.home);
+      expect(vi.getTimerCount()).toBe(0);
+      await act(async () => svg().setAttribute('data-rendered', 'true'));
+      await advance(PERIOD + 200);
+      expect(actorAt()).not.toEqual(spot.home);
+    });
+
+    it('adds its interaction listeners passive and capturing, and removes them with capture', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      const remove = vi.spyOn(window, 'removeEventListener');
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene);
+      const types = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart', 'scroll'];
+      const adds = add.mock.calls.filter(([type]) => types.includes(type));
+      expect(adds.map(([type]) => type).sort()).toEqual([...types].sort());
+      for (const [, , opts] of adds) expect(opts).toEqual({ passive: true, capture: true });
+      await act(async () => root!.unmount());
+      root = null;
+      const removes = remove.mock.calls.filter(([type]) => types.includes(type));
+      expect(removes.map(([type]) => type).sort()).toEqual([...types].sort());
+      for (const [, , opts] of removes) expect(opts).toMatchObject({ capture: true });
+    });
+
+    it('under StrictMode: one Swek, one hop cycle, no timers after unmount', async () => {
+      const { scene, spot } = hashMaps();
+      await mount(spot, scene, { strict: true });
+      expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(1);
+      const move = vi.spyOn(latest!.handle()!, 'moveActor');
+      await advance(PERIOD + HOP + 100);
+      expect(move).toHaveBeenCalledTimes(1);
+      expect(spot.targets).toContainEqual(actorAt());
+      await act(async () => root!.unmount());
+      root = null;
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });
