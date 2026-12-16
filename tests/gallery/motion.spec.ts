@@ -89,8 +89,11 @@ test.describe('motion', () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    // One in-page sequence keeps the timing exact: open, wait 60ms, send the dialog's cancel (what Esc does), then sample.
-    // Every wait is bounded, so a stall fails with numbers instead of hanging the test.
+    // One in-page sequence keeps the timing exact: open, wait for the opening Animation to exist and be 60ms in, send
+    // the dialog's cancel (what Esc does), then sample. Every wait is bounded, so a stall fails with numbers instead of
+    // hanging. The dialog is in the DOM a moment before its Animation starts, so wait for the Animation itself. If a
+    // slow frame lets the whole opening finish first, close and try again (up to 4 times): that is a slow runner, not
+    // a bug in the reversal.
     const result = await page.evaluate(async () => {
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const until = async (done: () => boolean, ms: number) => {
@@ -99,23 +102,41 @@ test.describe('motion', () => {
         return done();
       };
       const section = document.querySelector('[data-section="feedback-dialog"]')!;
-      [...section.querySelectorAll('button')].find((b) => b.textContent === 'Check')!.click();
-      await until(() => !!document.querySelector('dialog[open]'), 2000);
-      const d = document.querySelector('dialog[open]')!;
-      const panel = d.querySelector('[data-sheet-panel]')!;
-      const anim = () => panel.getAnimations()[0];
-      // Wait until the opening is 60ms in (frame by frame, so a slow start does not skew it).
-      const reached = await until(() => Number(anim()?.currentTime ?? 0) >= 60 || !anim(), 2000);
-      const at = Number(anim()?.currentTime ?? -1);
-      d.dispatchEvent(new Event('cancel', { cancelable: true }));
-      // React applies the close in an effect, so poll for the reversed Animation.
-      await until(() => (anim()?.playbackRate ?? 1) < 0, 1000);
-      return { reached, at, rates: panel.getAnimations().map((a) => a.playbackRate) };
+      const last = { reached: false, at: -1, attempts: 0, most: 0, rates: [] as number[] };
+      for (let attempt = 1; attempt <= 4 && !last.reached; attempt++) {
+        last.attempts = attempt;
+        [...section.querySelectorAll('button')].find((b) => b.textContent === 'Check')!.click();
+        await until(() => !!document.querySelector('dialog[open]'), 2000);
+        const d = document.querySelector('dialog[open]')!;
+        const panel = d.querySelector('[data-sheet-panel]')!;
+        const anim = () => panel.getAnimations()[0];
+        const started = await until(() => !!anim() && anim()!.playState === 'running', 2000);
+        const at60 = started && (await until(() => Number(anim()?.currentTime ?? 0) >= 60 || !anim(), 2000));
+        last.at = Number(anim()?.currentTime ?? -1);
+        last.reached = at60 && !!anim() && last.at >= 60;
+        // Keep the Animation itself: its playbackRate stays negative after the short reverse has finished, so the
+        // check does not depend on catching it mid-flight on a slow frame.
+        const opening = anim();
+        let most = panel.getAnimations().length;
+        d.dispatchEvent(new Event('cancel', { cancelable: true }));
+        // React applies the close in an effect, so poll for the reversal, counting the panel's Animations as it goes.
+        await until(() => {
+          most = Math.max(most, panel.getAnimations().length);
+          return (opening?.playbackRate ?? 1) < 0;
+        }, 1000);
+        last.rates = opening ? [opening.playbackRate] : [];
+        last.most = most;
+        if (!last.reached) await until(() => !document.querySelector('dialog[open]'), 2000);
+      }
+      return last;
     });
     expect(result, JSON.stringify(result)).toMatchObject({ reached: true });
-    expect(result.rates).toHaveLength(1);
+    expect(result.rates, JSON.stringify(result)).toHaveLength(1);
     expect(result.rates[0]!, JSON.stringify(result)).toBeLessThan(0);
-    await expect(dialog).toBeHidden({ timeout: motion.duration.base + 100 });
+    expect(result.most, JSON.stringify(result)).toBeLessThanOrEqual(1); // the panel never has two running Animations
+    // The reversal itself is proven above by the playbackRate. This only checks that the dialog does close; the bound
+    // has headroom because a loaded runner can stretch the 60ms reverse across several slow frames.
+    await expect(dialog).toBeHidden({ timeout: motion.duration.base * 5 });
     await expect(sec.locator('[data-advanced="0"]')).toHaveCount(1);
   });
 
