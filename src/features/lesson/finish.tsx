@@ -28,12 +28,11 @@ export function FinishScreen(props: {
   const kicker = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   // The finish sequence, one clock. Each step plays at `at`, then moves it on.
-  // TODO(Task 15, island scene and Swek): insert the two earlier steps right here, before the text.
-  //   1. the new building's items `riseIn` (slow, spring, the stagger tokens), `at` moves past its arrival;
-  //   2. Swek lands (`moveActor` + `land`), `at` moves to the impact.
-  // Under reduced motion every part fades, and Swek is placed without a hop. Nothing below needs to change.
+  // The scene plays first (the building rises, then Swek lands) and reports where its impact is. The text
+  // parts start there. Under reduced motion every part fades, and Swek is placed without a hop.
+  const impact = useRef(0);
   useLayoutEffect(() => {
-    let at = 0;
+    let at = impact.current;
     const next = (el: Element | null, name: 'rise') => {
       play(el, name, { delay: at });
       at += PART_GAP;
@@ -61,7 +60,15 @@ export function FinishScreen(props: {
             {title}
           </h1>
           <div className={styles.scene}>
-            <FinishScene courseId={courseId} unitId={unit.id} lessonId={lessonId} />
+            <FinishScene
+              courseId={courseId}
+              unitId={unit.id}
+              lessonId={lessonId}
+              practice={practice}
+              onPlan={(ms) => {
+                impact.current = ms;
+              }}
+            />
           </div>
           <div ref={text} data-finish-part="text">
             <p>{practice ? copy.practiceNote : copy.floorUp}</p>

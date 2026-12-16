@@ -1,0 +1,6 @@
+/* The island fills the finish screen's scene box; the svg keeps its own viewBox and scales. */
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}

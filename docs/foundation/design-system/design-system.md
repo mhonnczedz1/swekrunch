@@ -34,6 +34,7 @@ Bricolage Grotesque for headings, IBM Plex Sans for body text, IBM Plex Mono for
 - **Where it stays out:** text you're reading, and controls you use over and over while working (typing, tab switches, repeated Next presses stay instant or near instant). Nothing loops forever except Swek's idle hops, which pause by the rules in `path-home/swek`.
 - **Smooth and interruptible:** only transforms and opacity are animated. A sheet or popover can be grabbed or closed mid-animation. Drag tracks the finger exactly.
 - **Reduced motion:** movement is swapped for a short fade or an instant change, never removed in a way that hides what happened.
+- **To move into the tokens later:** the lesson finish screen keeps `FLOOR_STAGGER` (150 ms between floors) and `RISE_DISTANCE` (16 px) in `src/features/lesson/lesson-motion.ts`, copied from the approved `12-motion.html`. They should become shared motion tokens.
 
 ### Decisions made while planning
 
