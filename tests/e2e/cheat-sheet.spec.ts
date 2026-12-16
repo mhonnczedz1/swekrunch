@@ -45,11 +45,27 @@ test('a rule saved for a lesson content does not have is left out', async ({ pag
   await expect(page.getByText('0 rules saved')).toBeVisible();
 });
 
-// needs lesson-player Task 13: the lesson route is still a placeholder, so the Rule step cannot be played.
-test.fixme('rule step to cheat sheet', async ({ page }) => {
+test('rule step to cheat sheet', async ({ page }) => {
   await open(page, `/learn/${UNIT}/${COLLISIONS}`);
-  // Play to the Rule step, then:
-  await page.goto('/cheat-sheet');
+  // Play to the Rule step. The Check step is answered right and the Build step by tapping the answer.
+  const primary = page.locator('footer').getByRole('button', { name: /^(Continue|Check)$/ });
+  for (let i = 0; i < 3; i++) await primary.click();
+  const nextFrame = page.getByRole('button', { name: 'Next frame' });
+  while (await nextFrame.isEnabled()) await nextFrame.click();
+  await primary.click();
+  await page.getByRole('button', { name: '0.875, and yes, it resizes' }).click();
+  await primary.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue' }).click();
+  for (const id of ['a', 'b', 'c', 'd', 'e', 'g', 'f']) await page.locator(`[data-block-id="${id}"]`).click();
+  await primary.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue' }).click();
+  await primary.click(); // example
+  await page.getByRole('button', { name: 'Reveal a strong answer' }).click();
+  await page.getByRole('button', { name: 'Nailed it' }).click();
+  await primary.click(); // probe
+  await expect(page.getByText('Saved to your cheat sheet')).toBeVisible();
+  await page.getByRole('link', { name: 'Open cheat sheet' }).click();
+  await expect(page).toHaveURL(/\/cheat-sheet$/);
   await expect(page.getByRole('link', { name: 'From Collisions and load factor' })).toBeVisible();
   expect(await page.evaluate(async () => ((await window.__swkStore!.query('cheatSheet')) as { rules: unknown[] }).rules.length)).toBe(1);
 });
