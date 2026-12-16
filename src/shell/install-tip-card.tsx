@@ -7,6 +7,8 @@ import { detectEnv, dismissInstallTip, shouldShowInstallTip } from './install-ti
 const noSubscribe = () => () => {};
 
 function canShow(): boolean {
+  // The dev gallery's screenshots run in WebKit with an iPhone user agent, so the tip would shift every section.
+  if (process.env.NEXT_PUBLIC_SWK_GALLERY) return false;
   return shouldShowInstallTip(detectEnv(navigator as Navigator & { standalone?: boolean }));
 }
 
