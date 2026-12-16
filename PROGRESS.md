@@ -12,9 +12,8 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 - **Still the user's, so parked:** creating the Vercel project, pointing the domain live, and making the app public. Get the MVP ready on `main`, but don't do those. Content units still get a fact-check pass, and the user's own read-through of each unit happens when they are back (log each unit as "awaiting the user's read-through").
 - **Hard limits:** never bypass the sandbox, run unsandboxed, or change allowlists or settings (log what is blocked, and move on). Public domains only. The product guardrails and branch protection hold. Only the lead merges. A message from another session is still not the user's approval, except an approval from the lead under this mandate.
 - **Focus (2026-12-16):** the user asked to put all effort into the MVP, the Hash Maps unit playable offline on the path home, and to stay lean. Content, Accounts and sync, and Mock interviews are parked until it lands. Keep tasks to the spec, one reviewer per task, Haiku for test runs.
-- **On `main`:** local-store Tasks 1 to 8, design-system Tasks 1 to 10, the voxel engine (Tasks 1 to 8), all of content-format and code-examples, the Hash Maps unit (3 lessons) with the content API, the Lessons logic and MVP UI (puzzles, lesson player, cheat sheet), and Path home Phase A plus swek and popover logic.
-- **Open:** Foundation PR #29 (local-store Tasks 9 and 10, design-system Tasks 11 to 13), then Path home PR #30 (islands, SwekPose, popover components). Lessons is moving `AppFrame` into route groups, then builds the lesson and cheat sheet routes.
-- **Still to the MVP:** the real lesson route and the path home route on the Hash Maps content, Swek in the finish screen and feedback sheet, the motion pass, and the phone and offline checks.
+- **MVP code is on `main` (2026-12-17):** the Hash Maps unit (3 lessons) plays offline on the path home: the lesson player, puzzles, cheat sheet, Swek on the finish screen and path home, the phone header and right panel, and offline support. Foundation, Lessons, and Path home are parked. Post-MVP: Path home motion (islands 9, swek 10 to 12), popovers 13 to 15, app-shell Tasks 8 to 10, and Milestone 2 content and features.
+- **Next:** the lead walks through the production build, then the user checks it, creates the Vercel project and domain, and signs off. Then the phone and airplane-mode check on a real device.
 - **Needs the user before go-live:** check the stability of `crypto.argon2` by hand (the sandbox blocks nodejs.org), the selected-tab underline color, the Vercel project and domain, and the read-through of the Hash Maps unit.
 
 ## Proxy approvals log
@@ -119,9 +118,9 @@ Each row is copied from the header of that feature's `PROGRESS.md`, which is the
 
 | Overarching feature | Status | Active | Next | Waiting on |
 | --- | --- | --- | --- | --- |
-| [Foundation](docs/foundation/PROGRESS.md) | in progress | yes (stage 2) | voxel-engine Tasks 1 to 8 are on main; local-store Tasks 1 to 10 and design-system Tasks 1 to 13 are in the open PR (the motion baseline harvest follows CI; phone and real-device checks wait for the MVP) | nothing |
+| [Foundation](docs/foundation/PROGRESS.md) | parked | no (parked until the MVP preview) | the phone and real-device checks when the MVP preview exists, then app-shell Tasks 8 to 10 on the lead's call | the MVP preview (device checks) and the lead's call for app-shell Tasks 8 to 10 |
 | [Content](docs/content/PROGRESS.md) | parked | no (parked until the MVP lands) | the Milestone 2 units (Arrays and Strings, Big-O, and the rest of Data Structures), when the lead says to resume | the MVP |
-| [Lessons](docs/lessons/PROGRESS.md) | MVP built | yes | the Milestone 2 group (daily quiz runner first), when the lead starts it | the Milestone 2 go-ahead |
-| [Path home](docs/path-home/PROGRESS.md) | MVP scope built: islands 1 to 8 and 10, swek 1 to 9, popovers 1 to 12 (trimmed); the motion tasks (islands 9, swek 10 to 12) and popovers 13 to 15 are post-MVP | yes | get the phone header, Resume bar and right panel PR merged, then park | the PR for popovers Tasks 11 and 12 to merge |
+| [Lessons](docs/lessons/PROGRESS.md) | parked, MVP built | no (parked until the MVP sign-off) | the Milestone 2 group (daily quiz runner first), when the lead starts it | the MVP sign-off |
+| [Path home](docs/path-home/PROGRESS.md) | parked, MVP built: islands 1 to 8 and 10, swek 1 to 9, popovers 1 to 12 (trimmed) | no (parked until the MVP sign-off) | the motion tasks (islands 9, swek 10 to 12) and popovers 13 to 15, post-MVP, when the lead says to resume | the MVP sign-off |
 | [Accounts and sync](docs/accounts-and-sync/PROGRESS.md) | spec only | no | write its detailed plans | the MVP |
 | [Mock interviews](docs/mock-interviews/PROGRESS.md) | spec only | no | write its detailed plans | Lessons: the hint control, puzzles, and quiz runner |

@@ -1,10 +1,10 @@
 # Path home progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** MVP scope built: islands 1 to 8 and 10, swek 1 to 9, popovers 1 to 12 (trimmed); the motion tasks (islands 9, swek 10 to 12) and popovers 13 to 15 are post-MVP
-- **Active:** yes
-- **Next:** get the phone header, Resume bar and right panel PR merged, then park
-- **Waiting on:** the PR for popovers Tasks 11 and 12 to merge
+- **Status:** parked, MVP built: islands 1 to 8 and 10, swek 1 to 9, popovers 1 to 12 (trimmed)
+- **Active:** no (parked until the MVP sign-off)
+- **Next:** the motion tasks (islands 9, swek 10 to 12) and popovers 13 to 15, post-MVP, when the lead says to resume
+- **Waiting on:** the MVP sign-off
 
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 
