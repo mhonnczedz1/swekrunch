@@ -28,6 +28,18 @@ export function RuleView(props: {
     Promise.resolve(io.append({ type: 'heuristic.saved', payload: { lesson: lessonId, ruleId: step.id } })).catch(onSaveFailed);
   }, [io, cheatSheet, lessonId, step.id, savedRules, onSaveFailed]);
 
+  // The view can load after the learner has already left (a fast tap on "Open cheat sheet", or a slow device).
+  // The screen says the rule is saved, so save it on the way out when the check above never ran. The view
+  // counts a repeated save once, so the worst case is one extra event.
+  useEffect(
+    () => () => {
+      if (savedRules.has(step.id)) return;
+      savedRules.add(step.id);
+      Promise.resolve(io.append({ type: 'heuristic.saved', payload: { lesson: lessonId, ruleId: step.id } })).catch(onSaveFailed);
+    },
+    [io, lessonId, step.id, savedRules, onSaveFailed],
+  );
+
   return (
     <>
       <div className={styles.kick}>

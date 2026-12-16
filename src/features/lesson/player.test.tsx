@@ -174,6 +174,18 @@ describe('LessonPlayer', () => {
     expect(io.events().filter((e) => e.type === 'heuristic.saved')).toHaveLength(1);
   });
 
+  test('a rule is still saved when the learner leaves before the cheat sheet view has loaded', async () => {
+    const base = newIO();
+    const io: IO = { ...base, useView: ((name: string) => (name === 'cheatSheet' ? undefined : base.useView(name as 'lessons'))) as IO['useView'] };
+    await mount(io);
+    const idx = FIXTURE_LESSON.steps.findIndex((s) => s.kind === 'rule');
+    await click(container.querySelectorAll('ol li button')[idx]!);
+    expect(base.events().filter((e) => e.type === 'heuristic.saved')).toHaveLength(0);
+    await click(button('Back'));
+    await settle();
+    expect(base.events().filter((e) => e.type === 'heuristic.saved')).toHaveLength(1);
+  });
+
   test('the workshop step shows the placeholder', async () => {
     const io = newIO();
     await mount(io);
