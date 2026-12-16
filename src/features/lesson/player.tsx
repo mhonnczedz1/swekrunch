@@ -13,6 +13,7 @@ import styles from './player.module.css';
 import { EMPTY_RESULTS, buildSteps, mergeResults, primaryAction, showSkip, startIndex } from './run';
 import type { ProbeRating, RunResults } from './run';
 import { FinishScreen } from './finish';
+import { play, useFadeOnChange } from './lesson-motion';
 import type { BuiltLesson } from '@/content/types';
 import { BuildView } from './steps/build-step';
 import { CheckView } from './steps/check-step';
@@ -83,6 +84,8 @@ export function LessonPlayer(props: {
   const doneRef = useRef(false);
   const [exiting, setExiting] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const prevKeys = useRef<string[] | null>(null);
   const loggedKey = useRef<string | null>(null);
   const [savedRules] = useState(() => new Set<string>());
   // Probe ratings picked in this mount, so the screen never waits for the store (Task 10).
@@ -168,6 +171,23 @@ export function LessonPlayer(props: {
     scrollToTop();
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [current, finished, io, lesson.id, markFailed]);
+
+  // A new step fades its content in. Nothing moves, because Next is pressed over and over.
+  const stepRef = useFadeOnChange<HTMLDivElement>(current?.key ?? null);
+
+  // An Again segment that just arrived pops in from its left edge. Segments already there, and a restored run, stay still.
+  const stepKeys = steps.map((s) => s.key).join('\n');
+  useEffect(() => {
+    const keys = stepKeys === '' ? [] : stepKeys.split('\n');
+    const before = prevKeys.current;
+    prevKeys.current = keys;
+    if (before === null || finished) return;
+    const segs = headerRef.current?.querySelectorAll('ol > li');
+    if (!segs) return;
+    keys.forEach((key, i) => {
+      if (!before.includes(key) && key.endsWith(':again')) play(segs[i], 'pop-enter', { origin: 'left center' });
+    });
+  }, [stepKeys, finished]);
 
   const isLast = at === steps.length - 1;
   const pending = current ? isPending(current.kind) : false;
@@ -364,7 +384,7 @@ export function LessonPlayer(props: {
   return (
     <div className={styles.frame} aria-busy={ready ? undefined : true}>
       {ready && !exiting ? <ActiveTime lessonId={lesson.id} /> : null}
-      <header className={styles.header}>
+      <header className={styles.header} ref={headerRef}>
         <button type="button" className={styles.exit} aria-label={LESSON_COPY.exit} onClick={() => void exit()}>
           <span aria-hidden="true">×</span>
         </button>
@@ -378,7 +398,11 @@ export function LessonPlayer(props: {
         </div>
       </header>
       <main className={styles.main} ref={mainRef}>
-        {body}
+        {body ? (
+          <div key={current?.key} ref={stepRef} data-step="">
+            {body}
+          </div>
+        ) : null}
       </main>
       <footer className={styles.footer}>
         <div className={styles.status} aria-live="polite">

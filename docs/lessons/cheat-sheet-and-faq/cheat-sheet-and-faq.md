@@ -271,8 +271,8 @@ export const CHEAT_COPY: { ... };   // the table below
 
 Kept minimal by the spec: search results change instantly, with no motion.
 
-- [ ] **Step 1:** run `find-animation-opportunities` on `src/features/cheat-sheet`, settle each finding (apply it on `motion` tokens, or note why not here), and check reduced motion. Expected: nothing animates, or only an opacity fade on the empty state.
-- [ ] **Step 2 (controller):** commit any changes as `feat(cheat-sheet): motion pass`, and commit the tracker. This ends the cheat sheet MVP phase.
+- [x] **Step 1 (done 2026-12-16: nothing in `src/features/cheat-sheet` animates; search results change instantly and the print view has no motion, so there was nothing to apply or remove):** run `find-animation-opportunities` on `src/features/cheat-sheet`, settle each finding (apply it on `motion` tokens, or note why not here), and check reduced motion. Expected: nothing animates, or only an opacity fade on the empty state.
+- [x] **Step 2 (controller):** commit any changes as `feat(cheat-sheet): motion pass`, and commit the tracker. This ends the cheat sheet MVP phase.
 
 ### FAQ (Milestone 2, a later task group)
 
@@ -286,11 +286,11 @@ Planned in detail when Milestone 2 starts, from `main` as it is then. The outlin
 
 ## Tracker
 
-- [ ] Task 1: Cheat sheet mockup (user approval)
-- [ ] Task 2: `cheatSheet` view
-- [ ] Task 3: Rule index in the content build (coordinate with Content)
-- [ ] Task 4: Search
-- [ ] Task 5: Page, print view, card, summary (Task 1 approval)
-- [ ] Task 6: Route, lab, Playwright (content-format Task 10; lesson-player Task 13; offline after app-shell Task 5)
-- [ ] Task 7: Motion pass (design-system Task 12)
+- [x] Task 1: Cheat sheet mockup (user approval) (approved by the lead as proxy, 2026-12-16, with changes)
+- [x] Task 2: `cheatSheet` view
+- [x] Task 3: Rule index in the content build (coordinate with Content)
+- [x] Task 4: Search
+- [x] Task 5: Page, print view, card, summary (Task 1 approval)
+- [x] Task 6: Route, lab, Playwright (content-format Task 10; lesson-player Task 13; offline after app-shell Task 5) (the offline case waits on app-shell Task 5)
+- [x] Task 7: Motion pass (design-system Task 12): nothing animates, by the spec
 - [ ] F1 to F5: FAQ (Milestone 2, planned then)

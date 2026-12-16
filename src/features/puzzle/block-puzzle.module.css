@@ -117,6 +117,16 @@
   font-weight: 800;
 }
 
+.mark {
+  animation: fade-in-mark var(--dur-quick) var(--ease-out);
+}
+
+@keyframes fade-in-mark {
+  from {
+    opacity: 0;
+  }
+}
+
 .markBad {
   color: var(--bad);
 }
@@ -140,7 +150,7 @@
   box-shadow: var(--shadow-hot);
   transform: translate(7px, -9px) scale(1.01);
   z-index: 2;
-  animation: lift-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: lift-in var(--dur-quick) var(--ease-out);
 }
 
 @keyframes lift-in {
@@ -157,7 +167,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .blk[data-carrying] {
-    animation: fade-in 200ms linear;
+    transform: none;
+    animation: fade-in var(--dur-quick) var(--ease-out);
   }
 }
 
@@ -169,11 +180,21 @@
   z-index: 50;
   margin: 0;
   pointer-events: none;
+  will-change: transform;
+}
+
+.ghostBody {
+  width: 100%;
   cursor: grabbing;
   opacity: 0.96;
   padding-inline-start: calc(12px + 22px * var(--indent, 0));
   box-shadow: var(--shadow-hot);
-  will-change: transform;
+}
+
+/* The slot's block waits, unseen, under the ghost while it snaps in. */
+/* opacity, not visibility: a hidden block cannot be grabbed again at once. */
+.hold {
+  opacity: 0;
 }
 
 .ph {

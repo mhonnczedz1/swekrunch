@@ -401,10 +401,10 @@ Runs in the same phase as lesson-player Task 16.
   - **Problem block:** its marker fades in (opacity) at `quick`.
   - **Reduced motion:** no translate or scale. Lift and snap become instant, and the marker keeps its fade. The ghost still follows the finger.
 
-- [ ] **Step 1: Write the failing e2e tests:** after a pointer drop, every Animation from `document.getAnimations()` has keyframes with only `transform` and `opacity`, and its duration equals a `motion.duration` token. With `reducedMotion: 'reduce'`, after a drop and a wrong Check, every Animation has only `opacity`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle-motion`. Expected: FAIL.
-- [ ] **Step 3:** implement. Then run `find-animation-opportunities` on `src/features/puzzle`, settle each finding (apply it, or note here why not), and use `animation-performance` at 390x844 in Chrome DevTools: no frame over 50ms during a drag.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle`. Expected: PASS.
+- [x] **Step 1: Write the failing e2e tests:** after a pointer drop, every Animation from `document.getAnimations()` has keyframes with only `transform` and `opacity`, and its duration equals a `motion.duration` token. With `reducedMotion: 'reduce'`, after a drop and a wrong Check, every Animation has only `opacity`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle-motion`. Expected: FAIL.
+- [x] **Step 3:** implement. Then run `find-animation-opportunities` on `src/features/puzzle`, settle each finding (apply it, or note here why not), and use `animation-performance` at 390x844 in Chrome DevTools: no frame over 50ms during a drag.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- puzzle`. Expected: PASS.
 - [ ] **Step 5 (controller):** commit `feat(puzzle): motion for lift, placeholder, snap, and the problem block`.
 
 ### Task 9: Device check (at the MVP, once a Vercel preview exists)
@@ -413,12 +413,12 @@ Runs in the same phase as lesson-player Task 16.
 
 ## Tracker
 
-- [ ] Task 1: Puzzle states mockup (user approval)
+- [x] Task 1: Puzzle states mockup (user approval) (approved by the lead as proxy, 2026-12-16)
 - [x] Task 2: Hint and answer fields on `lesson.check`
 - [x] Task 3: Hint levels, event builders, and plain inline text
 - [x] Task 4: `HintFlow`
 - [x] Task 5: Puzzle model, keywords, copy, reference puzzle
-- [ ] Task 6: `BlockPuzzle` with tap, keyboard, announcements (Task 1 approval)
-- [ ] Task 7: Drag, lab page, Playwright. Phase 1 ends: hand-off to Mock interviews
-- [ ] Task 8: Motion pass (design-system Task 12)
+- [x] Task 6: `BlockPuzzle` with tap, keyboard, announcements (Task 1 approval)
+- [x] Task 7: Drag, lab page, Playwright. Phase 1 ends: hand-off to Mock interviews
+- [x] Task 8: Motion pass (design-system Task 12)
 - [ ] Task 9: Device check (at the MVP)
