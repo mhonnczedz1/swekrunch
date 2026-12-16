@@ -1,5 +1,6 @@
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { MoreMenu } from './more-menu';
 
@@ -159,4 +160,28 @@ test('Escape and outside pointerdown do nothing after it closes', async () => {
   });
   expect(details().open).toBe(true);
   input.remove();
+});
+
+test('a list opened natively before hydration stays open when hydration finishes', async () => {
+  const menu = (
+    <MoreMenu>
+      <ul>
+        <li>
+          <a href="/settings">Settings</a>
+        </li>
+      </ul>
+    </MoreMenu>
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  host.innerHTML = renderToString(menu);
+  const el = host.querySelector('details') as HTMLDetailsElement;
+  el.open = true; // the user pressed Enter on the summary before React hydrated
+  let hydrated: Root | undefined;
+  await act(async () => {
+    hydrated = hydrateRoot(host, menu);
+  });
+  expect(el.open).toBe(true);
+  act(() => hydrated?.unmount());
+  host.remove();
 });

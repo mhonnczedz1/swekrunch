@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { VoxelBackdrop } from '@/engine/react';
+import { swekSpot, useSwekOnIsland } from '@/features/swek';
 import { useDocumentTheme } from '@/shell/use-document-theme';
 import { Island } from './island';
 import type { IslandProps } from './island';
@@ -37,6 +38,9 @@ export function PathHome({ model, onSelectLesson, openLessonId = null, popover, 
     () => model.units.map((u) => islandScene(u, theme)),
     [model.units, theme],
   );
+
+  const spot = useMemo(() => swekSpot(model, scenes), [model, scenes]);
+  const swek = useSwekOnIsland(spot);
 
   // Set once the page has been centered or restored, so a model that arrives late is still centered, and only once.
   const placed = useRef(false);
@@ -91,6 +95,9 @@ export function PathHome({ model, onSelectLesson, openLessonId = null, popover, 
                 openLessonId={openLessonId}
                 popoverLessonId={popoverLessonId}
                 popover={popover}
+                {...(spot?.unitId === unit.id
+                  ? { actors: swek.actors, sceneRef: swek.sceneRef, sectionRef: swek.sectionRef }
+                  : {})}
               />,
             ];
           }),

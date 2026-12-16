@@ -5,7 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { cullHidden, project } from '@/engine';
 import type { RenderLayers } from '@/engine';
 import { VoxelScene, useVoxelRender } from '@/engine/react';
-import type { VoxelSceneHandle } from '@/engine/react';
+import type { ActorSpec, VoxelSceneHandle } from '@/engine/react';
 import { hitBox } from './hit-box';
 import type { IslandScene } from './island-scene';
 import { buildingLabel, unitCaption } from './labels';
@@ -27,6 +27,10 @@ export interface IslandProps {
   popover?: ReactNode;
   /** Keeps `popover` mounted at this lesson while it closes, so focus can return to the building. */
   popoverLessonId?: string | null;
+  /** Actors on the scene (Swek stands on the suggested building), passed to `VoxelScene`. */
+  actors?: readonly ActorSpec[];
+  /** Set on the `<section>`, so Swek can tell when the island is drawn. */
+  sectionRef?: Ref<HTMLElement>;
 }
 
 /** The pitch between buildings, in scene units: 0.866 * u (see the islands Decisions). */
@@ -62,6 +66,8 @@ export function Island({
   openLessonId = null,
   popover,
   popoverLessonId,
+  actors,
+  sectionRef,
 }: IslandProps): ReactElement {
   const scene = useMemo(
     () => ({ ...island.scene, items: cullHidden(island.scene.items) }),
@@ -75,6 +81,7 @@ export function Island({
 
   return (
     <section
+      ref={sectionRef}
       className={styles.island}
       data-unit={unit.id}
       data-here={unit.here ? 'true' : undefined}
@@ -83,7 +90,7 @@ export function Island({
       style={zig === undefined ? undefined : ({ '--zig': zig } as CSSProperties)}
     >
       <div className={styles.wrap} data-wrap style={{ aspectRatio: `${viewBox.w} / ${viewBox.h}` }}>
-        <VoxelScene scene={scene} theme={theme} layers={layers} lazy ref={sceneRef} className={styles.svg} />
+        <VoxelScene scene={scene} theme={theme} layers={layers} lazy actors={actors} ref={sceneRef} className={styles.svg} />
         {island.buildings.map((b, i) => {
           const lesson = unit.lessons[i]!;
           const { leftPct, topPct } = hitBox(b.top, viewBox, island.scene.u);

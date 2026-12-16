@@ -520,18 +520,18 @@ Waits for islands Task 10 on `main` (or on this branch).
   - [x] Step 3: Implemented
   - [x] Step 4: Passing, `verify` passes
   - [x] Step 5: Tracker committed, PR opened, lead told
-- [ ] Task 8: `useSwekOnIsland` (waits for voxel-engine Tasks 6 and 8, design-system Task 12)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
-- [ ] Task 9: Swek on the path home (waits for islands Tasks 6 and 7)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 8: `useSwekOnIsland` (waits for voxel-engine Tasks 6 and 8, design-system Task 12)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
+- [x] Task 9: Swek on the path home (waits for islands Tasks 6 and 7)
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 10: Lab page and gallery suite (waits for design-system Task 2, islands Task 8; Phase C PR)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
