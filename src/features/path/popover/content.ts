@@ -1,5 +1,5 @@
 // Popover copy for a building. Pure: no DOM, no store runtime (type imports only).
-import type { LessonSummary } from '@/content/types';
+import type { LessonSummary } from '@/content';
 import type { PathLesson, PathUnit } from '../model';
 import { diagnosticHref, lessonHref, reviewHref } from '../routes';
 import type { StepPosition } from '../steps';

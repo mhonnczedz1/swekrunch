@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import type { ContentApi } from '@/content/types';
+import type { ContentApi } from '@/content';
 import type { NavFacts } from '@/features/nav';
 import type { ViewResult } from '@/store';
 import type { PathModel } from './model';

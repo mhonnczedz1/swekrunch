@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { Catalog, ContentApi } from '@/content/types';
+import type { Catalog, ContentApi } from '@/content';
 import { EMPTY_FACTS } from '@/features/nav';
 import type { ViewResult } from '@/store';
 import type { LessonStatus, LessonsView } from '@/store/views/lessons';

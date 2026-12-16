@@ -1,6 +1,6 @@
 // Test fixtures for the path feature. Never imported by app code.
 import { createContentApi } from '@/content/api';
-import type { Catalog, ContentApi, ContentLoaders, CourseSummary, LessonSummary, UnitSummary } from '@/content/types';
+import type { Catalog, ContentApi, ContentLoaders, CourseSummary, LessonSummary, UnitSummary } from '@/content';
 import { lessonsView } from '@/store/views/lessons';
 import { runView } from '@/store/testing/fixtures';
 import type { WireEvent } from '@/store';
