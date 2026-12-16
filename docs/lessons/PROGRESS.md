@@ -3,8 +3,8 @@
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
 - **Status:** MVP built
 - **Active:** yes
-- **Next:** the offline e2e cases for the lesson and the cheat sheet (the service worker is on main), then the Milestone 2 group (daily quiz runner first) when the lead starts it
-- **Waiting on:** the lead's review of the last MVP PR; the Milestone 2 go-ahead
+- **Next:** the Milestone 2 group (daily quiz runner first), when the lead starts it
+- **Waiting on:** the Milestone 2 go-ahead
 
 Build order for the Lessons orchestrator (Wave 2). Before building, write the detailed plans for the features in each group (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 
