@@ -4,6 +4,10 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PathHome, resetPathScroll } from './path-home';
 import { buildPathModel, noMastery } from './model';
+import { ev, resetFixtures } from '@/store/testing/fixtures';
+import { Island } from './island';
+import { islandScene } from './island-scene';
+import { swekSpot } from '@/features/swek';
 import { fixtureContent, lessonsFixture } from './testing/fixtures';
 import type { PathModel } from './model';
 
@@ -190,25 +194,18 @@ describe('PathHome with Swek', () => {
     globalThis.IntersectionObserver = Visible as unknown as typeof IntersectionObserver;
   });
 
-  /** A model with `hereUnit` as the here unit: earlier units built, later ones not started. */
-  const withHere = (hereUnit: string | null): PathModel => {
-    const m = model();
-    const at = hereUnit === null ? m.units.length : m.units.findIndex((u) => u.id === hereUnit);
-    const units = m.units.map((u) => {
-      const lessons = u.lessons.map((l, i) => ({
-        ...l,
-        state:
-          u.index < at
-            ? ({ kind: 'built', level: 1, due: false } as const)
-            : u.index === at && i === 0
-              ? ({ kind: 'in-progress' } as const)
-              : ({ kind: 'not-started' } as const),
-      }));
-      return { ...u, lessons, here: u.index === at };
-    });
-    const here = hereUnit === null ? null : { unitId: hereUnit, lessonId: units[at]!.lessons[0]!.id };
-    return { ...m, courses: m.courses.map((c) => ({ ...c, units: c.units.map((u) => units[u.index]!) })), units, here };
+  /** A real model: every lesson before `hereLesson` is built, `hereLesson` is in progress, the rest are not started. */
+  const modelAt = (hereLesson: string | null): PathModel => {
+    const all = fixtureContent().lessonsInPathOrder().map((l) => l.id);
+    const at = hereLesson === null ? all.length : all.indexOf(hereLesson);
+    const events = [
+      ...all.slice(0, at).map((lesson) => ev('lesson.done', { lesson })),
+      ...(hereLesson ? [ev('lesson.step', { lesson: hereLesson, stepId: 's1', stepKind: 'read' as const })] : []),
+    ];
+    return buildPathModel(fixtureContent(), { lessons: lessonsFixture(events), mastery: noMastery });
   };
+  const withHere = (hereUnit: string | null): PathModel =>
+    modelAt(hereUnit === null ? null : hereUnit === 'hash-maps' ? 'hm-3' : hereUnit === 'trees' ? 'tr-3' : 'arr-1');
   const swekIn = (): string[] =>
     [...container.querySelectorAll<SVGGElement>('g[data-actor="swek"]')].map((g) => g.closest('section')!.dataset.unit!);
 
@@ -229,18 +226,124 @@ describe('PathHome with Swek', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('keeps exactly one Swek when the here unit moves from hash-maps to trees', () => {
-    mount(withHere('hash-maps'));
-    expect(swekIn()).toEqual(['hash-maps']);
-    act(() => root!.render(<PathHome model={withHere('trees')} />));
-    expect(swekIn()).toEqual(['trees']);
-    expect(errors).not.toHaveBeenCalled();
+  it('builds a real model: the here lesson is the first unbuilt one and the spot has hop targets', () => {
+    for (const unit of ['hash-maps', 'trees']) {
+      const m = withHere(unit);
+      const u = m.units.find((x) => x.id === unit)!;
+      expect(m.here).toEqual({ unitId: unit, lessonId: u.lessons[2]!.id });
+      expect(u.built).toBe(2);
+      expect(u.lessons.slice(0, 2).every((l) => l.state.kind === 'built')).toBe(true);
+      const spot = swekSpot(m, m.units.map((x) => islandScene(x, 'light')));
+      expect(spot!.unitId).toBe(unit);
+      expect(spot!.targets.length).toBeGreaterThan(0);
+    }
   });
 
-  it('never gives Swek focus or adds tab stops', () => {
-    mount(model());
+  describe('timed', () => {
+    const PERIOD = 3400;
+    const HOP = 520;
+    const transform = (unit: string): string | null =>
+      container.querySelector(`section[data-unit="${unit}"] g[data-actor="swek"]`)?.getAttribute('transform') ?? null;
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    const mountAsync = async (el: React.ReactElement) => {
+      root = createRoot(container);
+      await act(async () => root!.render(el));
+      await advance(0);
+    };
+    const rerender = async (el: React.ReactElement) => {
+      await act(async () => root!.render(el));
+      await advance(0);
+    };
+
+    beforeEach(() => {
+      resetFixtures();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+    });
+    afterEach(() => {
+      act(() => root?.unmount());
+      root = null;
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    it('keeps exactly one Swek when the here unit moves from hash-maps to trees, and he hops on both', async () => {
+      await mountAsync(<PathHome model={withHere('hash-maps')} />);
+      expect(swekIn()).toEqual(['hash-maps']);
+      const home1 = transform('hash-maps');
+      await advance(3400 + 520 + 100);
+      expect(transform('hash-maps')).not.toBe(home1);
+
+      await rerender(<PathHome model={withHere('trees')} />);
+      expect(swekIn()).toEqual(['trees']);
+      const home2 = transform('trees');
+      expect(home2).not.toBeNull();
+      await advance(PERIOD + HOP + 100);
+      expect(transform('trees')).not.toBe(home2);
+      expect(swekIn()).toEqual(['trees']);
+      expect(errors).not.toHaveBeenCalled();
+    });
+
+    it('a theme switch re-places Swek at the new home without a hop', async () => {
+      await mountAsync(<PathHome model={model()} />);
+      const sectionBefore = container.querySelector('section[data-unit="arrays"]');
+      expect(swekIn()).toEqual(['arrays']);
+      const lightHome = transform('arrays');
+      const frames = vi.spyOn(globalThis, 'requestAnimationFrame');
+
+      await act(async () => {
+        document.documentElement.dataset.theme = 'dark';
+        await Promise.resolve();
+      });
+      await advance(0);
+
+      expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(1);
+      expect(swekIn()).toEqual(['arrays']);
+      expect(container.querySelector('section[data-unit="arrays"]')).toBe(sectionBefore);
+      const m = model();
+      const dark = swekSpot(m, m.units.map((u) => islandScene(u, 'dark')))!;
+      const light = swekSpot(m, m.units.map((u) => islandScene(u, 'light')))!;
+      expect(dark.home).not.toEqual(light.home);
+      // At the new home at once: the transform changed and no animation frame was requested.
+      expect(transform('arrays')).not.toBe(lightHome);
+      expect(frames).not.toHaveBeenCalled();
+    });
+  });
+
+  it('never gives Swek focus or adds tab stops: the focus order matches the same islands without him', async () => {
+    const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+    const order = (el: ParentNode) =>
+      [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].map((n) => [n.tagName, n.dataset.lesson ?? '', n.getAttribute('tabindex')]);
+    const m = model();
+    mount(m);
+    await act(async () => {});
+    expect(container.querySelectorAll('g[data-actor="swek"]')).toHaveLength(1);
     expect(container.querySelectorAll('g[data-actor="swek"][tabindex], g[data-actor="swek"] [tabindex]')).toHaveLength(0);
-    expect(container.querySelectorAll('button[data-lesson]')).toHaveLength(20);
+    const withSwek = order(container);
+    expect(withSwek).toHaveLength(20);
     expect(document.activeElement).toBe(document.body);
+    act(() => root!.unmount());
+
+    const bare = document.createElement('div');
+    document.body.append(bare);
+    root = createRoot(bare);
+    act(() =>
+      root!.render(
+        <>
+          {m.units.map((u) => (
+            <Island key={u.id} unit={u} island={islandScene(u, 'light')} theme="light" />
+          ))}
+        </>,
+      ),
+    );
+    expect(bare.querySelectorAll('g[data-actor]')).toHaveLength(0);
+    expect(order(bare)).toEqual(withSwek);
   });
 });
