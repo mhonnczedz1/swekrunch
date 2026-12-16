@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { moreIsCurrent } from '@/features/nav';
+import { moreIsCurrent } from '@/features/nav/facts';
 
 /**
  * The phone tabs' More disclosure, a native `<details>` so it works before hydration and from the keyboard.

@@ -1,0 +1,88 @@
+/* The phone tab bar on top of the design-system TabBar, from 15-navigation.html. Tabs only tint on press: no animation. */
+
+/* Labels keep the 11px size but stop growing at 13px when the text is enlarged. A count wraps beneath its label. */
+.bar > ul > li > a,
+.bar > ul > li summary {
+  flex-wrap: wrap;
+  gap: 0 4px;
+  padding: 2px 0;
+  border-radius: var(--radius-sm);
+  font-size: min(var(--text-label), 13px);
+  letter-spacing: 0.02em;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bar > ul > li > a > span {
+  font-size: min(var(--text-label), 13px);
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.5;
+}
+
+/* The current tab: accent text with a 2px underline. More is marked the same way when the page is one of its items. */
+.bar > ul > li > a[aria-current='page'],
+.bar > ul > li summary[aria-current] {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.bar > ul > li > a:active,
+.bar > ul > li summary:active,
+.bar > ul > li details[open] > summary {
+  background: var(--soft);
+}
+
+/* The open list floats above the bar, against the nav's right edge (the frame's nav is the containing block). */
+.bar > ul > li details {
+  position: static;
+}
+
+.more {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-end: 8px;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: 232px;
+  max-inline-size: calc(100% - 16px);
+  max-block-size: calc(100dvh - var(--tabbar-h) - 16px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  white-space: normal;
+  text-align: start;
+  background: var(--card);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-pop);
+  box-shadow: var(--shadow-pop);
+}
+
+.more a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.more a:active {
+  background: var(--soft);
+}
+
+.more a[aria-current='page'] {
+  color: var(--accent-text);
+  font-weight: 600;
+  background: var(--soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}

@@ -117,3 +117,53 @@ test.describe('Theme toggle (desktop)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('frame breakpoint (Chromium desktop)', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'sets its own viewport; one project is enough');
+  });
+
+  test('at 900 the Main nav shows and Tabs hide; at 899 the reverse', async ({ page }) => {
+    const main = page.locator('nav[aria-label="Main"]');
+    const tabs = page.locator('nav[aria-label="Tabs"]');
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.goto('/');
+    await expect(main).toBeVisible();
+    await expect(tabs).toBeHidden();
+    await page.setViewportSize({ width: 899, height: 800 });
+    await expect(main).toBeHidden();
+    await expect(tabs).toBeVisible();
+  });
+
+  test('at 900 the nav column is 200px and nothing scrolls sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    for (const route of ['/', '/courses', '/settings']) {
+      await page.goto(route);
+      const box = (await page.locator('nav[aria-label="Main"]').boundingBox())!;
+      expect(Math.round(box.width)).toBe(200);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, route).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe('Tab bar (phone)', () => {
+  test.beforeEach(async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= WIDE, 'the tab bar is on phones');
+  });
+
+  test('the bar has a background, the page leaves room for it, and taps show no highlight', async ({ page }) => {
+    await page.goto('/');
+    const list = page.locator('nav[aria-label="Tabs"] ul').first();
+    const bg = await list.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+    const barHeight = (await list.boundingBox())!.height;
+    const padding = await page.locator('main').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+    expect(padding).toBeGreaterThanOrEqual(barHeight - 1);
+    const highlights = await page
+      .locator('nav[aria-label="Tabs"] a, nav[aria-label="Tabs"] summary')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('-webkit-tap-highlight-color')));
+    expect(highlights.length).toBe(12); // 4 tabs, More, and its 7 links
+    for (const h of highlights) expect(h).toBe('rgba(0, 0, 0, 0)');
+  });
+});
