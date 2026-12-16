@@ -21,6 +21,12 @@ for (const route of ROUTES) {
     // CSS locators for both navs: getByRole skips display:none elements, which would let a missing nav pass.
     const main = page.locator('nav[aria-label="Main"]');
     const tabs = page.locator('nav[aria-label="Tabs"]');
+    if (route.startsWith('/learn/')) {
+      // The lesson player is a full screen: it sits in the (lesson) route group, with no app nav.
+      await expect(main).toHaveCount(0);
+      await expect(tabs).toHaveCount(0);
+      return;
+    }
     await expect(main).toHaveCount(1);
     await expect(tabs).toHaveCount(1);
     if (wide) {
