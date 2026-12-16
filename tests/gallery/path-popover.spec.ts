@@ -23,6 +23,22 @@ const dialog = (page: Page) => page.locator('[role="dialog"]:popover-open');
 const settled = async (page: Page) => {
   await dialog(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));
 };
+/**
+ * The page scroll once it has stopped moving. A focus() scrolls its target into view, but WebKit applies that on
+ * the next frame, so reading scrollY right after it can still return the old position.
+ */
+const settledScroll = (page: Page): Promise<number> =>
+  page.evaluate(async () => {
+    const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+    let last = -1;
+    let still = 0;
+    while (still < 3) {
+      await frame();
+      still = window.scrollY === last ? still + 1 : 0;
+      last = window.scrollY;
+    }
+    return last;
+  });
 const building = (page: Page, id: string) => page.locator(`button[data-lesson="${id}"]`);
 
 /** macOS WebKit skips buttons on a plain Tab; Option+Tab visits every control. */
@@ -74,12 +90,13 @@ test.describe('path popovers: keyboard and scroll', () => {
     const first = buttons.first();
     const second = buttons.nth(1);
     await first.focus();
-    const scrollBefore = await page.evaluate(() => window.scrollY);
+    // The first building is far from the centered one, so focusing it scrolls; wait for that to finish.
+    const scrollBefore = await settledScroll(page);
     await page.keyboard.press('Enter');
     const d = dialog(page);
     await expect(d).toHaveCount(1);
     await expect(d.locator('a').first()).toBeFocused();
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    expect(await settledScroll(page)).toBe(scrollBefore);
 
     await page.keyboard.press('Escape');
     await expect(d).toHaveCount(0);
