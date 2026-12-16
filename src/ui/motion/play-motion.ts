@@ -15,10 +15,13 @@ export function playMotion(
   const p = motionPresets[name];
   const reduced = opts.reduced ?? prefersReducedMotion();
   if (opts.origin && 'style' in el) (el as HTMLElement).style.transformOrigin = opts.origin;
-  return el.animate(reduced ? p.reduced : p.keyframes, {
+  const anim = el.animate(reduced ? p.reduced : p.keyframes, {
     duration: reduced ? motion.duration.quick : motion.duration[p.duration],
     easing: reduced ? motion.easing[p.exit ? 'in' : 'out'] : p.segmented ? 'linear' : motion.easing[p.easing],
     delay: opts.delay ?? 0,
     fill: p.exit ? 'forwards' : 'backwards',
   });
+  // Cancelling (on reverse, replace, or unmount) rejects `finished`. Nobody awaits it here, so swallow it.
+  anim?.finished?.catch(() => {});
+  return anim;
 }
