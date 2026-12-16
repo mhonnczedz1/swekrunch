@@ -927,7 +927,9 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
 **Files:**
 - Create: `docs/design/explorations/12-motion.html` (11 is the choice-states mockup from Task 3). It loads `voxel-engine.js`.
 
-- [ ] **Step 1: Build three prototypes.** Use the `animate` skill for the sheet, `choreograph` for the two sequences, and `apple-design` for the spring. Show each prototype in a phone frame and a desktop frame, with switches for light and dark, reduced motion, and 5x slow, plus a Replay button.
+**Record:** `12-motion.html` is approved by the lead as proxy (2026-12-16). Rulings: `restore` stays its own preset (opacity only, slow, out; not folded into `fade-in`); `land` stays at base duration; under reduced motion the finish floors fade in together. Approved values: quick 120ms, base 240ms, slow 520ms; `out` `cubic-bezier(.2, .8, .2, 1)`, `in` `cubic-bezier(.4, 0, 1, 1)`, `spring` the `linear()` curve at 8% overshoot; scene values rise 16, land height 24, squash 8%, floor stagger 150ms.
+
+- [x] **Step 1: Build three prototypes.** Use the `animate` skill for the sheet, `choreograph` for the two sequences, and `apple-design` for the spring. Show each prototype in a phone frame and a desktop frame, with switches for light and dark, reduced motion, and 5x slow, plus a Replay button.
   1. **Feedback sheet:**
      - On the phone frame it slides up from the bottom. On desktop it pops in, centered. The backdrop fades.
      - Esc or a backdrop tap during the opening reverses it from where it is.
@@ -942,10 +944,10 @@ These are ports of the `06-lesson.html` helpers (`fig`, `tx`, `rc`, `ar`, `bucke
     - `in` is `cubic-bezier(.4, 0, 1, 1)`.
     - `spring` is a CSS `linear()` curve with about 8% overshoot.
   - Under reduced motion, every movement becomes a quick opacity fade.
-- [ ] **Step 2: Check performance in Chrome DevTools** at a phone size: no frame over 50ms, and only `transform` and `opacity` animate.
-- [ ] **Step 3 (user): Get the motion approval.** The user reviews all three prototypes at phone and desktop sizes, in light and dark, with and without reduced motion, and approves them.
-- [ ] **Step 4: Record the result.** Copy the approved values, and which duration and easing each preset uses, into the Task 12 table.
-- [ ] **Step 5:** commit: `docs(design): motion prototypes`.
+- [x] **Step 2: Check performance in Chrome DevTools** at a phone size: no frame over 50ms, and only `transform` and `opacity` animate.
+- [x] **Step 3 (user): Get the motion approval.** The user reviews all three prototypes at phone and desktop sizes, in light and dark, with and without reduced motion, and approves them.
+- [x] **Step 4: Record the result.** Copy the approved values, and which duration and easing each preset uses, into the Task 12 table.
+- [x] **Step 5:** commit: `docs(design): motion prototypes`.
 
 ### Task 12: Motion tokens and shared animations (after Task 11 is approved)
 
@@ -968,14 +970,14 @@ const motion: {
 };
 // CSS: --dur-quick, --dur-base, --dur-slow, --ease-out, --ease-in, --ease-spring
 type MotionName = 'sheet-enter' | 'sheet-exit' | 'dialog-enter' | 'dialog-exit'
-  | 'pop-enter' | 'pop-exit' | 'rise' | 'land' | 'fade-in' | 'fade-out';
+  | 'pop-enter' | 'pop-exit' | 'rise' | 'land' | 'fade-in' | 'fade-out' | 'restore';
 const motionPresets: Record<MotionName, { keyframes: Keyframe[]; reduced: Keyframe[];
   duration: keyof typeof motion.duration; easing: keyof typeof motion.easing }>;
 function playMotion(el: Element, name: MotionName, opts?: { reduced?: boolean; origin?: string }): Animation;
 function useReducedMotion(): boolean;   // follows matchMedia('(prefers-reduced-motion: reduce)')
 ```
 
-The preset table below is the starting mapping. Replace it with the approved one from Task 11. Under reduced motion, every preset becomes an opacity-only fade of the same direction at `quick`.
+The preset table below is the approved mapping from Task 11 (`12-motion.html`). `spring` is `linear(0, 0.035, 0.124, 0.245, 0.381, 0.517, 0.645, 0.758, 0.854, 0.931, 0.99, 1.031, 1.059, 1.074, 1.08, 1.078, 1.072, 1.063, 1.053, 1.042, 1.031, 1.022, 1.014, 1.007, 1.002, 0.998, 1)`. `rise` moves `translateY(16px)`; `land` falls 24px on the `in` curve (keyframes at offsets 0, .12 opacity in, .55 squash `scale(1.04, .92)`, 1 settled; the `spring` easing applies to the settle segment). Under reduced motion, every preset becomes an opacity-only fade of the same direction at `quick`.
 
 | Preset | Movement | Duration | Easing |
 | --- | --- | --- | --- |
@@ -988,6 +990,7 @@ The preset table below is the starting mapping. Replace it with the approved one
 | `rise` | `translateY(16px)` at opacity 0, to none | slow | spring |
 | `land` | `translateY(-24px)` to none, with a small `scaleY` squash at the end | base | spring |
 | `fade-in`, `fade-out` | opacity only | quick | out, in |
+| `restore` | opacity only (a color cross-fade between two copies of a building) | slow | out |
 
 - **Sheet:**
   - On open, it calls `showModal()`, then plays `sheet-enter` under 640px or `dialog-enter` at 640px and wider.
@@ -999,14 +1002,14 @@ The preset table below is the starting mapping. Replace it with the approved one
 - **Engine and lessons:** `rise` and `land` are exported for the voxel engine, the finish screen, and review.
 - **Gallery section `motion`:** one demo for each token (`data-token`) and each preset, each with a Replay button.
 
-- [ ] **Step 1: Write the failing unit tests** in `motion.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `motion.test.ts`:
   - **CSS matches TS:** the `--dur-*` values (in ms) and `--ease-*` strings in `motion.css` equal `motion`.
   - **Properties:** every preset's `keyframes` animate only `transform` and `opacity`, and every `reduced` list animates only `opacity`.
   - **playMotion:** against a fake element that records `animate(keyframes, options)`:
     - `options.duration` equals `motion.duration[preset.duration]` and `options.easing` equals the easing token.
     - With `reduced: true`, the keyframes are the `reduced` ones.
   - **No literal timings:** no file in `src/ui` outside `src/ui/tokens/motion.css` sets `transition` or `animation` with a literal time such as `200ms` or `.2s`.
-- [ ] **Step 2: Write the failing e2e tests** in `motion.spec.ts`:
+- [x] **Step 2: Write the failing e2e tests** in `motion.spec.ts`:
   - **Tokens in use:** Replay on each token demo starts an Animation whose `effect.getTiming().duration` and `easing` equal the token.
   - **Reduced motion:** with `reducedMotion: 'reduce'`, open the feedback dialog, open a popover, and replay `rise` and `land`. Every Animation from `document.getAnimations()` has keyframes with `opacity` only.
   - **Interruption:**
@@ -1015,10 +1018,10 @@ The preset table below is the starting mapping. Replace it with the approved one
     - The dialog is closed within base + 100ms.
     - `data-advanced` is 0.
   - **Still controls:** a tab switch, a choice tap, and a hint press start no Animation.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/motion && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- motion`. Expected: FAIL.
-- [ ] **Step 4: Implement the tokens, the presets, `playMotion`, and `useReducedMotion`.** Wire them into Sheet and Popover, and add the gallery section.
-- [ ] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS. Baselines: `motion` is new. If wiring motion into Sheet and Popover changes how the `feedback-dialog` or `popover` sections look at rest, `git rm` their PNGs (Global constraints).
-- [ ] **Step 6: Commit** `feat(ui): motion tokens and shared animations`. Commit the tracker with it.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/ui/motion && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- motion`. Expected: FAIL.
+- [x] **Step 4: Implement the tokens, the presets, `playMotion`, and `useReducedMotion`.** Wire them into Sheet and Popover, and add the gallery section.
+- [x] **Step 5:** run the same command, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery`. Expected: PASS. Baselines: `motion` is new. If wiring motion into Sheet and Popover changes how the `feedback-dialog` or `popover` sections look at rest, `git rm` their PNGs (Global constraints).
+- [x] **Step 6: Commit** `feat(ui): motion tokens and shared animations`. Commit the tracker with it.
 - [ ] **Step 7: Harvest the baselines** for `motion` (and any removed ones) before the hand-off, as in Task 10 Step 7.
 
 ### Task 13: Gallery sweep
@@ -1027,16 +1030,22 @@ The preset table below is the starting mapping. Replace it with the approved one
 - Create: `tests/gallery/text-scale.spec.ts`.
 - Modify: whatever the checks below turn up.
 
-- [ ] **Step 1: Write the test** `text-scale.spec.ts`. It runs in the phone projects, with the style `html { font-size: 32px }` added. In every `[data-section]` (the frame's own navs are not part of the check):
+- [x] **Step 1: Write the test** `text-scale.spec.ts`. It runs in the phone projects, with the style `html { font-size: 32px }` added. In every `[data-section]` (the frame's own navs are not part of the check):
   - `documentElement.scrollWidth <= innerWidth`.
   - Every button and link has `scrollWidth <= clientWidth + 1`, so no label is clipped.
 
   Run it and fix what fails.
-- [ ] **Step 2: Run the `impeccable` detector** on the gallery build, at phone and desktop sizes, in both themes. Fix every finding, or record here why it stays.
-- [ ] **Step 3: Run `find-animation-opportunities`** on `src/ui`. Apply what it accepts, using only the motion tokens.
+- [x] **Step 2: Run the `impeccable` detector** on the gallery build, at phone and desktop sizes, in both themes. Fix every finding, or record here why it stays.
+- [x] **Step 3: Run `find-animation-opportunities`** on `src/ui`. Apply what it accepts, using only the motion tokens.
+  - **Result (Step 1):** all sections pass at `font-size: 32px` in the 4 phone projects (44 tests). One catch while writing it: under mobile emulation the layout viewport grows with wide content, so `innerWidth` is not a usable limit. The page check compares `scrollWidth` with `page.viewportSize().width` instead. Checked that it fails at 120px (523px over).
+  - **Result (Step 2):** the detector scans a URL in light mode only (no theme switch), at 390x844 and 1280x800; both sizes gave the same findings, and the dark theme uses the same markup. Findings, none changed:
+    - `side-tab` (5px left border on a rounded box): the approved Analogy card (`card.module.css`). It is the spec'd look from the approved mockups, so it stays.
+    - `heading-rhythm` on three gallery h2s ("Buttons, kicker, and choices", "Sheet and feedback dialog", "Figure primitives"): this is the dev-only gallery's own layout, not an app screen. A section top margin did not clear it, so it stays rather than shift the harness.
+    - Advisory `em-dash-overuse` (25): false positive. The source has no em dashes; the detector counts the `--token` names shown in the tokens section. Advisory `straggler` ("tree"): a gallery caption, left.
+  - **Result (Step 3):** no change. The approved motion (Task 11, `12-motion.html`) already covers sheet, dialog, popover, and the rise and land moments. Choices, tabs, and hint presses are deliberately still (see "Still controls"). The one candidate left was a press scale on `Button`, tens of presses a day with feedback as its purpose, but it is a visible change to an approved component with no approved mockup, so it is not applied. Offer it for the next motion mockup round.
 - [ ] **Step 4:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`, which now ends with `test:gallery`. Expected: every step passes locally (screenshots skipped). Then, after Step 6, push: CI's `verify` passes, with the screenshot baselines matching in all 6 projects. Sections whose look changed in this task have their PNGs removed and harvested again (Global constraints).
 - [ ] **Step 5 (at the MVP): Check on real devices.** Open the gallery on an iPhone and an Android phone, in both themes and with reduced motion on. Record the result here.
-- [ ] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
+- [x] **Step 6: Commit** `polish(ui): gallery sweep, text scaling, detector findings`. Commit the tracker with it.
 
 ## Open questions for the user
 
@@ -1079,6 +1088,6 @@ Dark mode passes. Light mode fails on both surfaces. This is the approved look, 
 - [x] Task 8: Hint control
 - [x] Task 9: Cards, Resume bar, phone tab bar
 - [x] Task 10: Figure primitives (ends with the first baseline harvest)
-- [ ] Task 11: Motion prototypes (user approval)
-- [ ] Task 12: Motion tokens and shared animations
-- [ ] Task 13: Gallery sweep
+- [x] Task 11: Motion prototypes (user approval; approved by the lead as proxy, 2026-12-16)
+- [x] Task 12: Motion tokens and shared animations (Step 7, the baseline harvest, waits for the push)
+- [x] Task 13: Gallery sweep (Step 4's push and Step 5, real devices, wait for the push and the MVP)

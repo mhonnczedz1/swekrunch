@@ -1,0 +1,9 @@
+/* Motion tokens. The only file in src/ui that may hold a literal duration. Mirrors src/ui/motion/tokens.ts (a test checks it). */
+:root {
+  --dur-quick: 120ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-spring: linear(0, 0.035, 0.124, 0.245, 0.381, 0.517, 0.645, 0.758, 0.854, 0.931, 0.99, 1.031, 1.059, 1.074, 1.08, 1.078, 1.072, 1.063, 1.053, 1.042, 1.031, 1.022, 1.014, 1.007, 1.002, 0.998, 1);
+}

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { breakpoints } from '../tokens';
+import { createPresence, presenceCancel, presenceClose, presenceEnter, presenceReopen } from '../motion/presence';
 import { keyboardInset } from './keyboard-inset';
 import styles from './sheet.module.css';
 
@@ -50,10 +52,12 @@ export function Sheet({
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const needsReturnRef = useRef(false);
   const downOnBackdrop = useRef(false);
+  const presence = useRef(createPresence());
   // Latest props for effects that must not re-run when they change.
   const latest = useRef({ initialFocus, returnFocusFallback });
   useEffect(() => {
@@ -87,21 +91,35 @@ export function Sheet({
     }
   };
 
-  // Open and close the native dialog, and manage focus on both ends.
+  // Open and close the native dialog with its enter and exit motion, and manage focus on both ends.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      const active = document.activeElement;
-      const unfocused = !active || active === document.body || active === document.documentElement;
-      openerRef.current = unfocused ? lastPressed : (active as HTMLElement);
-      needsReturnRef.current = true;
-      dialog.showModal();
-      const target =
-        latest.current.initialFocus?.current ?? footerRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? null;
-      target?.focus({ preventScroll: true });
-    } else if (!open) {
+    const panel = panelRef.current;
+    if (!dialog || !panel) return;
+    const wide = !window.matchMedia(`(width < ${breakpoints.dialog}px)`).matches;
+    const finishClose = () => {
+      delete dialog.dataset.closing;
       if (dialog.open) dialog.close();
+      returnFocus();
+    };
+    if (open) {
+      delete dialog.dataset.closing;
+      if (presenceReopen(presence.current)) return;
+      if (!dialog.open) {
+        const active = document.activeElement;
+        const unfocused = !active || active === document.body || active === document.documentElement;
+        openerRef.current = unfocused ? lastPressed : (active as HTMLElement);
+        needsReturnRef.current = true;
+        dialog.showModal();
+        const target =
+          latest.current.initialFocus?.current ?? footerRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? null;
+        target?.focus({ preventScroll: true });
+        if (typeof panel.animate === 'function') presenceEnter(presence.current, panel, wide ? 'dialog-enter' : 'sheet-enter');
+      }
+    } else if (dialog.open) {
+      dialog.dataset.closing = '';
+      presenceClose(presence.current, panel, wide ? 'dialog-exit' : 'sheet-exit', finishClose);
+    } else {
       returnFocus();
     }
     // returnFocus only touches refs, so it is safe to leave out.
@@ -110,7 +128,9 @@ export function Sheet({
   // Close the native dialog if the sheet unmounts while open.
   useEffect(() => {
     const dialog = dialogRef.current;
+    const state = presence.current;
     return () => {
+      presenceCancel(state);
       if (dialog?.open) dialog.close();
     };
   }, []);
@@ -159,6 +179,7 @@ export function Sheet({
         // The browser closed it on its own (a second Esc): tell the parent so state stays in step.
         // Ignore the queued event when the dialog is already open again (Strict Mode remount).
         if (dialogRef.current?.open) return;
+        presenceCancel(presence.current);
         if (open) onDismiss();
         else returnFocus();
       }}
@@ -172,6 +193,7 @@ export function Sheet({
       }}
     >
       <div
+        ref={panelRef}
         data-sheet-panel
         data-tone={tone}
         className={[styles.panel, tone === 'ok' && styles.ok, tone === 'bad' && styles.bad].filter(Boolean).join(' ')}

@@ -42,7 +42,8 @@ test.describe('popover', () => {
 
   test('an outside tap closes it', async ({ page }) => {
     await openIt(page);
-    await page.mouse.click(2, 2);
+    // Tap the section heading: a corner tap can land on a frame nav link and navigate away during the exit motion.
+    await section(page).getByRole('heading', { name: 'Popover' }).click();
     await expect(pop(page)).toBeHidden();
     await expect(reason(page)).toHaveAttribute('data-close-reason', 'outside');
   });

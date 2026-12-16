@@ -10,6 +10,7 @@ export const GALLERY_SECTIONS = [
   { id: 'hints', title: 'Hint control' },
   { id: 'cards', title: 'Cards, resume bar, and tab bar' },
   { id: 'figures', title: 'Figure primitives' },
+  { id: 'motion', title: 'Motion tokens and shared animations' },
 ] as const;
 
 export type GallerySectionId = (typeof GALLERY_SECTIONS)[number]['id'];

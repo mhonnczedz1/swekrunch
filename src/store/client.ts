@@ -39,6 +39,10 @@ export interface StoreClient {
   mergeEvents(events: readonly unknown[]): Promise<{ added: number; rejected: number }>;
   getMeta(key: `ext.${string}`): Promise<string | null>;
   setMeta(key: `ext.${string}`, value: string): Promise<void>;
+  exportAll(): Promise<string>;
+  importMerge(file: Pick<Blob, 'size' | 'text'>): Promise<{ added: number }>;
+  reset(): Promise<void>;
+  clearDevice(): Promise<void>;
   query<K extends ViewName>(name: K): Promise<ViewResult<K>>;
   viewTimings(): Promise<Record<ViewName, number | null>>;
 }
@@ -192,6 +196,13 @@ export function createClient(deps: {
     mergeEvents: (events) => call('mergeEvents', [events]),
     getMeta: (key) => call('getMeta', [key]),
     setMeta: (key, value) => call('setMeta', [key, value]),
+    exportAll: () => call('exportAll', []),
+    importMerge: (file) => call('importMerge', [file]),
+    reset() {
+      const at = Date.now();
+      return call('reset', [{ resetId: newEventId(at), at, day: localDay(at), clearToken: crypto.randomUUID() }]);
+    },
+    clearDevice: () => call('clearDevice', [crypto.randomUUID()]),
     query: async (name) => (await call('query', [name])) as never,
     viewTimings: async () => (await call('viewTimings', [])) as Record<ViewName, number | null>,
   };

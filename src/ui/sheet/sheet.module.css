@@ -11,6 +11,18 @@
 
 .dialog::backdrop {
   background: var(--backdrop);
+  opacity: 1;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+@starting-style {
+  .dialog::backdrop {
+    opacity: 0;
+  }
+}
+
+.dialog[data-closing]::backdrop {
+  opacity: 0;
 }
 
 .panel {

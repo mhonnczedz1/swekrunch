@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion prototypes for approval (exploration 12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    /* durations and easings in use, written by the script (already multiplied by the speed switch) */
+    --d-quick: 120ms; --d-base: 240ms; --d-slow: 520ms;
+    --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1);
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-width: 380px; color: var(--ink); }
+  body.t-light { --bw: 1.5px; --rad: 4px; --panel-bg: transparent; --frame-bg-color: var(--bg); --scrim: #0b0d1f66; --sh-primary: 4px 4px 0 var(--ink);
+    background-color: var(--bg); }
+  body.t-dark { --bw: 1px; --rad: 6px; --panel-bg: #0d0a0e99; --frame-bg-color: #17111d; --scrim: #000a; --sh-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006;
+    background: #0d0a12; }
+  .frame { background-color: var(--frame-bg-color); }
+  body.t-light .frame { background-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px),
+                      linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+                      background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; }
+  body.t-dark .frame { background-image: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); }
+
+  /* ===== page chrome ===== */
+  .page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 56px; }
+  .page-head { max-width: 760px; }
+  .eyebrow { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .page h2 { font: 800 22px/1.2 var(--font-display); margin: 44px 0 6px; }
+  .lede { max-width: 66ch; margin-bottom: 10px; }
+  .sub { color: var(--muted); max-width: 72ch; font-size: 14px; margin-bottom: 14px; }
+  code { font: 13px var(--font-mono); }
+  .ask { margin-top: 18px; max-width: 760px; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; padding: 16px 20px 18px; box-shadow: 5px 5px 0 var(--accent); }
+  .ask h2 { margin: 0 0 8px; font-size: 18px; }
+  .ask ol { padding-left: 22px; display: grid; gap: 8px; }
+  .ask li b { font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 22px 0 4px; position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line-faint); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button, .btn { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 36px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  @media (max-width: 700px) { .controls { position: static; } }
+  @media (max-width: 500px) { .page { padding: 20px 14px 40px; } .seg { flex-wrap: wrap; } }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  body[data-sv="phone"] [data-s="desktop"], body[data-sv="desktop"] [data-s="phone"] { display: none !important; }
+
+  /* ===== token panel ===== */
+  .tokens { margin-top: 18px; background: var(--card); border: var(--bw) solid var(--line); border-radius: 4px; padding: 16px 18px 18px; }
+  .tokens h2 { margin: 0 0 4px; font-size: 18px; }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 28px; margin-top: 12px; }
+  .tgrid h3, .tokens h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .field { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font: 13px var(--font-mono); }
+  .field label { white-space: nowrap; }
+  .field .row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .field input, .field select, .tokens select { font: 13px var(--font-mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line-control); border-radius: 3px; padding: 6px 8px; min-height: 34px; min-width: 0; width: 100%; }
+  .field input[type=number] { width: 84px; }
+  .field .unit { color: var(--muted); font-size: 12px; }
+  .eff { font: 12px var(--font-mono); color: var(--muted); margin-top: 6px; }
+  .maptable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+  .maptable th { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; text-align: left; padding: 6px 8px; color: var(--muted); border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  .maptable td { padding: 5px 8px; border-top: 1px solid var(--line-faint); vertical-align: middle; }
+  .maptable td:first-child { font: 600 12px var(--font-mono); white-space: nowrap; }
+  .maptable select { width: 110px; }
+  .tablewrap { overflow-x: auto; }
+
+  /* ===== prototype sections ===== */
+  .proto-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 14px; }
+  .tl { border: var(--bw) solid var(--line-faint); border-radius: 4px; background: var(--card); margin: 0 0 16px; overflow-x: auto; }
+  .tl table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .tl th { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; text-align: left; padding: 7px 10px; border-bottom: 1.5px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tl td { padding: 5px 10px; border-top: 1px solid var(--line-faint); white-space: nowrap; }
+  .tl td.n { font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .groups { display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-start; }
+  .group { min-width: 0; max-width: 100%; }
+  .group h3 { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .scroll-x { overflow-x: auto; max-width: 100%; padding-bottom: 6px; }
+
+  /* ===== frames ===== */
+  .frame { position: relative; overflow: hidden; border: var(--bw) solid var(--line); border-radius: 18px; font-family: var(--font-body); color: var(--ink); }
+  .frame.phone { width: min(390px, 100%); height: 700px; display: flex; flex-direction: column; }
+  .frame.desktop { width: 1280px; height: 680px; display: grid; grid-template-columns: 220px 1fr 340px; }
+  .frame * { min-width: 0; }
+  .hd { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; }
+  .hd .x { width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .bar i { height: 8px; background: var(--soft); border: 1px solid var(--line-faint); border-radius: 2px; }
+  .bar i.done { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .streak { font: 600 13px var(--font-mono); white-space: nowrap; }
+  .body { padding: 8px 18px 20px; flex: 1; overflow: hidden; }
+  .frame h1 { font: 800 24px/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 10px; }
+  .frame p { font-size: 16px; margin-bottom: 12px; }
+  .kicker { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; }
+  .q { font: 800 19px/1.25 var(--font-display); margin: 16px 0 6px; }
+  .ft { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 16px; border-top: var(--bw) solid var(--line); background: var(--bar-bg); }
+  .nav { padding: 22px 16px; border-right: var(--bw) solid var(--line); background: var(--panel-bg); display: flex; flex-direction: column; gap: 6px; }
+  .nav .brand { font: 800 20px var(--font-display); margin: 0 6px 16px; letter-spacing: -.01em; }
+  .nav a { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 11px 10px; border-radius: 4px; color: var(--muted); border-left: 3px solid transparent; }
+  .nav a.on { color: var(--ink); border-left-color: var(--accent); background: var(--soft); }
+  .centre { display: flex; flex-direction: column; border-right: var(--bw) solid var(--line); }
+  .centre .body { padding: 8px 40px 24px; max-width: 700px; }
+  .centre .hd { padding: 22px 40px 10px; max-width: 700px; }
+  .centre .ft { padding: 12px 40px 18px; }
+  .side-panel { padding: 22px 20px; background: var(--panel-bg); display: flex; flex-direction: column; gap: 10px; }
+  .side-panel h4 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .side-panel p { font-size: 14px; margin: 0; color: var(--muted); }
+  .choices { display: grid; gap: 10px; margin-top: 8px; }
+  .choice { text-align: left; font: 16px var(--font-body); padding: 13px 15px; border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: var(--rad);
+    width: 100%; min-height: 44px; }
+  .choice.sel { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .go { font: 600 14px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 13px 22px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh-primary); min-width: 150px; min-height: 44px; cursor: pointer; }
+  .ghost { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: none; border: var(--bw) solid var(--line-control); color: var(--ink); padding: 11px 14px; border-radius: 4px; min-height: 44px; cursor: pointer; }
+
+  /* scene art */
+  svg.scene { display: block; width: 100%; max-width: 290px; margin: 6px auto 8px; overflow: visible; }
+  .desktop svg.scene { max-width: 250px; }
+  svg.scene g[data-k] { transform-box: fill-box; transform-origin: 50% 100%; }
+  .done-wrap { text-align: center; }
+  .done-wrap p { margin-left: auto; margin-right: auto; }
+
+  /* ===== feedback sheet (faithful to 06-lesson.html, scoped to the frame) ===== */
+  .sheet-root { position: absolute; inset: 0; z-index: 5; }
+  .sheet-root[hidden] { display: none; }
+  .bd { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--d-quick) var(--e-in); }
+  .bd.on { opacity: 1; transition: opacity var(--d-bd-in) var(--e-out); }
+  .panel { position: absolute; left: 0; right: 0; bottom: 0; --bd: var(--ok); }
+  .desktop .panel { left: 50%; right: auto; bottom: auto; top: 50%; width: 520px; margin: -90px 0 0 -260px; }
+  .panel .fbm-in { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 2px solid var(--bd); border-bottom: 0; padding: 20px 20px 8px; border-radius: 14px 14px 0 0; }
+  .panel .go { display: block; width: 100%; border-radius: 0; margin: 0; box-shadow: none; padding: 16px 22px 16px; background: var(--card); color: var(--accent-text); border: 2px solid var(--bd); border-top: 0; }
+  .panel .go span { display: block; background: var(--accent); color: var(--accent-ink); padding: 13px; border-radius: 4px; }
+  body.t-light .panel .go span { box-shadow: 4px 4px 0 #1b2a8f; }
+  .panel .swek { width: 72px; height: 72px; flex: 0 0 72px; }
+  .panel h2 { font: 800 21px/1.2 var(--font-display); margin: 2px 0 6px; color: var(--ok); }
+  .panel p { font-size: 15.5px; margin: 0 0 8px; }
+  .desktop .panel .fbm-in { border-radius: 10px 10px 0 0; padding: 24px 24px 10px; }
+  .desktop .panel .go { border-radius: 0 0 10px 10px; padding: 14px 24px 22px; }
+
+  .foot { margin-top: 48px; border-top: 1.5px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--muted); max-width: 90ch; }
+  .foot p + p { margin-top: 6px; }
+</style>
+</head>
+<body class="t-light" data-sv="both" data-rm="off">
+<div class="page" id="page">
+  <header class="page-head">
+    <div class="eyebrow">Design system, Task 11, Step 1</div>
+    <h1>Motion prototypes, for your approval</h1>
+    <p class="lede">Three moments, each in a phone frame and a desktop frame: the feedback sheet, the finish screen, and a review adding a floor. They use the real voxel engine and the approved light and dark styles. Everything on this page runs on the same few tokens, and you can change them live.</p>
+  </header>
+
+  <section class="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">What I'm asking you to approve</h2>
+    <ol>
+      <li><b>The three prototypes</b>, at phone and desktop sizes, in light and dark, with reduced motion off and on. Use the 5x slow switch to watch the order of things.</li>
+      <li><b>The token values</b> in the panel below (three durations, three easings), and <b>which duration and easing each preset uses</b>. Change any of them live and replay. Tell me the values you want and they go into the shared tokens.</li>
+      <li><b>Reduced motion:</b> every movement becomes a short opacity fade. The order of the beats stays, so you can still follow what happened.</li>
+    </ol>
+  </section>
+
+  <div class="controls" role="group" aria-label="Switches">
+    <div class="seg" id="seg-t"><span>Theme</span>
+      <button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" id="seg-rm"><span>Reduced motion</span>
+      <button data-v="off" aria-pressed="true">Off</button><button data-v="on" aria-pressed="false">On</button></div>
+    <div class="seg" id="seg-sp"><span>Speed</span>
+      <button data-v="1" aria-pressed="true">1x</button><button data-v="5" aria-pressed="false">5x slow</button></div>
+    <div class="seg" id="seg-s"><span>Frame</span>
+      <button data-v="both" aria-pressed="true">Both</button><button data-v="phone" aria-pressed="false">Phone</button><button data-v="desktop" aria-pressed="false">Desktop</button></div>
+  </div>
+
+  <section class="tokens" id="tokens" aria-labelledby="tok-h">
+    <h2 id="tok-h">Motion tokens in use</h2>
+    <p class="sub" style="margin:0">Starting values from the design-system plan. Edits apply to the next replay (and to the sheet backdrop at once). The speed switch multiplies every duration and delay on top of these.</p>
+    <div class="tgrid">
+      <div><h3>Durations</h3>
+        <div class="field"><label for="d-quick">quick</label><div class="row"><input id="d-quick" type="number" min="0" step="10" data-k="dur.quick"><span class="unit">ms, taps and fades</span></div></div>
+        <div class="field"><label for="d-base">base</label><div class="row"><input id="d-base" type="number" min="0" step="10" data-k="dur.base"><span class="unit">ms, sheets, popovers</span></div></div>
+        <div class="field"><label for="d-slow">slow</label><div class="row"><input id="d-slow" type="number" min="0" step="10" data-k="dur.slow"><span class="unit">ms, scene moments</span></div></div>
+        <div class="eff" id="eff"></div>
+      </div>
+      <div><h3>Easings</h3>
+        <div class="field"><label for="e-out">out</label><div class="row"><input id="e-out" type="text" data-k="ease.out" spellcheck="false"></div></div>
+        <div class="field"><label for="e-in">in</label><div class="row"><input id="e-in" type="text" data-k="ease.in" spellcheck="false"></div></div>
+        <div class="field"><label for="e-spring">spring</label><div class="row"><input id="e-spring" type="text" data-k="ease.spring" spellcheck="false"></div></div>
+        <div class="field"><label for="e-os">spring overshoot</label><div class="row"><input id="e-os" type="number" min="0" max="30" step="1" data-k="overshoot"><span class="unit">% (rebuilds the spring)</span></div></div>
+      </div>
+      <div><h3>Scene parameters</h3>
+        <div class="field"><label for="p-rise">rise distance</label><div class="row"><input id="p-rise" type="number" min="0" step="2" data-k="rise"><span class="unit">units</span></div></div>
+        <div class="field"><label for="p-land">land height</label><div class="row"><input id="p-land" type="number" min="0" step="2" data-k="land"><span class="unit">units</span></div></div>
+        <div class="field"><label for="p-sq">land squash</label><div class="row"><input id="p-sq" type="number" min="0" max="30" step="1" data-k="squash"><span class="unit">%</span></div></div>
+        <div class="field"><label for="p-st">floor stagger</label><div class="row"><input id="p-st" type="number" min="0" step="10" data-k="stagger"><span class="unit">ms</span></div></div>
+        <div class="field"><label for="p-int">interrupt at</label><div class="row"><input id="p-int" type="number" min="0" step="10" data-k="interrupt"><span class="unit">ms, for the Esc demo</span></div></div>
+      </div>
+    </div>
+    <h3 style="margin-top:16px">Which duration and easing each preset uses</h3>
+    <div class="tablewrap"><table class="maptable" id="maptable"></table></div>
+    <div style="margin-top:12px"><button class="btn" id="reset">Reset to starting values</button></div>
+  </section>
+
+  <h2>1. Feedback sheet</h2>
+  <p class="sub">Press Check (or Replay) to open it. On the phone frame it slides up from the bottom. On the desktop frame it pops in, centered. The backdrop fades. Press Esc or tap the backdrop while it is still opening: it reverses from where it is, and nothing advances. The button closes it and moves on to the next step.</p>
+  <div class="proto-head">
+    <button class="btn primary" data-replay="sheet">Replay</button>
+    <button class="btn" data-replay="sheet-interrupt">Replay with Esc during the opening</button>
+  </div>
+  <div class="tl" id="tl-sheet"></div>
+  <div class="groups" id="groups-sheet"></div>
+
+  <h2>2. Finish screen</h2>
+  <p class="sub">The new building rises floor by floor, then Swek lands on it with a small squash, then the heading and text appear, in that order. Text only fades, it never moves.</p>
+  <div class="proto-head"><button class="btn primary" data-replay="finish">Replay</button></div>
+  <div class="tl" id="tl-finish"></div>
+  <div class="groups" id="groups-finish"></div>
+
+  <h2>3. Review adding a floor</h2>
+  <p class="sub">A faded building returns to full color, then a new floor drops on and settles. The color change is a cross-fade between two copies of the building, so only opacity animates.</p>
+  <div class="proto-head"><button class="btn primary" data-replay="review">Replay</button></div>
+  <div class="tl" id="tl-review"></div>
+  <div class="groups" id="groups-review"></div>
+
+  <footer class="foot">
+    <p>Only <code>transform</code> and <code>opacity</code> are animated. The sheet panel never has more than one running Animation. Under reduced motion each movement is replaced by a quick opacity fade and the beats keep their order.</p>
+    <p>Fonts load from Google Fonts here, as in the sibling mockups. Swek is the same bot the approved mockups use. Scene art comes from <code>voxel-engine.js</code>.</p>
+  </footer>
+</div>
+
+<script src="voxel-engine.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- theme tokens (Task 1 values, same as 11-choice-states.html) ---------- */
+const BASE = {
+  light: { '--bg': '#f4f1e8', '--ink': '#1b2a8f', '--muted': '#4a558f', '--card': '#fffdf8', '--soft': '#1b2a8f14',
+    '--line': '#1b2a8f', '--line-faint': '#1b2a8f55', '--line-control': '#1b2a8f', '--accent': '#ff6a1a', '--accent-ink': '#0e1866',
+    '--accent-text': '#a94409', '--focus': '#a94409', '--ok': '#2a7043', '--ok-bg': '#e6f2e9', '--bad': '#b4400c', '--bad-bg': '#fbe9df',
+    '--progress-fill': '#1b2a8f', '--bar-bg': '#f4f1e8ee' },
+  dark: { '--bg': '#17111d', '--ink': '#efdcbf', '--muted': '#b9a486', '--card': '#2a1e18', '--soft': '#f2b23e14',
+    '--line': '#5a4434', '--line-faint': '#5a4434', '--line-control': '#927660', '--accent': '#f2b23e', '--accent-ink': '#1b130f',
+    '--accent-text': '#f2b23e', '--focus': '#f2b23e', '--ok': '#9ad66a', '--ok-bg': '#22301a', '--bad': '#f08a5a', '--bad-bg': '#3a1f14',
+    '--progress-fill': '#86c95a', '--bar-bg': '#160f0cee' }
+};
+const ENGINE_THEME = { light: 'A', dark: 'B' };
+
+/* ---------- tokens and state ---------- */
+/* A spring as a CSS linear() curve: an under-damped second-order response with the asked overshoot. */
+function springCurve(overshootPct) {
+  const os = Math.max(overshootPct, 0.1) / 100, ln = Math.log(os);
+  const z = -ln / Math.sqrt(Math.PI * Math.PI + ln * ln), w = 4.6 / z, wd = w * Math.sqrt(1 - z * z), N = 26, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, e = Math.exp(-z * w * t);
+    pts.push(i === N ? 1 : 1 - e * (Math.cos(wd * t) + (z / Math.sqrt(1 - z * z)) * Math.sin(wd * t)));
+  }
+  return 'linear(' + pts.map(v => +v.toFixed(3)).join(', ') + ')';
+}
+const START = () => ({
+  dur: { quick: 120, base: 240, slow: 520 },
+  ease: { out: 'cubic-bezier(.2, .8, .2, 1)', in: 'cubic-bezier(.4, 0, 1, 1)', spring: springCurve(8) },
+  overshoot: 8, rise: 16, land: 24, squash: 8, stagger: 150, interrupt: 60,
+  map: {
+    'sheet-enter':  { dur: 'base',  ease: 'out' },
+    'sheet-exit':   { dur: 'quick', ease: 'in' },
+    'dialog-enter': { dur: 'base',  ease: 'out' },
+    'dialog-exit':  { dur: 'quick', ease: 'in' },
+    'rise':         { dur: 'slow',  ease: 'spring' },
+    'land':         { dur: 'base',  ease: 'spring' },
+    'fade-in':      { dur: 'quick', ease: 'out' },
+    'fade-out':     { dur: 'quick', ease: 'in' },
+    'restore':      { dur: 'slow',  ease: 'out' }
+  }
+});
+const tok = START();
+const state = { theme: 'light', rm: matchMedia('(prefers-reduced-motion: reduce)').matches, slow: 1 };
+const MOVE = {
+  'sheet-enter': 'translateY(100%) to none', 'sheet-exit': 'none to translateY(100%)',
+  'dialog-enter': 'translateY(12px) scale(.98), opacity 0 to none', 'dialog-exit': 'the reverse of dialog-enter',
+  'rise': 'translateY(rise distance), opacity 0 to none', 'land': 'translateY(-land height) to none, squash at the end',
+  'fade-in': 'opacity only', 'fade-out': 'opacity only', 'restore': 'opacity only (color cross-fade), extra preset'
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const dMs = name => tok.dur[name] * state.slow;                       // a duration token, with the speed switch
+const ease = name => tok.ease[name];
+const presetMs = name => state.rm ? dMs('quick') : dMs(tok.map[name].dur);
+
+/* ---------- presets: keyframes and the reduced-motion version ---------- */
+const fadeKf = (from, to) => [{ opacity: from }, { opacity: to }];
+const PRESETS = {
+  'sheet-enter':  { exit: false, kf: () => [{ transform: 'translateY(100%)' }, { transform: 'none' }], reduced: () => fadeKf(0, 1) },
+  'sheet-exit':   { exit: true,  kf: () => [{ transform: 'none' }, { transform: 'translateY(100%)' }], reduced: () => fadeKf(1, 0) },
+  'dialog-enter': { exit: false, kf: () => [{ transform: 'translateY(12px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], reduced: () => fadeKf(0, 1) },
+  'dialog-exit':  { exit: true,  kf: () => [{ transform: 'none', opacity: 1 }, { transform: 'translateY(12px) scale(.98)', opacity: 0 }], reduced: () => fadeKf(1, 0) },
+  'rise':         { exit: false, kf: () => [{ transform: `translateY(${tok.rise}px)`, opacity: 0 }, { transform: 'translateY(0px)', opacity: 1 }], reduced: () => fadeKf(0, 1) },
+  /* land: a fall on the `in` curve, a squash at the impact, then the spring settles it. The mapped easing is the settle. */
+  'land':         { exit: false, segmented: true,
+    kf: () => { const q = tok.squash / 100; return [
+      { offset: 0,   transform: `translateY(${-tok.land}px) scale(1, 1)`, opacity: 0, easing: ease('in') },
+      { offset: .12, opacity: 1, easing: 'linear' },
+      { offset: .55, transform: `translateY(0px) scale(${1 + q / 2}, ${1 - q})`, opacity: 1, easing: ease(tok.map.land.ease) },
+      { offset: 1,   transform: 'translateY(0px) scale(1, 1)', opacity: 1 }]; },
+    reduced: () => fadeKf(0, 1) },
+  'fade-in':      { exit: false, kf: () => fadeKf(0, 1), reduced: () => fadeKf(0, 1) },
+  'fade-out':     { exit: true,  kf: () => fadeKf(1, 0), reduced: () => fadeKf(1, 0) },
+  'restore':      { exit: false, kf: () => fadeKf(0, 1), reduced: () => fadeKf(0, 1) }
+};
+const IMPACT = .55;   // where in `land` the squash happens (offset of the keyframe above)
+const ARRIVE = .5;    // about where the spring first reaches its target (at 8% overshoot)
+
+/* Plays a preset on an element. Returns the Animation. */
+function play(el, name, o = {}) {
+  const p = PRESETS[name], m = tok.map[name], rm = state.rm;
+  const kf = rm ? p.reduced() : p.kf();
+  const easing = rm ? ease(p.exit ? 'in' : 'out') : (p.segmented ? 'linear' : ease(m.ease));
+  const a = el.animate(kf, { duration: presetMs(name), delay: o.delay || 0, easing, fill: o.fill || (p.exit ? 'forwards' : 'backwards') });
+  if (o.bag) o.bag.push(a);
+  return a;
+}
+
+/* ---------- scenes ---------- */
+function makeIsland(th, extra) {
+  const v = [];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x, y, z: -1, t: 'cliff' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === 2 && y === 0) ? 'park' : 'base' });
+  [0, 1].forEach(x => { v.push({ x, y: 1, z: 1, t: 'floor' }, { x, y: 1, z: 2, t: 'roof' }); });
+  return v.concat(extra);
+}
+/* Renders items and returns the <g> of each item that has an id (render() sorts the array in place, so index i matches child i). */
+function drawScene(svg, items) {
+  render(svg, items, TH[ENGINE_THEME[state.theme]], 40, { pad: .5 });
+  const gs = $$(':scope > g[data-k]', svg), out = {};
+  items.forEach((it, i) => { if (it.id) out[it.id] = gs[i]; });
+  return out;
+}
+function drawSwekIcon(svg) {
+  render(svg, [{ x: 0, y: 0, z: 0, t: 'learned' }, { x: 0, y: 0, z: 1, t: 'robot' }], TH[ENGINE_THEME[state.theme]], 26, { pad: .25 });
+}
+
+/* ---------- frames ---------- */
+const BAR = (done, now) => `<div class="bar" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < done ? 'done' : i === now ? 'now' : ''}"></i>`).join('')}</div>`;
+const HEAD = (done, now) => `<div class="hd"><span class="x" aria-hidden="true">×</span>${BAR(done, now)}<span class="streak">12 days</span></div>`;
+function shell(kind, inner, side) {
+  if (kind === 'phone') return inner;
+  return `<nav class="nav"><div class="brand">SWEKrunch</div><a class="on">Path</a><a>Review</a><a>Mock</a><a>Settings</a></nav>
+    <div class="centre">${inner}</div><aside class="side-panel"><h4>${side[0]}</h4><p>${side[1]}</p></aside>`;
+}
+const frames = {};   // frames[proto][kind] = { el, ... }
+
+function buildSheet(kind) {
+  const inner = `${HEAD(3, 3)}<div class="body"><div class="kicker">Hash maps</div><h1>Which layout still resizes?</h1>
+    <p>Pick the answer that keeps the ratio and lets the box grow.</p><div class="choices">
+    <button class="choice sel" aria-pressed="true">0.875, and yes, it resizes</button><button class="choice">1.14, and no, it does not</button><button class="choice">7, and yes, it resizes</button></div></div>
+    <div class="ft"><button class="ghost">Skip</button><button class="go" data-check>Check</button></div>`;
+  const el = document.createElement('div');
+  el.className = `frame ${kind}`; el.dataset.proto = 'sheet';
+  el.innerHTML = shell(kind, inner, ['Feedback sheet', 'Check opens it. Esc or a tap on the backdrop closes it without moving on.'])
+    + `<div class="sheet-root" hidden><div class="bd"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="t-${kind}">
+      <div class="fbm-in"><svg class="swek" aria-hidden="true"></svg><div><h2 id="t-${kind}">That works.</h2><p>Appending and counting can go in either order, and both are accepted.</p></div></div>
+      <button class="go" data-continue><span>Continue</span></button></div></div>`;
+  el.dataset.advanced = '0';
+  const f = { el, kind, root: $('.sheet-root', el), bd: $('.bd', el), panel: $('.panel', el), check: $('[data-check]', el), anim: null, ekind: null, open: false };
+  f.check.addEventListener('click', () => sheetSet(f, true));
+  f.bd.addEventListener('click', () => sheetSet(f, false));
+  $('[data-continue]', el).addEventListener('click', () => {
+    sheetSet(f, false);
+    el.dataset.advanced = String(+el.dataset.advanced + 1);
+    const bar = $('.bar', el), now = $('.now', bar);
+    if (now && now.nextElementSibling) { now.className = 'done'; now.nextElementSibling.className = 'now'; }
+  });
+  return f;
+}
+
+/* The sheet state machine. One Animation at most. A reversal reuses the running one. */
+function sheetSet(f, wantOpen) {
+  const enter = f.kind === 'phone' ? 'sheet-enter' : 'dialog-enter', exit = f.kind === 'phone' ? 'sheet-exit' : 'dialog-exit';
+  const a = f.anim;
+  if (a && a.playState === 'running') {
+    const opening = (f.ekind === 'enter') === (a.playbackRate > 0);
+    if (opening !== wantOpen) { f.bd.classList.toggle('on', wantOpen); a.reverse(); }   // turn around from where it is
+    return;
+  }
+  if (a) { a.cancel(); f.anim = null; }
+  if (wantOpen === f.open) return;
+  f.open = wantOpen;
+  if (wantOpen) {
+    f.root.hidden = false; f.bd.classList.add('on');
+    f.ekind = 'enter'; f.anim = play(f.panel, enter, { fill: 'both' });
+    $('[data-continue]', f.el).focus({ preventScroll: true });
+  } else {
+    f.bd.classList.remove('on');
+    f.ekind = 'exit'; f.anim = play(f.panel, exit, { fill: 'both' });
+    f.check.focus({ preventScroll: true });
+  }
+  const mine = f.anim;
+  mine.onfinish = () => {
+    const forward = mine.playbackRate > 0;
+    // closed when: an enter that ran back to its start, or an exit that ran to its end
+    const isClosed = (f.ekind === 'enter' && !forward) || (f.ekind === 'exit' && forward);
+    mine.cancel(); f.anim = null; f.open = !isClosed;
+    if (isClosed) { f.root.hidden = true; f.bd.classList.remove('on'); } else { f.bd.classList.add('on'); }
+  };
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  Object.values(frames.sheet || {}).forEach(f => { if (f.open || f.anim) sheetSet(f, false); });
+});
+
+function buildFinish(kind) {
+  const inner = `${HEAD(6, -1)}<div class="body done-wrap"><div class="kicker" data-t="head">Lesson built</div><h1 data-t="head">Collisions and load factor</h1>
+    <svg class="scene" role="img" aria-label="The Hash Maps island with the new building and Swek on its roof"></svg>
+    <p data-t="text">The tower is up. Your first review comes back tomorrow.</p></div>
+    <div class="ft"><span></span><button class="go">Back to path</button></div>`;
+  const el = document.createElement('div');
+  el.className = `frame ${kind}`; el.dataset.proto = 'finish';
+  el.innerHTML = shell(kind, inner, ['Hash Maps', 'A new building on the island. Swek is on the roof.']);
+  return { el, kind, bag: [] };
+}
+function drawFinish(f) {
+  const items = makeIsland(0, [
+    { x: 2, y: 1, z: 1, t: 'floor', id: 'f1' }, { x: 2, y: 1, z: 2, t: 'floor', id: 'f2' }, { x: 2, y: 1, z: 3, t: 'roof', id: 'f3' },
+    { x: 2, y: 1, z: 4, t: 'robot', id: 'swek' }]);
+  f.parts = drawScene($('svg.scene', f.el), items);
+}
+
+function buildReview(kind) {
+  const inner = `${HEAD(6, -1)}<div class="body done-wrap"><div class="kicker">Review done</div><h1>Hash Maps is back at full strength</h1>
+    <svg class="scene" role="img" aria-label="The Hash Maps island, with the reviewed building back in full color and one floor taller"></svg>
+    <p>The reviewed building is back in full color and gained a floor.</p></div>
+    <div class="ft"><span></span><button class="go">Back to path</button></div>`;
+  const el = document.createElement('div');
+  el.className = `frame ${kind}`; el.dataset.proto = 'review';
+  el.innerHTML = shell(kind, inner, ['Hash Maps', 'Reviews keep buildings in full color. A good review adds a floor.']);
+  return { el, kind, bag: [] };
+}
+function drawReview(f) {
+  /* the faded copy sits under the full-color copy at the same spots; only the full-color copy fades in */
+  const items = makeIsland(0, [
+    { x: 2, y: 1, z: 1, t: 'fading', id: 'a1' }, { x: 2, y: 1, z: 2, t: 'fading', id: 'a2' },
+    { x: 2, y: 1, z: 1, t: 'floor', id: 'c1' }, { x: 2, y: 1, z: 2, t: 'floor', id: 'c2' },
+    { x: 2, y: 1, z: 3, t: 'roof', id: 'n3' }]);
+  f.parts = drawScene($('svg.scene', f.el), items);
+}
+
+/* ---------- plans: one row per moving element, used both to play and to print the timeline ---------- */
+function planFinish() {
+  const q = dMs('quick'), rows = [];
+  if (state.rm) {
+    rows.push({ id: 'floors', label: 'Floors 1 to 3', role: 'Lead', preset: 'rise', start: 0 });
+    rows.push({ id: 'swek', label: 'Swek', role: 'Support', preset: 'land', start: q });
+    rows.push({ id: 'head', label: 'Kicker and heading', role: 'Support', preset: 'fade-in', start: 2 * q });
+    rows.push({ id: 'text', label: 'Text', role: 'Support', preset: 'fade-in', start: 2 * q });
+    return rows;
+  }
+  const st = tok.stagger * state.slow;
+  ['f1', 'f2', 'f3'].forEach((id, i) => rows.push({ id, label: `Floor ${i + 1}${i === 2 ? ' (roof)' : ''}`, role: i === 2 ? 'Lead' : 'Support', preset: 'rise', start: i * st }));
+  const swekStart = 2 * st + ARRIVE * presetMs('rise'), impact = swekStart + IMPACT * presetMs('land');
+  rows.push({ id: 'swek', label: 'Swek', role: 'Lead', preset: 'land', start: swekStart });
+  rows.push({ id: 'head', label: 'Kicker and heading', role: 'Support', preset: 'fade-in', start: impact });
+  rows.push({ id: 'text', label: 'Text', role: 'Support', preset: 'fade-in', start: impact + 60 * state.slow });
+  return rows;
+}
+function planReview() {
+  const q = dMs('quick'), rows = [];
+  const rd = presetMs('restore');
+  rows.push({ id: 'full', label: 'Building, full color', role: 'Lead', preset: 'restore', start: 0 });
+  rows.push({ id: 'n3', label: 'New floor', role: 'Lead', preset: 'land', start: state.rm ? rd : Math.max(0, rd - 80 * state.slow) });
+  return rows;
+}
+
+function playFinish(f) {
+  f.bag.forEach(a => a.cancel()); f.bag.length = 0;
+  const P2 = f.parts, rows = planFinish();
+  rows.forEach(r => {
+    let els;
+    if (r.id === 'floors') els = [P2.f1, P2.f2, P2.f3];
+    else if (r.id === 'head') els = $$('[data-t="head"]', f.el);
+    else if (r.id === 'text') els = $$('[data-t="text"]', f.el);
+    else els = [P2[r.id]];
+    els.forEach(el => play(el, r.preset, { delay: r.start, bag: f.bag }));
+  });
+}
+function playReview(f) {
+  f.bag.forEach(a => a.cancel()); f.bag.length = 0;
+  const P2 = f.parts, rows = planReview();
+  rows.forEach(r => {
+    const els = r.id === 'full' ? [P2.c1, P2.c2] : [P2[r.id]];
+    els.forEach(el => play(el, r.preset, { delay: r.start, bag: f.bag }));
+  });
+}
+function playSheet(f, interrupt) {
+  if (f.open || f.anim) { f.anim && f.anim.cancel(); f.anim = null; f.open = false; f.root.hidden = true; f.bd.classList.remove('on'); }
+  sheetSet(f, true);
+  if (interrupt) {
+    setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), tok.interrupt * state.slow);
+  } else {
+    /* hold the open sheet, then press its button, so the exit plays too */
+    const hold = presetMs(f.kind === 'phone' ? 'sheet-enter' : 'dialog-enter') + 900 * state.slow;
+    f.timer = setTimeout(() => { if (f.open) $('[data-continue]', f.el).click(); }, hold);
+  }
+}
+
+/* ---------- timeline tables ---------- */
+const fmt = n => Math.round(n) + ' ms';
+function timelineTable(id, rows, extra) {
+  const body = rows.map(r => `<tr><td>${r.label}</td><td>${r.role}</td><td class="n">${fmt(r.start)}</td><td class="n">${fmt(presetMs(r.preset))}</td><td>${r.preset}</td><td>${state.rm ? 'quick opacity fade' : MOVE[r.preset]}</td></tr>`).join('');
+  $('#' + id).innerHTML = `<table><thead><tr><th>Element</th><th>Role</th><th>Starts</th><th>Duration</th><th>Preset</th><th>Motion</th></tr></thead><tbody>${body}${extra || ''}</tbody></table>`;
+}
+function renderTimelines() {
+  timelineTable('tl-finish', planFinish());
+  timelineTable('tl-review', planReview());
+  const en = presetMs('sheet-enter'), ex = presetMs('sheet-exit'), de = presetMs('dialog-enter'), dx = presetMs('dialog-exit'), bd = state.rm ? dMs('quick') : dMs('base');
+  const rm = state.rm;
+  const rows = [
+    ['Panel, phone, opening', 'Lead', 0, en, 'sheet-enter', rm ? 'quick opacity fade' : MOVE['sheet-enter']],
+    ['Panel, desktop, opening', 'Lead', 0, de, 'dialog-enter', rm ? 'quick opacity fade' : MOVE['dialog-enter']],
+    ['Backdrop, opening', 'Decoration', 0, bd, 'css transition', 'opacity only, on the out curve'],
+    ['Panel, closing', 'Lead', 0, ex, rm ? 'sheet-exit, dialog-exit' : 'sheet-exit, dialog-exit', 'phone: ' + fmt(ex) + ', desktop: ' + fmt(dx)],
+    ['Backdrop, closing', 'Decoration', 0, dMs('quick'), 'css transition', 'opacity only, on the in curve'],
+    ['Esc or backdrop tap while opening', 'Lead', 0, 0, 'reverse()', 'the running Animation turns around from where it is']];
+  $('#tl-sheet').innerHTML = `<table><thead><tr><th>Element</th><th>Role</th><th>Starts</th><th>Duration</th><th>Preset</th><th>Motion</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${fmt(r[2])}</td><td class="n">${r[3] ? fmt(r[3]) : 'from the current point'}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- token panel ---------- */
+const getK = (o, k) => k.split('.').reduce((a, p) => a[p], o);
+const setK = (o, k, v) => { const ps = k.split('.'), last = ps.pop(); ps.reduce((a, p) => a[p], o)[last] = v; };
+function syncCss() {
+  const r = document.documentElement.style, S = state.slow;
+  r.setProperty('--d-quick', dMs('quick') + 'ms'); r.setProperty('--d-base', dMs('base') + 'ms'); r.setProperty('--d-slow', dMs('slow') + 'ms');
+  r.setProperty('--d-bd-in', (state.rm ? dMs('quick') : dMs('base')) + 'ms');
+  r.setProperty('--e-out', ease('out')); r.setProperty('--e-in', ease('in'));
+  $('#eff').textContent = S === 1 ? 'Speed 1x.' : `At ${S}x slow: quick ${dMs('quick')} ms, base ${dMs('base')} ms, slow ${dMs('slow')} ms.`;
+}
+function fillPanel() {
+  $$('#tokens [data-k]').forEach(i => { i.value = getK(tok, i.dataset.k); });
+  const opts = (list, cur) => list.map(v => `<option${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+  $('#maptable').innerHTML = `<thead><tr><th>Preset</th><th>Movement</th><th>Duration</th><th>Easing</th></tr></thead><tbody>` +
+    Object.keys(tok.map).map(n => `<tr><td>${n}</td><td>${MOVE[n]}</td>
+      <td><select data-m="${n}" data-f="dur" aria-label="${n} duration">${opts(['quick', 'base', 'slow'], tok.map[n].dur)}</select></td>
+      <td><select data-m="${n}" data-f="ease" aria-label="${n} easing">${opts(['out', 'in', 'spring'], tok.map[n].ease)}</select></td></tr>`).join('') + '</tbody>';
+  syncCss(); renderTimelines();
+}
+$('#tokens').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.k) {
+    const v = t.type === 'number' ? Math.max(0, Number(t.value) || 0) : t.value;
+    setK(tok, t.dataset.k, v);
+    if (t.dataset.k === 'overshoot') { tok.ease.spring = springCurve(v); $('#e-spring').value = tok.ease.spring; }
+    syncCss(); renderTimelines();
+  }
+});
+$('#tokens').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.m) { tok.map[t.dataset.m][t.dataset.f] = t.value; renderTimelines(); }
+});
+$('#reset').addEventListener('click', () => { Object.assign(tok, START()); fillPanel(); });
+
+/* ---------- switches ---------- */
+function seg(id, fn) {
+  const s = $('#' + id);
+  s.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    s.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    fn(b.dataset.v);
+  });
+  return v => $$('button', s).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+}
+function applyTheme() {
+  const b = document.body;
+  b.className = 't-' + state.theme;
+  Object.entries(BASE[state.theme]).forEach(([k, v]) => b.style.setProperty(k, v));
+  drawAll();
+}
+seg('seg-t', v => { state.theme = v; applyTheme(); });
+const setRmSeg = seg('seg-rm', v => { state.rm = v === 'on'; document.body.dataset.rm = v; syncCss(); renderTimelines(); });
+seg('seg-sp', v => { state.slow = Number(v); syncCss(); renderTimelines(); });
+seg('seg-s', v => { document.body.dataset.sv = v; });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => { state.rm = e.matches; document.body.dataset.rm = e.matches ? 'on' : 'off'; setRmSeg(e.matches ? 'on' : 'off'); syncCss(); renderTimelines(); });
+
+/* ---------- build everything ---------- */
+function mount(proto, builder) {
+  frames[proto] = {};
+  $('#groups-' + proto).innerHTML = ['phone', 'desktop'].map(k => `<div class="group" data-s="${k}"><h3>${k === 'phone' ? 'Phone' : 'Desktop'}</h3><div class="${k === 'desktop' ? 'scroll-x' : ''}" id="slot-${proto}-${k}"></div></div>`).join('');
+  ['phone', 'desktop'].forEach(k => { const f = builder(k); frames[proto][k] = f; $('#slot-' + proto + '-' + k).appendChild(f.el); });
+}
+function drawAll() {
+  Object.values(frames.sheet).forEach(f => drawSwekIcon($('.swek', f.el)));
+  Object.values(frames.finish).forEach(f => { f.bag.forEach(a => a.cancel()); drawFinish(f); });
+  Object.values(frames.review).forEach(f => { f.bag.forEach(a => a.cancel()); drawReview(f); });
+}
+mount('sheet', buildSheet); mount('finish', buildFinish); mount('review', buildReview);
+
+$$('[data-replay]').forEach(b => b.addEventListener('click', () => {
+  const w = b.dataset.replay;
+  if (w === 'finish') Object.values(frames.finish).forEach(playFinish);
+  else if (w === 'review') Object.values(frames.review).forEach(playReview);
+  else Object.values(frames.sheet).forEach(f => { clearTimeout(f.timer); playSheet(f, w === 'sheet-interrupt'); });
+}));
+
+document.body.dataset.rm = state.rm ? 'on' : 'off';
+setRmSeg(state.rm ? 'on' : 'off');
+applyTheme(); fillPanel();
+
+/* hooks for the Playwright check */
+window.__motion = { state, tok, frames, play, sheetSet };
+})();
+</script>
+</body>
+</html>

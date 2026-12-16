@@ -13,6 +13,8 @@ test.describe('feedback dialog and sheet', () => {
   async function openIt(page: Page) {
     await check(page).click();
     await expect(dialog(page)).toBeVisible();
+    // Measure at rest, after the opening motion.
+    await expect.poll(() => dialog(page).locator('[data-sheet-panel]').evaluate((el) => el.getAnimations().length)).toBe(0);
   }
 
   test('opening focuses the action button and labels the dialog', async ({ page }) => {

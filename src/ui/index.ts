@@ -33,3 +33,8 @@ export { Buckets } from './figure/buckets';
 export { Gauge } from './figure/gauge';
 export { Tree } from './figure/tree';
 export type { FigTone } from './figure/tones';
+export { motion } from './motion/tokens';
+export { motionPresets } from './motion/presets';
+export type { MotionName, MotionPreset } from './motion/presets';
+export { playMotion } from './motion/play-motion';
+export { useReducedMotion } from './motion/use-reduced-motion';
