@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lesson player additions for approval (exploration 21)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--page); min-width: 320px; }
+
+  /* ===== tokens: the approved values from src/ui/tokens/theme.css ===== */
+  body[data-theme="light"] {
+    color-scheme: light; --page: #e7e2d3;
+    --bg: #f4f1e8; --bg-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px), linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    --bg-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+    --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --code-bg: #f6f3ea; --soft: #1b2a8f14; --line: #1b2a8f; --line-faint: #1b2a8f55; --line-control: #1b2a8f;
+    --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409;
+    --ok: #2a7043; --ok-bg: #e6f2e9; --bad: #b4400c; --bad-bg: #fbe9df; --progress-fill: #1b2a8f; --backdrop: #0b0d1f66; --bar-bg: #f4f1e8ee;
+    --border-w: 1.5px; --radius-card: 4px; --shadow-card: none; --shadow-primary: 4px 4px 0 var(--ink); --shadow-hot: 5px 5px 0 var(--accent);
+  }
+  body[data-theme="dark"] {
+    color-scheme: dark; --page: #08050b;
+    --bg: #17111d; --bg-image: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); --bg-size: auto;
+    --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --code-bg: #1d1511; --soft: #f2b23e14; --line: #5a4434; --line-faint: #5a4434; --line-control: #927660;
+    --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e;
+    --ok: #9ad66a; --ok-bg: #22301a; --bad: #f08a5a; --bad-bg: #3a1f14; --progress-fill: #86c95a; --backdrop: #000000aa; --bar-bg: #160f0cee;
+    --border-w: 1px; --radius-card: 6px; --shadow-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --shadow-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006; --shadow-hot: inset 0 1px 0 #ffffff14, 0 8px 22px #00000080;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ===== page chrome ===== */
+  .page { max-width: 1320px; margin: 0 auto; padding: 28px 24px 64px; }
+  .eyebrow { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .page h2 { font: 800 24px/1.2 var(--font-display); margin: 52px 0 6px; display: flex; align-items: center; gap: 12px; }
+  .page h2 .num { font: 800 13px var(--font-mono); background: var(--ink); color: var(--bg); width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .head { max-width: 780px; }
+  .lede { max-width: 68ch; margin-bottom: 10px; }
+  .sub { color: var(--muted); max-width: 76ch; font-size: 14px; margin-bottom: 16px; }
+  .ask { margin-top: 18px; max-width: 860px; background: var(--card); border: var(--border-w) solid var(--line); border-radius: var(--radius-card); padding: 16px 20px 18px; box-shadow: var(--shadow-hot); }
+  .ask h2 { margin: 0 0 8px; font-size: 18px; }
+  .ask ol, .ask ul { padding-left: 22px; display: grid; gap: 6px; font-size: 15px; }
+  .ask b { font-weight: 600; }
+  .ask h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 8px; color: var(--accent-text); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 24px 0 0; position: sticky; top: 0; z-index: 30; padding: 10px 0; background: var(--page); border-bottom: 1px solid var(--line-faint); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 40px; border: var(--border-w) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  body[data-sv="phone"] [data-s="desktop"], body[data-sv="desktop"] [data-s="phone"] { display: none !important; }
+
+  .row { overflow-x: auto; padding: 14px 8px 8px; margin-inline: -8px; display: flex; flex-wrap: wrap; gap: 28px 28px; align-items: stretch; margin-top: 16px; }
+  .fwrap { display: flex; flex-direction: column; gap: 8px; width: 390px; flex: none; }
+  .fwrap.wide { width: 100%; }
+  .fcap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13.5px; line-height: 1.4; }
+  .ver { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 3px; border: 1.5px solid var(--line-control); white-space: nowrap; }
+  .ver.new { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .scroll-x { overflow-x: auto; padding-bottom: 8px; }
+  .scroll-x > .frame.desktop { min-width: 1000px; }
+  .note-box { margin-top: 14px; max-width: 76ch; font-size: 14px; color: var(--muted); }
+  table.kt { border-collapse: collapse; width: 100%; max-width: 780px; font-size: 14px; background: var(--card); border: var(--border-w) solid var(--line); }
+  .kt th { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; text-align: left; padding: 9px 12px; border-bottom: var(--border-w) solid var(--line); }
+  .kt td { padding: 8px 12px; border-top: 1px solid var(--line-faint); }
+  .kt td.m { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); }
+
+  /* ===== annotation pins ===== */
+  .ch { position: relative; }
+  .pin { position: absolute; top: -9px; left: -7px; z-index: 5; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 800 11px/1 var(--font-mono); background: var(--ink); color: var(--bg); letter-spacing: 0; text-transform: none; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+  .pin.r { left: auto; right: -7px; }
+  .pin.i { position: static; display: inline-flex; margin-left: 8px; vertical-align: middle; box-shadow: none; }
+  .hd .pin { top: 0; left: 0; }
+  .ft .pin.r { top: -10px; right: 6px; }
+
+  /* ===== the lesson screen (06 structure, token values) ===== */
+  .frame { position: relative; overflow: hidden; border: var(--border-w) solid var(--line); border-radius: 18px; display: flex; flex-direction: column; flex: 1;
+    background-color: var(--bg); background-image: var(--bg-image); background-size: var(--bg-size); color: var(--ink); }
+  .frame.phone { width: 100%; min-height: 640px; }
+  .frame.desktop { width: 100%; min-height: 600px; }
+  .frame .app { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 760px; margin: 0 auto; }
+  .hd { display: flex; align-items: center; gap: 12px; padding: 14px 18px 10px; }
+  .desktop .hd { padding: 20px 24px 10px; }
+  .x { width: 44px; height: 44px; margin: -5px; border: 0; background: none; color: inherit; font-size: 24px; border-radius: 6px; flex: none; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; list-style: none; }
+  .bar i { display: block; height: 8px; background: var(--soft); border: 1px solid var(--line-faint); border-radius: 2px; }
+  .bar i.done { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .streak { font: 600 13px var(--font-mono); white-space: nowrap; }
+  .mode { font: 600 11px var(--font-mono); text-transform: uppercase; border: var(--border-w) solid var(--line-control); background: none; color: inherit; padding: 5px 8px; border-radius: 4px; }
+  .mn { flex: 1; padding: 8px 18px 24px; }
+  .desktop .mn { padding: 8px 24px 28px; }
+  .kick { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0 6px; }
+  .kick.muted { color: var(--muted); }
+  .frame h1 { font: 800 26px/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 12px; }
+  .desktop h1 { font-size: 32px; }
+  .frame h1.q { font-size: 22px; line-height: 1.2; }
+  .desktop h1.q { font-size: 26px; }
+  .frame h2.sh { font: 800 19px/1.2 var(--font-display); margin: 18px 0 8px; }
+  .frame p { margin-bottom: 12px; font-size: 16px; max-width: 64ch; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: var(--border-w) solid var(--line); padding: 16px 18px; margin: 12px 0; border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+  .card.analogy { border-left-width: 5px; border-left-color: var(--accent); }
+  .card.dashed { border-style: dashed; border-color: var(--line-control); padding: 12px 14px; box-shadow: none; }
+  .card .k { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .card.dashed p { margin: 2px 0 0; font-size: 15px; }
+  .card p:last-child { margin-bottom: 0; }
+  .fig2 { margin: 14px 0 12px; }
+  .fig2 svg { width: 100%; height: auto; display: block; max-height: 300px; overflow: visible; }
+  .fig2 figcaption { font: 11px/1.4 var(--font-mono); color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  svg.vfig { width: 100%; height: auto; display: block; max-height: 300px; margin: 10px 0 4px; }
+
+  .btn { font-family: var(--font-mono); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 4px; border: var(--border-w) solid transparent; color: inherit; background: none; font-size: 12px; padding: 10px 14px; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: var(--shadow-primary); font-size: 14px; padding: 13px 22px; min-width: 120px; }
+  .btn.secondary { border-color: var(--line-control); padding-block: 11px; }
+  .btn.quiet { color: var(--muted); border: 0; }
+  .btn.quiet:hover { text-decoration: underline; }
+
+  /* footer: the new layout. Phone: status line over one row of buttons. Desktop: one row. */
+  .ft { position: relative; padding: 10px 18px max(16px, env(safe-area-inset-bottom)); border-top: var(--border-w) solid var(--line); background: var(--bar-bg); display: flex; flex-direction: column; gap: 4px; }
+  .st { font-size: 14px; line-height: 1.4; min-height: 22px; color: var(--muted); }
+  .st.ok { color: var(--ok); font-weight: 600; }
+  .acts { display: flex; align-items: center; gap: 8px; }
+  .acts .grow { flex: 1; }
+  .desktop .ft { flex-direction: row; align-items: center; gap: 12px; padding: 12px 24px 18px; }
+  .desktop .acts { display: contents; }
+  .desktop .acts .grow { display: none; }
+  .desktop .st { order: 2; flex: 1; min-height: 0; }
+  .desktop .acts .back { order: 1; }
+  .desktop .acts .quiet { order: 3; }
+  .desktop .acts .primary { order: 4; }
+  /* the approved 06 footer */
+  .ft.old { flex-direction: row; align-items: center; gap: 12px; padding: 12px 18px max(16px, env(safe-area-inset-bottom)); }
+  .ft.old .fb { flex: 1; font-size: 14.5px; min-height: 22px; color: var(--muted); }
+  .ft.old .fb.ok { color: var(--ok); font-weight: 600; }
+  .ft.old .btn.primary { min-width: 150px; }
+  .ft.fin { justify-content: flex-end; flex-direction: row; }
+  .ft.fin .btn { width: 100%; }
+  .desktop .ft.fin .btn { width: auto; min-width: 200px; }
+
+  /* choices, the design-system Choice states */
+  .choices { display: grid; gap: 10px; margin-top: 8px; }
+  .choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 13px 15px; text-align: left; font: 16px var(--font-body); color: inherit; background: var(--card); border: var(--border-w) solid var(--line-control); border-radius: 4px; }
+  .choice .lb { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .choice.sel { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .choice.right { background: var(--ok-bg); border-color: var(--ok); }
+  .choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
+  .choice.sel.right { box-shadow: inset 0 0 0 2px var(--ok); }
+  .choice.sel.wrong { box-shadow: inset 0 0 0 2px var(--bad); }
+  .choice.fcs { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .choice .gl { font-weight: 800; flex: none; }
+  .choice.right .gl { color: var(--ok); } .choice.wrong .gl { color: var(--bad); }
+  .old .choice, .choices.o .choice { font-size: 15px; }
+  /* old 06 choice: background marks only */
+  .tag { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok); padding: 2px 7px; border-radius: 3px; display: inline-block; }
+
+  /* hint cards and hint button */
+  .hintcard { margin: 10px 0 0; }
+  .hintbtn { margin-top: 14px; }
+
+  /* matching */
+  .match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 8px; align-items: start; }
+  .mcol { list-style: none; display: grid; gap: 10px; }
+  .mi { font-size: 14.5px; padding: 11px 10px; gap: 8px; line-height: 1.3; }
+  .desktop .mi { font-size: 16px; padding: 13px 15px; }
+  .bdg { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 800 11px/1 var(--font-mono); display: inline-flex; align-items: center; justify-content: center; }
+  .rowsel { display: block; margin-top: 6px; }
+  .rowsel select { width: 100%; font: 14px var(--font-body); color: var(--ink); background: var(--card); border: var(--border-w) solid var(--line-control); border-radius: 4px; padding: 9px 8px; min-height: 40px; }
+  .rowsel select:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rowsel span { display: block; font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 3px; }
+  .rm .pairline { font-size: 15px; margin-top: 6px; }
+  .rm .pairline b { font-weight: 600; }
+
+  /* probe, rule, details */
+  .reveal { margin-top: 10px; }
+  .covers { border-top: 1px solid var(--line-faint); margin-top: 12px; padding-top: 10px; }
+  .covers ul { margin: 6px 0 0; padding-left: 20px; font-size: 15px; display: grid; gap: 4px; }
+  .rate { margin-top: 14px; }
+  .rate .rl { display: block; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font: 600 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border: var(--border-w) solid var(--line-control); background: var(--card); color: inherit; padding: 10px 14px; min-height: 44px; border-radius: 4px; }
+  .chip.sel { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+  .chip .ck { margin-right: 6px; }
+  .heur { text-align: center; padding: 26px 20px; }
+  .heur .rule { font: 800 clamp(21px, 4vw, 26px)/1.2 var(--font-display); margin: 6px 0 10px; }
+  .heur p { margin: 0 auto 0; }
+  .saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 14px 0 4px; }
+  .saved .ok { color: var(--ok); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::after { content: '+'; font: 600 16px var(--font-mono); }
+  details[open] summary::after { content: '\2212'; }
+  details p { margin: 8px 0 0 !important; font-size: 15px !important; }
+
+  /* see it stepper */
+  .stepper { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .stepper .btn { min-height: 44px; }
+  .stepper .note { font-size: 14px; flex: 1; min-width: 0; }
+
+  .ws { border-style: dashed; border-color: var(--line-control); box-shadow: none; display: flex; gap: 12px; align-items: flex-start; }
+  .ws .wi { flex: none; width: 28px; height: 28px; border-radius: 4px; border: var(--border-w) solid var(--line-control); display: inline-flex; align-items: center; justify-content: center; font: 800 14px var(--font-mono); color: var(--accent-text); }
+
+  .done-wrap { text-align: center; padding-top: 10px; }
+  .done-wrap svg.vfig { max-width: 360px; margin: 10px auto; }
+  .done-wrap p { margin-left: auto; margin-right: auto; }
+
+  /* feedback dialog (06 layout): bottom sheet on phone, centred dialog on desktop */
+  .scrim { position: absolute; inset: 0; background: var(--backdrop); z-index: 10; }
+  .dlg { position: absolute; z-index: 11; left: 0; right: 0; bottom: 0; --bd: var(--line); }
+  .dlg.ok { --bd: var(--ok); } .dlg.bad { --bd: var(--bad); }
+  .dlg .in { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 2px solid var(--bd); border-bottom: 0; padding: 20px 20px 8px; border-radius: 14px 14px 0 0; }
+  .dlg .cta { background: var(--card); border: 2px solid var(--bd); border-top: 0; padding: 12px 20px 18px; }
+  .dlg .cta span { display: block; text-align: center; font: 600 14px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: var(--accent); color: var(--accent-ink); padding: 13px; border-radius: 4px; box-shadow: var(--shadow-primary); }
+  .dlg svg.swek { width: 72px; height: 72px; flex: 0 0 72px; }
+  .dlg h2 { font: 800 21px/1.2 var(--font-display); margin: 2px 0 6px; }
+  .dlg.ok h2 { color: var(--ok); } .dlg.bad h2 { color: var(--bad); }
+  .dlg p { font-size: 15.5px; margin: 0 0 8px; }
+  .desktop .dlg { left: 50%; right: auto; bottom: auto; top: 50%; width: min(520px, calc(100% - 48px)); transform: translate(-50%, -50%); }
+  .desktop .dlg .in { border-radius: 10px 10px 0 0; padding: 24px 24px 10px; }
+  .desktop .dlg .cta { border-radius: 0 0 10px 10px; padding: 14px 24px 22px; }
+
+  @media (max-width: 560px) {
+    .page { padding: 16px 12px 48px; }
+    .page h2 { font-size: 21px; margin-top: 40px; }
+    .row { gap: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-theme="light" data-sv="both">
+<script>/* SWEKrunch voxel engine (exploration). Shared by design mockups 03+.
+   Extracted from 02-light-dark.html, the approved light (Blueprint to Build) and dark (Scrap Garden) styles. */
+document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hA_L" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="#f6f2e7"/><line x1="0" y1="0" x2="0" y2="5" stroke="#1b2a8f" stroke-width=".8" opacity=".22"/>
+    </pattern>
+    <pattern id="hA_R" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(-45)">
+      <rect width="4" height="4" fill="#ece5d3"/><line x1="0" y1="0" x2="0" y2="4" stroke="#1b2a8f" stroke-width=".8" opacity=".28"/>
+    </pattern>
+    <pattern id="hA_R2" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(-45)">
+      <rect width="3" height="3" fill="#ece5d3"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1b2a8f" stroke-width=".8" opacity=".55"/>
+    </pattern>
+    <filter id="glowAmber" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffcf73" stop-opacity=".55"/><stop offset=".45" stop-color="#f2a23e" stop-opacity=".16"/><stop offset="1" stop-color="#f2a23e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="groundGlow"><stop offset="0" stop-color="#e0893e" stop-opacity=".28"/><stop offset="1" stop-color="#e0893e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".30"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+    <radialGradient id="moonLight"><stop offset=".35" stop-color="#f6dcae" stop-opacity=".22"/><stop offset="1" stop-color="#f6dcae" stop-opacity="0"/></radialGradient>
+    <radialGradient id="horizon"><stop offset="0" stop-color="#6a361d" stop-opacity=".95"/><stop offset=".55" stop-color="#3a2019" stop-opacity=".6"/><stop offset="1" stop-color="#3a2019" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>`);
+
+/* ================= isometric voxel renderer ================= */
+const DX = 0.866, DY = 0.5;
+const P = (x, y, z, u) => [(x - y) * DX * u, (x + y) * DY * u - z * u];
+const f1 = n => n.toFixed(1);
+const pts = a => a.map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+function maps(x, y, z, u) {
+  return {
+    top:   (s, t) => P(x + s, y + t, z + 1, u),
+    left:  (s, t) => P(x + s, y + 1, z + t, u),        // s: left edge -> front edge, t: bottom -> top
+    right: (s, t) => P(x + 1, y + 1 - s, z + t, u),    // s: front edge -> right edge, t: bottom -> top
+  };
+}
+const Q = (m, s0, t0, s1, t1) => pts([m(s0, t0), m(s1, t0), m(s1, t1), m(s0, t1)]);
+const LN = (A, B, a = '') => `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" ${a}/>`;
+const L = (m, s0, t0, s1, t1, a = '') => LN(m(s0, t0), m(s1, t1), a);
+const DOT = (A, r, a = '') => `<circle cx="${f1(A[0])}" cy="${f1(A[1])}" r="${f1(r)}" ${a}/>`;
+const WAVE = (m, t, r, a) => { let s = ''; const p = []; for (let k = 0; k <= 5; k++) p.push(m(k / 5, t + (r() - .5) * .08)); return `<polyline points="${pts(p)}" fill="none" ${a}/>`; };
+function rng(x, y, z) { let s = (Math.abs((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) % 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+
+function robot(it, u, c, track) {
+  const { x, y, z } = it, p = (a, b, cc) => P(a, b, cc, u);
+  const x0 = x + .15, x1 = x + .85, y0 = y + .15, y1 = y + .85, z0 = z, z1 = z + .78;
+  const top = [p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1)];
+  const left = [p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1)];
+  const right = [p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1)];
+  const Lf = (s, t) => p(x0 + (x1 - x0) * s, y1, z0 + (z1 - z0) * t);
+  const Rf = (s, t) => p(x1, y0 + (y1 - y0) * s, z0 + (z1 - z0) * t);
+  const ab = p(x + .5, y + .5, z1), at = p(x + .5, y + .5, z1 + .42);
+  track(top); track(left); track(right); track([at]);
+  let s = `<g stroke="${c.stroke}" stroke-width="1.2" stroke-linejoin="round">
+    <polygon points="${pts(left)}" fill="${c.left}"/><polygon points="${pts(right)}" fill="${c.right}"/><polygon points="${pts(top)}" fill="${c.top}"/>
+    <polygon points="${Q(Lf, .1, .42, .9, .88)}" fill="${c.visor}"/></g>
+    <g ${c.glow ? 'filter="url(#glowAmber)"' : ''}><polygon points="${Q(Lf, .24, .56, .4, .76)}" fill="${c.eye}"/><polygon points="${Q(Lf, .6, .56, .76, .76)}" fill="${c.eye}"/></g>
+    <polygon points="${Q(Lf, .38, .2, .62, .27)}" fill="${c.stroke}" opacity=".6"/>`;
+  for (const t of [.22, .42, .62]) s += L(Rf, .12, t, .88, t, `stroke="${c.ridge}" stroke-width="1.4"`);
+  s += LN(ab, at, `stroke="${c.stroke}" stroke-width="1.4"`) + DOT(at, u * .08, `fill="${c.ant}" stroke="${c.stroke}" stroke-width="1" ${c.glow ? 'filter="url(#glowAmber)"' : ''}`);
+  return s;
+}
+
+/* painter's order: back-to-front by x+y+z, lower z first on ties */
+const depthKey = (x, y, z) => x + y + z + z * .001;
+/* slot an actor <g> (drawn at the origin) into the scene at world position (x, y, z), at its correct depth */
+function placeActor(svg, g, x, y, z, u, extra = '') {
+  const k = depthKey(x, y, z) + .0005;
+  let before = null;
+  for (const n of svg.querySelectorAll(':scope > g[data-k]')) { if (n !== g && +n.dataset.k > k) { before = n; break; } }
+  if (g.nextSibling !== before || g.parentNode !== svg) svg.insertBefore(g, before);
+  const p = P(x, y, z, u);
+  g.setAttribute('transform', `translate(${f1(p[0])},${f1(p[1])})${extra}`);
+}
+function render(svg, items, th, u, o = {}) {
+  const out = [], keys = []; let b = [1e9, 1e9, -1e9, -1e9];
+  const track = a => a.forEach(([x, y]) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); });
+  items.sort((a, c) => (a.x + a.y + a.z) - (c.x + c.y + c.z) || a.z - c.z);
+  for (const it of items) {
+    keys.push(depthKey(it.x, it.y, it.z));
+    if (it.t === 'robot') { out.push(robot(it, u, th.robot, track)); continue; }
+    if (it.t === 'lamp') { out.push(th.lamp(it, u, track)); continue; }
+    if (th.special && th.special[it.t]) { out.push(th.special[it.t](it, u, track)); continue; }
+    const s = th.styles[it.t], M = maps(it.x, it.y, it.z, u), r = rng(it.x, it.y, it.z + 7);
+    const T = [M.top(0, 0), M.top(1, 0), M.top(1, 1), M.top(0, 1)];
+    const Lf = [M.left(0, 0), M.left(1, 0), M.left(1, 1), M.left(0, 1)];
+    const Rf = [M.right(0, 0), M.right(1, 0), M.right(1, 1), M.right(0, 1)];
+    track(T); track(Lf); track(Rf);
+    const a = `stroke="${s.stroke || 'none'}" stroke-width="${s.sw ?? 1}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"`;
+    const faces = `<polygon points="${pts(Lf)}" fill="${s.left}"/><polygon points="${pts(Rf)}" fill="${s.right}"/><polygon points="${pts(T)}" fill="${s.top}"/>`;
+    out.push(`<g ${s.op ? `opacity="${s.op}"` : ''}>${s.texUnder ? `<g>${faces}</g>${s.texUnder(M, r, u, it)}<g ${a} fill="none">${faces.replace(/fill="[^"]*"/g, 'fill="none"')}</g>` : `<g ${a}>${faces}</g>`}${s.tex ? s.tex(M, r, u, it) : ''}</g>`);
+  }
+  const under = o.under ? o.under(u) : '';
+  const over = o.over ? o.over(u, track) : '';
+  let tags = '';
+  for (const tg of o.tags || []) {
+    const [tx, ty] = P(tg.x + .5, tg.y + .5, tg.z, u), ly = ty - u * 1.5, w = tg.text.length * th.tag.cw + 18;
+    track([[tx - 10, ly - 24], [tx + w, ly + 4]]);
+    tags += th.tag.draw(tx, ty, ly, w, tg.text);
+  }
+  const pad = u * (o.pad ?? .5);
+  svg.setAttribute('viewBox', `${f1(b[0] - pad)} ${f1(b[1] - pad)} ${f1(b[2] - b[0] + 2 * pad)} ${f1(b[3] - b[1] + 2 * pad)}`);
+  svg.innerHTML = under + out.map((o, i) => `<g data-k="${keys[i].toFixed(4)}">${o}</g>`).join('') + over + tags;
+}
+
+/* ================= LIGHT theme: Blueprint to Build ================= */
+const INK = '#1b2a8f';
+const hidden = (it, u, op = .35) => {
+  const { x, y, z } = it, p = (a, b, c) => P(a, b, c, u), a = `stroke="${INK}" stroke-width=".8" stroke-dasharray="1.5 2.5" opacity="${op}"`;
+  return LN(p(x, y, z), p(x, y, z + 1), a) + LN(p(x, y, z), p(x + 1, y, z), a) + LN(p(x, y, z), p(x, y + 1, z), a);
+};
+const centerMark = (m, op = .5) => L(m, .4, .5, .6, .5, `stroke="${INK}" stroke-width=".8" opacity="${op}"`) + L(m, .5, .4, .5, .6, `stroke="${INK}" stroke-width=".8" opacity="${op}"`);
+const builtTex = (light, seam) => (M) =>
+  `<polygon points="${Q(M.top, .14, .14, .86, .86)}" fill="none" stroke="${light}" stroke-width=".8" opacity=".75"/>` +
+  L(M.top, 0, 1, 1, 1, `stroke="${light}" stroke-width="1.4"`) + L(M.top, 1, 0, 1, 1, `stroke="${light}" stroke-width="1.4"`) +
+  L(M.left, 1, 0, 1, 1, `stroke="${light}" stroke-width="1" opacity=".6"`) +
+  L(M.left, .5, .08, .5, .92, `stroke="${seam}" stroke-width=".8" opacity=".55"`) + L(M.right, .5, .08, .5, .92, `stroke="${seam}" stroke-width=".8" opacity=".55"`);
+
+const HOLO = '#2f7de8';
+/* hologram: see-through faces, back edges visible, scanlines, bright leading edge */
+const holoTex = (M, r, u, it) => {
+  const { x, y, z } = it, p = (a, b, c) => P(a, b, c, u), back = `stroke="${HOLO}" stroke-width=".9" opacity=".5"`;
+  let s = LN(p(x, y, z), p(x, y, z + 1), back) + LN(p(x, y, z), p(x + 1, y, z), back) + LN(p(x, y, z), p(x, y + 1, z), back);
+  for (const f of [M.left, M.right]) for (let t = .12; t < .95; t += .11) s += L(f, .04, t, .96, t, `stroke="#5fa4ff" stroke-width=".6" opacity=".45"`);
+  s += L(M.left, 1, 0, 1, 1, `stroke="#a9d4ff" stroke-width="1.6"`) + L(M.top, 0, 1, 1, 1, `stroke="#a9d4ff" stroke-width="1.2"`) + L(M.top, 1, 0, 1, 1, `stroke="#a9d4ff" stroke-width="1.2"`);
+  for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) { const c = M.top(a, b); s += DOT(c, 1.6, `fill="${HOLO}"`); }
+  return s + `<polygon points="${Q(M.top, .3, .3, .7, .7)}" fill="none" stroke="${HOLO}" stroke-width=".7" stroke-dasharray="2 2" opacity=".7"/>`;
+};
+const LIGHT = {
+  styles: {
+    base:    { top: '#f8f5ee', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: '#1b2a8f66', sw: .6, tex: M => centerMark(M.top, .2) },
+    locked:  { top: 'rgba(140,196,255,.30)', left: 'rgba(96,164,255,.30)', right: 'rgba(62,132,240,.36)', stroke: HOLO, sw: 1.1, tex: holoTex },
+
+    learned: { top: '#3d52d6', left: '#2a3cb4', right: '#1b2a8f', stroke: '#0e1866', sw: 1, tex: builtTex('#a8b6ff', '#0e1866') },
+    current: { top: '#ff8a3d', left: '#ec6a22', right: '#c24e10', stroke: '#7a2e05', sw: 1.2, tex: builtTex('#ffd6b8', '#7a2e05') },
+    ghost:   { top: 'none', left: 'none', right: 'none', stroke: INK, sw: .8, dash: '2 3', op: .55, tex: (M, r, u, it) => hidden(it, u, .6) },
+  },
+  robot: { top: '#ffffff', left: '#f4f1e8', right: '#e3dcc6', stroke: INK, visor: INK, eye: '#ff8a3d', ridge: INK, ant: '#ff6a1a' },
+  tag: { cw: 6.7, draw: (tx, ty, ly, w, t) => `${LN([tx, ty], [tx, ly], `stroke="${INK}" stroke-dasharray="2 2"`)}<circle cx="${tx}" cy="${ty}" r="2.6" fill="#ff6a1a"/>
+    <rect x="${tx}" y="${ly - 19}" width="${w}" height="21" fill="#fffdf8" stroke="${INK}" stroke-width="1.2"/><rect x="${tx}" y="${ly - 19}" width="4" height="21" fill="#ff6a1a"/>
+    <text x="${tx + 11}" y="${ly - 4.5}" font-family="IBM Plex Mono" font-size="11" fill="${INK}">${t}</text>` },
+  decor(v, free) { [[0, 5, 1], [0, 5, 2], [5, 0, 1], [5, 1, 1], [5, 0, 2], [4, 5, 1], [5, 5, 1]].forEach(([x, y, z]) => free(x, y) && v.push({ x, y, z, t: 'ghost' })); },
+  under(u) {
+    let s = '';
+    for (let i = -3; i <= 9; i++) {
+      s += LN(P(i, -4, 0, u), P(i, 10, 0, u), `stroke="${INK}" stroke-width=".6" opacity=".05"`);
+      s += LN(P(-4, i, 0, u), P(10, i, 0, u), `stroke="${INK}" stroke-width=".6" opacity=".05"`);
+    }
+    return s;
+  },
+  over(u, track, full) {
+    if (!full) return '';
+    const a = `stroke="${INK}" stroke-width=".9"`, p = (x, y) => P(x, y, 0, u);
+    const A = p(0, 6.9), B = p(6, 6.9), ang = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI, mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    let s = LN(p(0, 6.15), p(0, 7.2), a) + LN(p(6, 6.15), p(6, 7.2), a) + LN(A, B, a);
+    s += DOT(A, 2, `fill="${INK}"`) + DOT(B, 2, `fill="${INK}"`);
+    s += `<text transform="translate(${f1(mid[0])},${f1(mid[1] + 14)}) rotate(${f1(ang)})" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="${INK}">UNIT 1-5 · 14 LESSONS · 6 BUILT</text>`;
+    const R1 = P(6.9, 0, 0, u), R2 = P(6.9, 6, 0, u), ang2 = Math.atan2(R2[1] - R1[1], R2[0] - R1[0]) * 180 / Math.PI + 180, mid2 = [(R1[0] + R2[0]) / 2, (R1[1] + R2[1]) / 2];
+    s += LN(P(6.15, 0, 0, u), P(7.2, 0, 0, u), a) + LN(P(6.15, 6, 0, u), P(7.2, 6, 0, u), a) + LN(R1, R2, a) + DOT(R1, 2, `fill="${INK}"`) + DOT(R2, 2, `fill="${INK}"`);
+    s += `<text transform="translate(${f1(mid2[0] + 6)},${f1(mid2[1] + 14)}) rotate(${f1(ang2)})" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="${INK}">COURSE 1 OF 5</text>`;
+    const o = P(-1.8, 8.4, 0, u), ax = [[P(-1.0, 8.4, 0, u), 'x'], [P(-1.8, 9.2, 0, u), 'y'], [P(-1.8, 8.4, .8, u), 'z']];
+    track([o, ...ax.map(q => q[0]), A, B, R1, R2, [mid[0], mid[1] + 20], [mid2[0] + 20, mid2[1] + 20]]);
+    s += ax.map(([q, l]) => LN(o, q, `stroke="${l === 'z' ? '#ff6a1a' : INK}" stroke-width="1.3"`) + `<text x="${f1(q[0] + (l === 'y' ? -10 : 4))}" y="${f1(q[1] + (l === 'z' ? -3 : 10))}" font-family="IBM Plex Mono" font-size="10" fill="${INK}">${l}</text>`).join('') + DOT(o, 2.2, `fill="${INK}"`);
+    return s;
+  },
+};
+
+/* ================= DARK theme: Scrap Garden at night ================= */
+const SCRAP = ['#5e5244', '#6e3a2c', '#3f5a57', '#7a6a55', '#4e3528', '#38464c', '#80502f', '#5a5a4e'];
+const RUST = ['#7a3b24', '#8e4a28', '#5e2e1d', '#6e5040', '#9a5a30'];
+const scrapTex = pal => (M, r, u) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, .08], [M.right, .3]]) {
+    let t = 0;
+    while (t < .999) { const t1 = Math.min(1, t + .14 + r() * .2); s += `<polygon points="${Q(f, 0, t, 1, t1)}" fill="${pal[Math.floor(r() * pal.length)]}" stroke="#120c09" stroke-width=".7"/>`; t = t1; }
+    const s0 = .15 + r() * .55; s += `<polygon points="${Q(f, s0, .12, s0 + .09, .86)}" fill="#1e0f08" opacity=".35"/>`;
+    const d0 = r() * .6, dt = r() * .5; s += `<polygon points="${Q(f, d0, dt, d0 + .25, dt + .18)}" fill="#000" opacity=".18"/>`;
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+    for (const [a, b] of [[.08, .9], [.92, .9], [.08, .1], [.92, .1]]) s += DOT(f(a, b), u * .028, `fill="#a8967e" opacity=".7"`);
+  }
+  s += `<polygon points="${Q(M.top, .15 + r() * .3, .2 + r() * .3, .55 + r() * .3, .6 + r() * .3)}" fill="${pal[1]}" opacity=".55"/>`;
+  s += L(M.top, 0, .2 + r() * .6, 1, .2 + r() * .6, `stroke="#1c1510" stroke-width=".8" opacity=".8"`) + L(M.top, .2 + r() * .6, 0, .2 + r() * .6, 1, `stroke="#1c1510" stroke-width=".8" opacity=".6"`);
+  return s;
+};
+const soilTex = (lip) => (M, r, u, it) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, .05], [M.right, .28]]) {
+    s += WAVE(f, .42, r, `stroke="#1c140e" stroke-width=".8" opacity=".7"`);
+    for (let k = 0; k < 3; k++) s += DOT(f(.1 + r() * .8, .1 + r() * .6), u * .025, `fill="#6a5240"`);
+    if (lip) {
+      s += `<polygon points="${Q(f, 0, .8, 1, 1)}" fill="${lip}"/>`;
+      for (let k = 0; k < 5; k++) { const a = k / 5; s += `<polygon points="${pts([f(a, .8), f(a + .1, .66 + r() * .06), f(a + .2, .8)])}" fill="${lip}"/>`; }
+    }
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+  }
+  return s;
+};
+const grassTop = (M, r, u, it) => {
+  let s = '';
+  for (let k = 0; k < 6; k++) { const A = M.top(.1 + r() * .8, .1 + r() * .8); s += `<path d="M${f1(A[0] - 2.5)},${f1(A[1])} L${f1(A[0] - 1)},${f1(A[1] - u * .11)} L${f1(A[0])},${f1(A[1])} L${f1(A[0] + 1.6)},${f1(A[1] - u * .09)} L${f1(A[0] + 2.6)},${f1(A[1])}" fill="none" stroke="#9ad66a" stroke-width=".9" opacity=".85"/>`; }
+  if (it.sprout ?? r() > .4) {
+    const A = M.top(.5, .5), h = u * .48, T = [A[0], A[1] - h];
+    s += LN(A, T, `stroke="#7fc256" stroke-width="1.6"`);
+    s += `<ellipse cx="${f1(T[0] - u * .1)}" cy="${f1(T[1] + u * .02)}" rx="${f1(u * .12)}" ry="${f1(u * .055)}" fill="#8fd05a" transform="rotate(-28 ${f1(T[0] - u * .1)} ${f1(T[1])})"/>`;
+    s += `<ellipse cx="${f1(T[0] + u * .1)}" cy="${f1(T[1] - u * .02)}" rx="${f1(u * .12)}" ry="${f1(u * .055)}" fill="#a4e06c" transform="rotate(28 ${f1(T[0] + u * .1)} ${f1(T[1])})"/>`;
+    if (r() > .55) s += DOT([T[0], T[1] - u * .06], u * .06, `fill="${r() > .5 ? '#f2b23e' : '#e8708a'}"`);
+  }
+  return s;
+};
+const machineTex = (M, r, u) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, 0], [M.right, .25]]) {
+    s += `<polygon points="${Q(f, 0, 0, 1, .2)}" fill="#1b1712"/>`;
+    for (let k = 0; k < 6; k++) s += `<polygon points="${pts([f(k / 6, 0), f(k / 6 + 1 / 12, 0), f(k / 6 + 1 / 12 + .06, .2), f(k / 6 + .06, .2)])}" fill="#f2b23e"/>`;
+    s += L(f, .5, .2, .5, 1, `stroke="#0c2826" stroke-width="1"`);
+    for (const t of [.5, .62, .74]) s += L(f, .62, t, .88, t, `stroke="#0c2826" stroke-width="1"`);
+    s += `<polygon points="${Q(f, .1, .3, .38, .9)}" fill="none" stroke="#7fd8cf" stroke-width=".7" opacity=".55"/>`;
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+  }
+  s += DOT(M.top(.16, .16), u * .07, `fill="#ffd27a" filter="url(#glowAmber)"`);
+  s += L(M.top, 0, 1, 1, 1, `stroke="#8fe6dc" stroke-width="1.2" opacity=".8"`) + L(M.top, 1, 0, 1, 1, `stroke="#8fe6dc" stroke-width="1.2" opacity=".8"`);
+  return s;
+};
+const LAMP = [5, 0, 1];
+const lampHead = u => { const t = P(LAMP[0] + .5, LAMP[1] + .5, LAMP[2] + 2.5, u); return [t[0] - u * .42, t[1] + u * .1]; };
+
+const DARK = {
+  styles: {
+    base:    { top: '#4a3628', left: '#3a2a1f', right: '#3a2a1f', stroke: '#130c08', sw: .6,
+               texUnder: soilTex(null),
+               tex: (M, r, u) => { let s = ''; for (let k = 0; k < 3; k++) s += DOT(M.top(.15 + r() * .7, .15 + r() * .7), u * .03, `fill="#6b5240"`); return s + L(M.top, r() * .4, r(), .5 + r() * .5, r(), `stroke="#2a1d14" stroke-width=".9"`); } },
+    locked:  { top: '#6a6052', left: '#4f4a42', right: '#4f4a42', stroke: '#120c09', sw: .9, texUnder: scrapTex(SCRAP) },
+    rust:    { top: '#7a4428', left: '#6e3a22', right: '#6e3a22', stroke: '#120c09', sw: .9, texUnder: scrapTex(RUST) },
+    learned: { top: '#4f8f34', left: '#3d2c20', right: '#3d2c20', stroke: '#100d08', sw: .9, texUnder: soilTex('#467f2e'), tex: grassTop },
+    bush:    { top: '#5c9c3a', left: '#3f7a2a', right: '#3f7a2a', stroke: '#10180a', sw: .8, texUnder: soilTex('#3f7a2a'), tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) },
+    current: { top: '#46b3aa', left: '#2f8a83', right: '#2f8a83', stroke: '#0c2826', sw: 1.1, texUnder: machineTex },
+  },
+  robot: { top: '#4fc0b6', left: '#2f8a83', right: '#226b65', stroke: '#0a2321', visor: '#0f1615', eye: '#ffc95a', ridge: '#0a2321', ant: '#ffc95a', glow: true },
+  tag: { cw: 7, draw: (tx, ty, ly, w, t) => `${LN([tx, ty], [tx, ly], `stroke="#f2b23e" stroke-width="1" opacity=".7"`)}${DOT([tx, ty], 2.6, `fill="#f2b23e" filter="url(#glowAmber)"`)}
+    <rect x="${tx}" y="${ly - 20}" width="${w}" height="22" rx="3" fill="#241915" stroke="#f2b23e99"/><circle cx="${tx + 6}" cy="${ly - 9}" r="1.6" fill="#7a604c"/>
+    <text x="${tx + 13}" y="${ly - 4.5}" font-family="IBM Plex Mono" font-weight="600" font-size="11" fill="#f2b23e">${t}</text>` },
+  decor(v, free) {
+    [[0, 3, 1, 'locked'], [0, 4, 1, 'rust'], [0, 4, 2, 'locked'], [0, 5, 1, 'locked'], [0, 5, 2, 'rust'], [0, 5, 3, 'locked'],
+     [5, 3, 1, 'rust'], [5, 4, 1, 'locked'], [5, 4, 2, 'locked'], [3, 5, 1, 'rust'], [2, 3, 1, 'locked'], [4, 0, 1, 'rust']]
+      .forEach(([x, y, z, t]) => free(x, y) && v.push({ x, y, z, t }));
+    [[2, 1], [1, 1], [4, 1]].forEach(([x, y]) => free(x, y) && v.push({ x, y, z: 1, t: 'bush' }));
+    v.push({ x: LAMP[0], y: LAMP[1], z: LAMP[2], t: 'lamp' });
+  },
+  lamp(it, u, track) {
+    const b = P(it.x + .5, it.y + .5, it.z, u), t = P(it.x + .5, it.y + .5, it.z + 2.5, u), h = lampHead(u);
+    track([b, t, h]);
+    return LN(b, t, `stroke="#140d0a" stroke-width="${f1(u * .1)}"`) + LN(t, [h[0], h[1] - u * .1], `stroke="#140d0a" stroke-width="${f1(u * .07)}"`) +
+      `<path d="M${f1(h[0] - u * .18)},${f1(h[1] - u * .02)} L${f1(h[0] + u * .18)},${f1(h[1] - u * .02)} L${f1(h[0] + u * .1)},${f1(h[1] - u * .16)} L${f1(h[0] - u * .1)},${f1(h[1] - u * .16)} Z" fill="#2a1d16" stroke="#0c0806"/>` +
+      DOT([h[0], h[1] + u * .02], u * .08, `fill="#ffe3a0" filter="url(#glowAmber)"`);
+  },
+  under(u) {
+    const c = P(3, 3, 1, u), h = lampHead(u), g = P(3.3, 1.3, 1, u);
+    return `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(u * 5.4)}" ry="${f1(u * 3)}" fill="url(#groundGlow)"/>` +
+      `<circle cx="${f1(h[0])}" cy="${f1(h[1])}" r="${f1(u * 3.2)}" fill="url(#lampGlow)"/>`;
+  },
+  over(u, track) {
+    const h = lampHead(u), g1 = P(2.2, 0, 2, u), g2 = P(4.6, .2, 2, u);
+    let s = `<polygon points="${pts([[h[0] - u * .14, h[1]], [h[0] + u * .14, h[1]], [g2[0], g2[1] + u * .8], [g1[0], g1[1] + u * .8]])}" fill="url(#cone)" style="mix-blend-mode:screen"/>`;
+    for (const [x, y, z] of [[1.4, .6, 2.1], [2.6, .3, 2.6], [.4, 1.1, 2.4], [3.9, 1.6, 2.2], [1.9, 1.7, 2.9], [3.2, .2, 3.1]])
+      s += DOT(P(x, y, z, u), 1.7, `fill="#d9ff8f" filter="url(#glowAmber)" opacity=".9"`);
+    return s;
+  },
+};
+const TH = { A: LIGHT, B: DARK };
+
+/* ================= night sky (dark only): stars, moon, horizon light ================= */
+function sky(seed, moon) {
+  const r = rng(seed, 11, 5); let st = '';
+  for (let i = 0; i < 46; i++) { const x = r() * 600, y = r() * 170, big = r() > .85; st += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${big ? 1.3 : .7}" fill="${big ? '#ffe9c9' : '#ffffff'}" opacity="${f1(.35 + r() * .6)}"/>`; }
+  const m = moon ? `<circle cx="520" cy="70" r="46" fill="url(#moonLight)"/><circle cx="520" cy="70" r="19" fill="#f3e2bf"/>
+    <circle cx="526" cy="64" r="4" fill="#d8bc8a"/><circle cx="513" cy="77" r="5.5" fill="#d8bc8a"/><circle cx="512" cy="62" r="2.4" fill="#d8bc8a"/>` : '';
+  return `<svg class="sky" viewBox="0 0 600 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <ellipse cx="300" cy="420" rx="420" ry="170" fill="url(#horizon)"/>${st}${m}</svg>`;
+}
+
+/* ================= skyline (dark only) ================= */
+function skyline(seed) {
+  const r = rng(seed, 3, 9); let far = '', near = '', lights = '';
+  let x = -10;
+  while (x < 620) { const w = 22 + r() * 40, h = 50 + r() * 95; let y = 200, cx = x;
+    while (y > 200 - h) { const bw = w * (.7 + r() * .3), bh = 8 + r() * 16; far += `<rect x="${f1(cx + (w - bw) / 2 + (r() - .5) * 6)}" y="${f1(y - bh)}" width="${f1(bw)}" height="${f1(bh + 1)}"/>`; y -= bh; }
+    if (r() > .55) lights += `<circle cx="${f1(cx + w / 2)}" cy="${f1(y - 3)}" r="1.6" fill="#ff7a3a" filter="url(#glowAmber)"/>`;
+    x += w + r() * 18; }
+  x = -10;
+  while (x < 620) { const w = 30 + r() * 50, h = 18 + r() * 50; near += `<polygon points="${f1(x)},200 ${f1(x + w * .15)},${f1(200 - h)} ${f1(x + w * .55)},${f1(200 - h - r() * 14)} ${f1(x + w * .85)},${f1(200 - h * .7)} ${f1(x + w)},200"/>`; x += w * .8; }
+  const crane = `<g stroke="#1d1317" stroke-width="3" fill="none"><line x1="470" y1="200" x2="470" y2="58"/><line x1="430" y1="62" x2="560" y2="62"/><line x1="470" y1="58" x2="430" y2="62"/><line x1="470" y1="58" x2="560" y2="62"/><line x1="540" y1="62" x2="540" y2="100" stroke-width="1.5"/></g><rect x="532" y="100" width="16" height="12" fill="#1d1317"/><circle cx="560" cy="60" r="2" fill="#ff5a3a" filter="url(#glowAmber)"/>`;
+  return `<svg class="skyline" viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${crane}<g fill="#22161b">${far}</g>${lights}<g fill="#140d10">${near}</g></svg>`;
+}
+
+
+/* ================= progression additions (exploration 03) ================= */
+const flagPole = (it, u, track, pole, cloth) => {
+  const b = P(it.x + .5, it.y + .5, it.z, u), t = P(it.x + .5, it.y + .5, it.z + 1.3, u);
+  track([b, t, [t[0] + u * .6, t[1]]]);
+  return LN(b, t, `stroke="${pole}" stroke-width="${f1(u * .06)}"`) +
+    `<polygon points="${pts([t, [t[0] + u * .55, t[1] + u * .16], [t[0], t[1] + u * .34]])}" fill="${cloth}" stroke="${pole}" stroke-width="1"/>`;
+};
+Object.assign(LIGHT.styles, {
+  mastered: { ...LIGHT.styles.learned, tex: (M, r, u, it) => builtTex('#a8b6ff', '#0e1866')(M) + `<polygon points="${pts([M.top(.5, .28), M.top(.72, .5), M.top(.5, .72), M.top(.28, .5)])}" fill="#ff6a1a" stroke="#7a2e05" stroke-width=".8"/>` },
+  fading:   { top: 'rgba(61,82,214,.5)', left: 'rgba(42,60,180,.45)', right: 'rgba(27,42,143,.5)', stroke: HOLO, sw: 1.1, dash: '3 2', tex: holoTex },
+});
+LIGHT.special = { flag: (it, u, track) => flagPole(it, u, track, INK, '#ff6a1a') };
+const canopy = (M, u) => { const A = M.top(.5, .5); return LN(A, [A[0], A[1] - u * .55], `stroke="#5a3a22" stroke-width="${f1(u * .07)}"`) +
+  [[-.14, -.62, .2, '#3f8a2c'], [.15, -.66, .19, '#4f9e36'], [0, -.82, .22, '#6cbf45']].map(([dx, dy, rr, c]) => DOT([A[0] + dx * u, A[1] + dy * u], rr * u, `fill="${c}" stroke="#1d3a12" stroke-width=".8"`)).join('') +
+  DOT([A[0] + u * .08, A[1] - u * .86], u * .045, `fill="#f2b23e"`); };
+Object.assign(DARK.styles, {
+  mastered: { ...DARK.styles.learned, tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) + canopy(M, u) },
+  fading:   { top: '#7a6a34', left: '#3d2c20', right: '#3d2c20', stroke: '#100d08', sw: .9, texUnder: soilTex('#6a5a2a'),
+              tex: (M, r, u) => { let s = ''; for (let k = 0; k < 5; k++) { const A = M.top(.1 + r() * .8, .1 + r() * .8); s += LN(A, [A[0] + 2.5, A[1] - u * .06], `stroke="#a08850" stroke-width=".9"`); }
+                for (let k = 0; k < 3; k++) s += `<polygon points="${Q(M.left, .1 + r() * .6, .2 + r() * .4, .25 + r() * .6, .3 + r() * .4)}" fill="#8e4a28" opacity=".55"/>`; return s; } },
+});
+DARK.special = { flag: (it, u, track) => { const b = P(it.x + .5, it.y + .5, it.z, u), t = P(it.x + .5, it.y + .5, it.z + 1.1, u); track([b, t]);
+  return LN(b, t, `stroke="#140d0a" stroke-width="${f1(u * .07)}"`) + DOT(t, u * .1, `fill="#ffd27a" filter="url(#glowAmber)"`); } };
+
+/* ================= surveyed lot: light-mode "not learned yet" (exploration 04b) ================= */
+const stake = (A, u) => LN(A, [A[0], A[1] - u * .2], `stroke="#1b2a8f" stroke-width="1.2"`) + DOT([A[0], A[1] - u * .2], u * .045, `fill="#ff6a1a" stroke="#7a2e05" stroke-width=".6"`);
+LIGHT.styles.lot = { top: '#fbf9f3', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: '#1b2a8f66', sw: .6,
+  tex: (M, r, u) => `<polygon points="${Q(M.top, .14, .14, .86, .86)}" fill="#1b2a8f" fill-opacity=".05" stroke="#1b2a8f" stroke-width="1" stroke-dasharray="4 3"/>` +
+    L(M.top, .14, .5, .86, .5, `stroke="#1b2a8f" stroke-width=".6" stroke-dasharray="1.5 3" opacity=".6"`) + L(M.top, .5, .14, .5, .86, `stroke="#1b2a8f" stroke-width=".6" stroke-dasharray="1.5 3" opacity=".6"`) +
+    [[.14, .14], [.86, .14], [.14, .86], [.86, .86]].map(([a, b2]) => stake(M.top(a, b2), u)).join('') };
+/* light-mode "due for review": washed-out ink, dashed outline (replaces the see-through hologram) */
+LIGHT.styles.fading = { top: '#b4bdec', left: '#9aa6e2', right: '#8290d4', stroke: '#1b2a8f', sw: 1, dash: '3 2' };
+
+/* ================= city styles ================= */
+const winA = M => [[M.left, .9], [M.right, .6]].map(([f, op]) =>
+  `<polygon points="${Q(f, .16, .3, .4, .72)}" fill="#e3e8ff" opacity="${op}" stroke="#0e1866" stroke-width=".6"/><polygon points="${Q(f, .6, .3, .84, .72)}" fill="#e3e8ff" opacity="${op}" stroke="#0e1866" stroke-width=".6"/>` +
+  L(f, 0, .12, 1, .12, `stroke="#0e1866" stroke-width=".6" opacity=".5"`)).join('');
+const scaffold = M => [M.left, M.right].map(f => [.08, .92].map(s => L(f, s, 0, s, 1.25, `stroke="#1b2a8f" stroke-width="1.1"`)).join('') +
+  [.35, .7, 1.05].map(t => L(f, .08, t, .92, t, `stroke="#1b2a8f" stroke-width=".9"`)).join('') + L(f, .08, .35, .92, .7, `stroke="#1b2a8f" stroke-width=".6" opacity=".6"`)).join('');
+const blueprintTree = (M, u) => { const A = M.top(.5, .5), T = [A[0], A[1] - u * .42];
+  return LN(A, T, `stroke="#1b2a8f" stroke-width="1.2"`) + DOT([T[0], T[1] - u * .16], u * .24, `fill="#fffdf8" stroke="#1b2a8f" stroke-width="1.1"`) + DOT([T[0], T[1] - u * .16], u * .12, `fill="none" stroke="#1b2a8f" stroke-width=".6" stroke-dasharray="2 2"`); };
+const roadLine = (M, it, color, op) => it.dir === 'x' ? L(M.top, .05, .5, .95, .5, `stroke="${color}" stroke-width="1.2" stroke-dasharray="5 4" opacity="${op}"`)
+  : it.dir === 'y' ? L(M.top, .5, .05, .5, .95, `stroke="${color}" stroke-width="1.2" stroke-dasharray="5 4" opacity="${op}"`) : '';
+
+Object.assign(LIGHT.styles, {
+  floor:   { ...LIGHT.styles.learned, tex: M => winA(M) },
+  roof:    { ...LIGHT.styles.learned, tex: M => winA(M) + builtTex('#a8b6ff', '#0e1866')(M) },
+  roofM:   { ...LIGHT.styles.learned, tex: (M, r, u, it) => winA(M) + LIGHT.styles.mastered.tex(M, r, u, it) + LN(M.top(.8, .2), [M.top(.8, .2)[0], M.top(.8, .2)[1] - u * .5], `stroke="#1b2a8f" stroke-width="1.4"`) + DOT([M.top(.8, .2)[0], M.top(.8, .2)[1] - u * .5], 2.4, `fill="#ff6a1a"`) },
+  build:   { ...LIGHT.styles.current, tex: (M, r, u, it) => builtTex('#ffd6b8', '#7a2e05')(M) + scaffold(M) },
+  road:    { top: '#efe9dc', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: '#1b2a8f66', sw: .6, tex: (M, r, u, it) => roadLine(M, it, '#1b2a8f', .55) },
+  park:    { ...LIGHT.styles.base, tex: (M, r, u) => blueprintTree(M, u) },
+  fading:  { ...LIGHT.styles.fading, tex: M => winA(M) },
+});
+
+const metalTex = (litP, lip, dark) => (M, r, u) => {
+  let s = '';
+  for (const [f, shade] of [[M.left, 0], [M.right, .28]]) {
+    s += L(f, 0, .12, 1, .12, `stroke="#22180f" stroke-width=".8"`);
+    for (const [a, b] of [[.16, .4], [.6, .84]]) {
+      const lit = !dark && r() < litP;
+      s += `<polygon points="${Q(f, a, .3, b, .74)}" fill="${lit ? '#ffcf6e' : '#17110e'}" stroke="#1a120d" stroke-width=".7"/>`;
+      if (lit) s += `<polygon points="${Q(f, a, .3, b, .42)}" fill="#fff0c2" opacity=".55"/>`;
+    }
+    if (r() > .55) { const s0 = .2 + r() * .6; s += `<polygon points="${Q(f, s0, .02, s0 + .05, .26)}" fill="#8e4a28" opacity=".55"/>`; }
+    if (lip) { s += `<polygon points="${Q(f, 0, .88, 1, 1)}" fill="${lip}"/>`; for (let k = 0; k < 5; k++) { const a = k / 5; s += `<polygon points="${pts([f(a, .88), f(a + .1, .78 + r() * .05), f(a + .2, .88)])}" fill="${lip}"/>`; } }
+    s += `<polygon points="${Q(f, 0, 0, 1, 1)}" fill="#000" opacity="${shade}"/>`;
+  }
+  return s;
+};
+const METAL = { top: '#6a5444', left: '#5c4838', right: '#5c4838', stroke: '#120c09', sw: .9 };
+const lampPost = (it, u, track) => { const b = P(it.x + .5, it.y + .5, it.z, u), t = P(it.x + .5, it.y + .5, it.z + 1.1, u); track([b, t]);
+  return LN(b, t, `stroke="#120c09" stroke-width="${f1(u * .06)}"`) + DOT(t, u * .07, `fill="#ffe3a0" filter="url(#glowAmber)"`); };
+
+Object.assign(DARK.styles, {
+  floor:   { ...METAL, texUnder: metalTex(.5) },
+  roof:    { ...METAL, top: '#4f8f34', texUnder: metalTex(.55, '#467f2e'), tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) },
+  roofM:   { ...METAL, top: '#4f8f34', texUnder: metalTex(.85, '#467f2e'), tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) + canopy(M, u) },
+  fading:  { ...METAL, top: '#7a6a34', texUnder: metalTex(0, '#6a5a2a', true), tex: (M, r, u) => { let s = ''; for (let k = 0; k < 5; k++) { const A = M.top(.1 + r() * .8, .1 + r() * .8); s += LN(A, [A[0] + 2.5, A[1] - u * .06], `stroke="#a08850" stroke-width=".9"`); } return s; } },
+  build:   DARK.styles.current,
+  road:    { top: '#2b2321', left: '#3a2a1f', right: '#3a2a1f', stroke: '#130c08', sw: .6, texUnder: soilTex(null), tex: (M, r, u, it) => roadLine(M, it, '#f2b23e', .8) },
+  park:    { ...DARK.styles.learned, tex: (M, r, u, it) => grassTop(M, r, u, { ...it, sprout: false }) + canopy(M, u) },
+});
+DARK.special.slamp = lampPost;
+LIGHT.special.slamp = () => '';
+
+/* dark mode has no surveyed lot (unlearned is a scrap cube); as a ground tile, 'lot' falls back to yard soil */
+DARK.styles.lot = DARK.styles.base;
+
+/* island underside and stair blocks (exploration 05+) */
+Object.assign(LIGHT.styles, { cliff: { top: '#f8f5ee', left: 'url(#hA_L)', right: 'url(#hA_R)', stroke: 'none', sw: 0 } });
+Object.assign(DARK.styles, { cliff: { top: '#4a3628', left: '#3a2a1f', right: '#2c2017', stroke: 'none', sw: 0 } });
+</script>
+
+<div class="page" id="page">
+  <header class="head">
+    <div class="eyebrow">Lesson player, Task 1, Step 1</div>
+    <h1>Lesson player additions, for your approval</h1>
+    <p class="lede"><code>06-lesson.html</code> is approved. The lesson player spec changes or adds the parts below. Each one is shown on the real token values, with the approved 06 version next to it where one exists. Use the switches to look at light and dark, and phone or desktop.</p>
+    <p class="sub">This page loads nothing from the network, so fonts fall back to system faces. The app uses Bricolage Grotesque, IBM Plex Sans, and IBM Plex Mono, so glyph widths will differ a little. The numbered circles on the frames are review marks, not part of the UI.</p>
+  </header>
+
+  <section class="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">What needs your approval</h2>
+    <ol id="ask-list"></ol>
+    <h3>My calls, to confirm or change</h3>
+    <ul id="calls"></ul>
+  </section>
+
+  <div class="controls" role="group" aria-label="View switches">
+    <div class="seg" id="seg-t"><span>Theme</span><button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" id="seg-s"><span>Frames</span><button data-v="both" aria-pressed="true">Both</button><button data-v="phone" aria-pressed="false">Phone</button><button data-v="desktop" aria-pressed="false">Desktop</button></div>
+  </div>
+
+  <div id="sections"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const themeNow = () => document.body.dataset.theme;
+const engKey = () => themeNow() === 'light' ? 'A' : 'B';
+
+/* ================= copy (LESSON_COPY, lesson-player Task 7) ================= */
+const C = {
+  exit: 'Exit lesson (progress is saved)', progress: 'Lesson progress', back: 'Back', skip: 'Skip for now', check: 'Check', cont: 'Continue', finish: 'Finish lesson',
+  saveFailed: "Progress couldn't be saved on this device.", seeGate: 'Step through to the end to continue.', probeGate: 'Reveal the answer to continue.',
+  prev: 'Previous', next: 'Next', right: 'Nice.', wrong: 'Not quite.', missed: 'This one comes back at the end.', againMissed: 'This goes into your review deck.',
+  tryAgain: 'Try again', reveal: 'Reveal a strong answer', covers: 'A strong answer covers', how: 'How did you do?', missedIt: 'Missed it', partly: 'Partly', nailed: 'Nailed it',
+  probeNoted: 'Noted. This probe comes back in your next review.', probeNice: 'Nice. This one stays out of your next review.',
+  saved: 'Saved to your cheat sheet', openCheat: 'Open cheat sheet', common: 'Common questions',
+  built: 'Lesson built', practice: 'Practice done', floor: 'Floor 1 is up. Your first review comes back tomorrow.', practiceNote: "Practice doesn't change your floors.", toPath: 'Back to path',
+  workshop: "This tool opens here once it's built. For now, read the step and continue.",
+  answerNote: 'The right answer is marked. This question comes back in your next review.'
+};
+const LESSON = 'Collisions and load factor';
+
+/* ================= flat figures (06 helpers; text stays at or above 11.5 units on a 360-unit canvas) ================= */
+const V = { ink: 'var(--ink)', muted: 'var(--muted)', acc: 'var(--accent)', card: 'var(--card)', soft: 'var(--soft)', ok: 'var(--ok)', bad: 'var(--bad)' };
+const fig = (w, h, body, cap, cls = '') => `<figure class="fig2 ${cls}" style="max-width:${Math.round(w * 1.25)}px"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${cap}">${body}</svg><figcaption>${cap}</figcaption></figure>`;
+const tx = (x, y, str, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" font-family="var(--font-mono)" font-size="${Math.max(11.5, o.fs || 12)}" font-weight="${o.w || 400}" style="fill:${o.c === V.acc ? 'var(--accent-text)' : (o.c || V.ink)}">${str}</text>`;
+const rc = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 3}" style="fill:${o.fill || V.card};stroke:${o.st || V.ink};stroke-width:${o.sw || 1.5}"/>`;
+const arrowDown = (x, y1, y2, c = V.acc) => `<path d="M${x},${y1} L${x},${y2 - 5}" style="fill:none;stroke:${c};stroke-width:2"/><path d="M${x - 5},${y2 - 7} L${x},${y2} L${x + 5},${y2 - 7} Z" style="fill:${c}"/>`;
+function buckets(x0, y0, n, s, o = {}) {
+  let out = ''; const gap = o.gap ?? 6;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * (s + gap), hot = (o.hot || []).includes(i), ch = (o.items || {})[i] || [];
+    out += rc(x, y0, s, s, { fill: hot ? V.soft : V.card, st: hot ? V.acc : V.ink, sw: hot ? 2.2 : 1.5 });
+    out += tx(x + s / 2, y0 - 6, i, { fs: 11.5, c: V.muted });
+    if (ch[0]) out += tx(x + s / 2, y0 + s / 2 + 4, ch[0], { fs: 11.5, w: 600 });
+    ch.slice(1).forEach((k, j) => {
+      const by = y0 + s + 12 + j * 32, c = hot ? V.acc : V.ink;
+      out += `<line x1="${x + s / 2}" y1="${by - 12}" x2="${x + s / 2}" y2="${by}" style="stroke:${c};stroke-width:2"/>`;
+      out += rc(x + 1, by, s - 2, 20, { st: c }) + tx(x + s / 2, by + 14, k, { fs: 11.5, w: 600 });
+    });
+  }
+  return out;
+}
+function gauge(x, y, w, val, thr, label) {
+  let out = rc(x, y, w, 12, { rx: 6 });
+  if (val != null) out += `<rect x="${x}" y="${y}" width="${w * val}" height="12" rx="6" style="fill:${val > thr ? V.acc : V.ink}"/>`;
+  const t = x + w * thr;
+  out += `<line x1="${t}" y1="${y - 6}" x2="${t}" y2="${y + 18}" style="stroke:${V.ink};stroke-width:2;stroke-dasharray:3 2"/>` + tx(t, y - 10, `resize above ${thr}`, { fs: 11.5, w: 600 });
+  out += tx(x, y + 30, '0', { fs: 11.5, c: V.muted, a: 'start' }) + tx(x + w, y + 30, '1', { fs: 11.5, c: V.muted, a: 'end' });
+  if (label) out += tx(x + w / 2, y + 30, label, { fs: 11.5 });
+  return out;
+}
+const coat = (hx, hy, name, hot, back) => { const c = hot ? V.acc : V.ink; return `
+  <path d="M${hx},${hy} L${hx - 14},${hy + 10} L${hx + 14},${hy + 10} Z" style="fill:none;stroke:${c};stroke-width:1.6;stroke-linejoin:round"/>
+  <path d="M${hx - 14},${hy + 10} L${hx - 5},${hy + 10} L${hx},${hy + 20} L${hx + 5},${hy + 10} L${hx + 14},${hy + 10} L${hx + 20},${hy + 17} L${hx + 22},${hy + 58} L${hx - 22},${hy + 58} L${hx - 20},${hy + 17} Z" style="fill:${back ? V.soft : V.card};stroke:${c};stroke-width:1.7;stroke-linejoin:round"/>
+  <line x1="${hx}" y1="${hy + 20}" x2="${hx}" y2="${hy + 58}" style="stroke:${V.ink};stroke-width:1;opacity:.35"/>
+  ${rc(hx - 18, hy + 28, 36, 18, { rx: 2 })}${tx(hx, hy + 41, name, { fs: 11.5, w: 600 })}`; };
+function figCoats() {
+  let b = `<line x1="10" y1="30" x2="350" y2="30" style="stroke:${V.ink};stroke-width:3;stroke-linecap:round"/>`;
+  for (let i = 0; i < 5; i++) {
+    const x = 38 + i * 70, hot = i === 2;
+    b += tx(x, 20, `hook ${i}`, { fs: 11.5, c: hot ? V.acc : V.muted, w: 600 });
+    b += `<path d="M${x},30 v15 a7,7 0 1 1 -7,7" style="fill:none;stroke:${hot ? V.acc : V.ink};stroke-width:2.6;stroke-linecap:round"/>`;
+    if (i === 0) b += coat(x, 58, 'Mia', false, false);
+    if (i === 3) b += coat(x, 58, 'Leo', false, false);
+    if (i === 2) {
+      b += coat(x, 58, 'Ana', true, false);
+      b += `<path d="M${x},116 v6 a4,4 0 1 1 -4,4" style="fill:none;stroke:${V.acc};stroke-width:2;stroke-linecap:round"/>` + coat(x, 128, 'Ben', true, true);
+      b += tx(x + 34, 160, '← same hook,', { fs: 11.5, c: V.acc, a: 'start', w: 600 }) + tx(x + 34, 175, 'chained on', { fs: 11.5, c: V.acc, a: 'start', w: 600 });
+    }
+  }
+  return fig(360, 196, b, 'Fig. 1 · "Ana" and "Ben" both turn into hook 2');
+}
+function figKeys() {
+  const K = [['cat', 7], ['dog', 12], ['owl', 3], ['elk', 22], ['ant', 9], ['bee', 15], ['yak', 4]], cnt = {};
+  K.forEach(([, h]) => cnt[h % 5] = (cnt[h % 5] || 0) + 1);
+  let b = tx(56, 14, 'key → hash', { fs: 11.5, c: V.muted }) + tx(190, 14, 'mod 5', { fs: 11.5, c: V.muted }) + tx(296, 14, 'bucket', { fs: 11.5, c: V.muted });
+  K.forEach(([k, h], i) => { const y = 26 + i * 30; b += rc(6, y, 100, 22) + tx(56, y + 15, `${k} → ${h}`, { fs: 11.5 }); });
+  for (let j = 0; j < 5; j++) { const y = 26 + j * 42, hot = cnt[j] > 1; b += rc(278, y, 36, 34, { fill: hot ? V.soft : V.card, st: hot ? V.acc : V.ink, sw: hot ? 2.2 : 1.5 }) + tx(296, y + 22, j, { w: 600 }); if (!cnt[j]) b += tx(320, y + 22, 'empty', { fs: 11.5, c: V.muted, a: 'start' }); }
+  K.forEach(([k, h], i) => { const y = 37 + i * 30, j = h % 5, hot = cnt[j] > 1, ty = 43 + j * 42;
+    b += `<path d="M108,${y} L274,${ty}" style="fill:none;stroke:${hot ? V.acc : V.ink};stroke-width:${hot ? 1.8 : 1.2}"/>`; });
+  return fig(360, 240, b, 'Fig. 2 · 7 keys, 5 buckets: 2 and 4 must be shared, 1 stays empty');
+}
+const figCheck = () => fig(360, 138, buckets(4, 20, 8, 38, { items: { 0: ['●'], 1: ['●'], 2: ['●'], 3: ['●'], 5: ['●'], 6: ['●'], 7: ['●'] } }) + gauge(4, 92, 346, null, .75, ''), 'Count them: 8 buckets, 7 items');
+const figTF = () => fig(360, 126, buckets(26, 24, 5, 56, { gap: 8, hot: [2], items: { 0: ['bee'], 2: ['cat', 'dog'], 3: ['owl'] } }), 'Five buckets: "cat" and "dog" share bucket 2', 'mini');
+const figAllOne = () => fig(360, 232, buckets(60, 22, 5, 36, { hot: [2], items: { 2: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'] } }) +
+  tx(226, 120, '6 items,', { fs: 11.5, c: V.acc, w: 600, a: 'start' }) + tx(226, 136, 'one chain', { fs: 11.5, c: V.acc, w: 600, a: 'start' }) + tx(226, 156, '4 buckets empty', { fs: 11.5, c: V.muted, a: 'start' }),
+  'Fig. 5 · The worst case: every key in bucket 2');
+const figResize = () => fig(360, 300,
+  tx(6, 14, 'before: 5 buckets, 4 items', { fs: 11.5, a: 'start', w: 600 }) + buckets(6, 40, 5, 30, { hot: [2], items: { 2: ['cat', 'dog', 'elk'], 3: ['owl'] } }) +
+  gauge(200, 52, 152, .8, .75, '') + tx(276, 96, 'load 0.8', { fs: 11.5 }) +
+  arrowDown(30, 160, 184) + tx(44, 176, 'double, re-place every item', { fs: 11.5, c: V.acc, a: 'start', w: 600 }) +
+  tx(6, 206, 'after: 10 buckets, load 0.4', { fs: 11.5, a: 'start', w: 600 }) + buckets(6, 230, 10, 29, { gap: 5, hot: [2], items: { 2: ['dog', 'elk'], 3: ['owl'], 7: ['cat'] } }),
+  'Fig. 7 · Doubling shortens the chain from 3 to 2');
+function figStory() {   // Behavioral workshop: a story in four parts
+  const parts = [['Situation', 'the scene'], ['Task', 'your job'], ['Action', 'your steps'], ['Result', 'the change']];
+  let b = '';
+  parts.forEach(([t, sub], i) => { const x = 2 + i * 90, hot = i === 2;
+    b += rc(x, 14, 80, 54, { fill: hot ? V.soft : V.card, st: hot ? V.acc : V.ink, sw: hot ? 2.2 : 1.5 }) + tx(x + 40, 38, t, { fs: 12, w: 600 }) + tx(x + 40, 56, sub, { fs: 11.5, c: V.muted });
+    if (i) b += `<path d="M${x - 9},41 L${x - 3},41" style="stroke:${V.ink};stroke-width:1.6"/><path d="M${x - 5},37 L${x - 1},41 L${x - 5},45 Z" style="fill:${V.ink}"/>`; });
+  return fig(360, 82, b, 'Fig. 1 · A story has four parts, and the action is the longest');
+}
+
+/* ================= pieces ================= */
+const pin = (n, r) => `<span class="pin${r === true ? ' r' : r ? ' ' + r : ''}" aria-hidden="true">${n}</span>`;
+const bar = (n, now) => `<ol class="bar" style="--n:${n}" aria-label="${C.progress}">${Array.from({ length: n }, (_, i) => `<li><i class="${i < now ? 'done' : i === now ? 'now' : ''}"></i></li>`).join('')}</ol>`;
+const header = o => `<header class="hd${o.old ? '' : ' ch'}"><button class="x" aria-label="${C.exit}">×</button>${bar(o.n || 9, o.now ?? 0)}${o.old ? `<span class="streak">12 days</span><button class="mode">${themeNow() === 'light' ? 'Dark' : 'Light'}</button>` : (o.hpin ? pin(1) : '')}</header>`;
+const btn = (cls, txt, dis) => `<button class="btn ${cls}"${dis ? ' disabled' : ''}>${txt}</button>`;
+/* the new footer: Back (secondary), status line, Skip for now (quiet), primary */
+const footer = o => `<footer class="ft ch">${o.pin ? pin(o.pin, true) : ''}<div class="st${o.tone ? ' ' + o.tone : ''}" ${o.stId ? `id="${o.stId}"` : ''} aria-live="polite">${o.status || ''}</div>
+  <div class="acts"><span class="back">${btn('secondary', C.back, o.backOff)}</span><span class="grow"></span>${o.skip ? btn('quiet', C.skip) : ''}${btn('primary', o.primary || C.cont, o.primaryOff)}</div></footer>`;
+const footerOld = (fb, primary = C.cont, dis = false, tone = '') => `<footer class="ft old"><div class="fb ${tone}" aria-live="polite">${fb || ''}</div>${btn('primary', primary, dis)}</footer>`;
+const screen = o => `<div class="frame ${o.kind || 'phone'}" ${o.live ? '' : 'inert'} role="group" aria-label="${o.label}"><div class="app">${header(o)}<main class="mn">${o.main}</main>${o.ft}</div>${o.overlay || ''}</div>`;
+const fwrap = (ver, cap, html, wide) => `<div class="fwrap${wide ? ' wide' : ''}"><div class="fcap"><span class="ver ${ver === 'old' ? '' : 'new'}">${ver === 'old' ? 'Approved (06)' : 'New (21)'}</span><span>${cap}</span></div>${html}</div>`;
+const dialog = o => `<div class="scrim"></div><div class="dlg ${o.tone}" role="dialog" aria-label="${o.title}"><div class="in"><svg class="swek" data-vox="swek" data-ok="${o.tone === 'ok' ? 1 : 0}" aria-hidden="true"></svg><div><h2>${o.title}</h2><p>${o.msg}</p>${o.note ? `<p class="muted">${o.note}</p>` : ''}</div></div><div class="cta"><span>${C.cont}</span></div></div>`;
+const choice = (txt, o = {}) => `<button class="choice${o.sel ? ' sel' : ''}${o.res ? ' ' + o.res : ''}${o.fcs ? ' fcs' : ''}${o.cls ? ' ' + o.cls : ''}" aria-pressed="${!!o.sel}"${o.res ? ' disabled' : ''}>${o.badge ? `<span class="bdg">${o.badge}</span>` : ''}<span class="lb">${txt}</span>${o.res ? `<span class="gl" aria-hidden="true">${o.res === 'right' ? '✓' : '✗'}</span><span class="vh">${o.res === 'right' ? 'Right answer' : 'Your answer, not right'}</span>` : ''}</button>`;
+const hintcard = (k, p) => `<div class="card dashed hintcard"><div class="k">${k}</div><p>${p}</p></div>`;
+const hintBtn = t => `<button class="btn secondary hintbtn">${t}</button>`;
+const kick = (t, cls = '') => `<div class="kick ${cls}">${t}</div>`;
+
+/* ================= the approved 06 steps, for the side-by-side frames ================= */
+const MC = ['0.875, and yes, it resizes', '1.14, and yes, it resizes', '0.875, and no, it does not', '7, and no, it does not'];
+const MC_STEM = 'A table has 8 buckets and 7 items. It resizes when the load factor goes above 0.75.';
+const mcMain = (kicker, o = {}) => `${kick(kicker)}<h1>${MC_STEM}</h1>${figCheck()}<p>What's the load factor, and does it resize?</p>
+  <div class="choices">${MC.map((t, i) => choice(t, { sel: o.pick === i && !o.res, res: o.res && (i === 0 ? 'right' : o.pick === i ? 'wrong' : ''), cls: o.res ? '' : '' })).join('')}</div>`;
+const explainMain = (kicker, ch) => `${kick(kicker + (ch ? pin(2, 'i') : ''))}<h1>Why collisions can't be avoided</h1>
+  <p>A hash function turns a key into a number. To use that number as a bucket index, we take it <strong>mod</strong> the number of buckets, so it always lands inside the table.</p>${figKeys()}
+  <p>There are far more possible keys than buckets, so different keys <em>must</em> sometimes land in the same bucket.</p>`;
+const hookMain = () => `${kick('Hash Maps · Lesson 3 of 3' + pin(2, 'i'))}<h1>${LESSON}</h1>${figCoats()}
+  <div class="card analogy"><p><strong>Picture a coat check with 5 hooks.</strong> You hand over your coat, and the attendant turns your name into a hook number. Fast: no searching.</p><p>Then two people get the same hook number. Now what? The attendant clips the second coat's hanger onto the bottom of the first.</p></div>`;
+
+/* ----- See it ----- */
+const SEE = [
+  { note: 'An empty table with 5 buckets. Load factor: 0 / 5 = 0.', items: [] },
+  { note: '"cat" hashes to 7. 7 mod 5 = 2, so it goes in bucket 2. Load factor: 1 / 5 = 0.2.', items: [['cat', 2]] },
+  { note: '"dog" hashes to 12. 12 mod 5 = 2. Collision: bucket 2 now holds a chain of two.', items: [['cat', 2], ['dog', 2]], hot: 2 },
+  { note: '"owl" hashes to 3. Bucket 3 is empty, so no collision. Load factor: 3 / 5 = 0.6.', items: [['cat', 2], ['dog', 2], ['owl', 3]] },
+  { note: '"elk" hashes to 22. 22 mod 5 = 2 again. Finding "elk" now means walking a chain of three.', items: [['cat', 2], ['dog', 2], ['owl', 3], ['elk', 2]], hot: 2 },
+  { note: 'Load factor 4 / 5 = 0.8 is past 0.75, so the table doubles to 10 buckets and everything is re-placed. The longest chain drops from 3 to 2.', items: [['cat', 7], ['dog', 2], ['owl', 3], ['elk', 2]], size: 10 },
+];
+let seeIdx = 2;
+const seeMain = (i, labels, ch) => `${kick('See it')}<h1>Watch a table fill up</h1><p>Each block is one item. Items in the same bucket stack up: that stack is the chain.</p>
+  <svg class="vfig" data-vox="see" data-i="${i}" role="img" aria-label="Hash table buckets with stacked items"></svg>
+  <div class="stepper ${ch ? 'ch' : ''}">${ch ? pin(3) : ''}${btn('secondary', labels[0], i === 0)}<div class="note" aria-live="polite">${SEE[i].note}</div>${btn('secondary', labels[1], i === SEE.length - 1)}</div>`;
+
+/* ----- Check: true or false ----- */
+const TF_STEM = 'Two different keys can never land in the same bucket.';
+const TF_WHY = "Different keys can share a bucket. That's a collision, and every hash map has to handle it.";
+const H1 = 'Count the possible keys and the buckets. Which is bigger?', H2 = 'There are far more possible keys than buckets, so some keys must share a bucket.';
+function tfMainFix(o) {   // marks: the right answer is False
+  const t = { sel: o.pick === 'T', res: '' }, f = { sel: o.pick === 'F', res: '' };
+  if (o.final) { t.res = o.pick === 'T' ? 'wrong' : ''; f.res = 'right'; }
+  if (o.reveal) { t.sel = false; f.sel = false; f.res = 'right'; }
+  return `${kick('Check' + (o.pin ? pin(4, 'i') : ''))}<h1 class="q">${TF_STEM}</h1>${figTF()}
+  ${o.hints >= 1 ? hintcard('Hint 1', H1) : ''}${o.hints >= 2 ? hintcard('Hint 2', H2) : ''}${o.reveal ? hintcard('Answer shown', C.answerNote) : ''}
+  <div class="choices">${choice('True', t)}${choice('False', f)}</div>${o.btn ? hintBtn(o.btn) : ''}`;
+}
+
+/* ----- Check: matching ----- */
+const MT = { L: ['Chaining', 'Open addressing', 'Load factor'], R: ['Items divided by buckets', 'A list in each bucket', 'Try the next free bucket'], ans: { 0: 1, 1: 2, 2: 0 } };   // left index -> right index
+const MT_STEM = 'Match each idea to what it means.';
+const MT_WHY = 'Chaining keeps a list in each bucket. Open addressing tries the next free bucket. Load factor is items divided by buckets.';
+function matchMain(o) {   // o.pairs: {leftIdx: rightIdx}, o.cur: left idx waiting, o.final, o.reveal, o.fcsRow
+  const pairs = o.reveal ? MT.ans : (o.pairs || {}), order = Object.keys(pairs).map(Number);
+  const badge = {}, rbadge = {}; order.forEach((l, n) => { badge[l] = n + 1; rbadge[pairs[l]] = n + 1; });
+  const left = MT.L.map((t, i) => {
+    let res = '';
+    if (o.final || o.reveal) res = pairs[i] === MT.ans[i] ? 'right' : 'wrong';
+    const sel = o.cur === i;
+    const row = `<li>${choice(t, { sel, res, badge: badge[i], cls: 'mi', fcs: o.fcsRow === i })}${o.fcsRow === i ? `<label class="rowsel"><span>Match for ${t}</span><select aria-label="Match for ${t}"><option>Choose a match</option>${MT.R.map((r, j) => `<option${pairs[i] === j ? ' selected' : ''}>${r}</option>`).join('')}</select></label>` : ''}</li>`;
+    return row;
+  }).join('');
+  const right = MT.R.map((t, j) => `<li>${choice(t, { badge: rbadge[j], cls: 'mi', res: '' })}</li>`).join('');
+  const wrongRows = (o.final) ? MT.L.map((t, i) => pairs[i] !== MT.ans[i] ? `<div class="pairline"><b>${t}</b> goes with <b>${MT.R[MT.ans[i]]}</b></div>` : '').join('') : '';
+  return `${kick('Check' + (o.pin ? pin(4, 'i') : ''))}<h1 class="q">${MT_STEM}</h1>
+  ${fig(360, 124, buckets(20, 22, 5, 52, { gap: 14, items: { 0: ['bee'], 1: ['cat', 'dog'], 3: ['owl'] }, hot: [1] }), 'A list in each bucket, or the next free one?', 'mini')}
+  ${o.reveal ? hintcard('Answer shown', C.answerNote) : ''}
+  <div class="match" role="group" aria-label="${MT_STEM}"><ul class="mcol">${left}</ul><ul class="mcol">${right}</ul></div>
+  ${wrongRows ? `<div class="card dashed rm"><div class="k">Right match</div>${wrongRows}</div>` : ''}${o.btn ? hintBtn(o.btn) : ''}`;
+}
+
+/* ----- Probe ----- */
+const PQ = '"What happens if every key hashes to the same bucket?"';
+const probeBase = (kicker, body) => `${kick(kicker)}<h1 class="q">${PQ}</h1>${figAllOne()}${body}`;
+const probeOld = () => probeBase('The interviewer asks', `<div class="card reveal"><p><strong>Every lookup walks one long chain, so it's O(n) instead of O(1) on average.</strong></p>
+  <p>Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't pick colliding keys on purpose; or, like Java's HashMap, turn a very long chain into a small balanced tree so the worst case becomes O(log n).</p>
+  <p class="muted" style="margin:0">Strong answers name the complexity change and at least one defense.</p></div>
+  <div class="chips" style="margin-top:12px;align-items:center"><span class="muted" style="font-size:14px">How did you do?</span><button class="chip">Missed it</button><button class="chip">Partly</button><button class="chip">Nailed it</button></div>`);
+const probeNew = o => probeBase('The interviewer asks', o.revealed ? `<div class="card reveal"><p><strong>Every lookup walks one long chain, so it's O(n) instead of O(1) on average.</strong></p>
+  <p>Ways to defend against it: use a good hash function; randomize the hash seed so attackers can't pick colliding keys on purpose; or, like Java's HashMap, turn a very long chain into a small balanced tree so the worst case becomes O(log n).</p>
+  <div class="covers"><div class="k">${C.covers}${pin(5, 'i')}</div><ul><li>The cost changes from O(1) on average to O(n).</li><li>At least one defense: a good hash, a random seed, or a tree for long chains.</li></ul></div></div>
+  <div class="rate" role="group" aria-labelledby="rl"><span class="rl" id="rl">${C.how}</span><div class="chips">
+  <button class="chip${o.sel === 'missed' ? ' sel' : ''}" aria-pressed="${o.sel === 'missed'}">${o.sel === 'missed' ? '<span class="ck">✓</span>' : ''}${C.missedIt}</button>
+  <button class="chip${o.sel === 'partly' ? ' sel' : ''}" aria-pressed="${o.sel === 'partly'}">${o.sel === 'partly' ? '<span class="ck">✓</span>' : ''}${C.partly}</button>
+  <button class="chip${o.sel === 'nailed' ? ' sel' : ''}" aria-pressed="${o.sel === 'nailed'}">${o.sel === 'nailed' ? '<span class="ck">✓</span>' : ''}${C.nailed}</button></div></div>`
+  : `<p>Think about your answer first, then reveal.</p>${btn('secondary', C.reveal)}`);
+
+/* ----- Rule of thumb ----- */
+const FAQ = [['Why take the hash mod the number of buckets?', 'The hash can be any large number. Mod squeezes it into the range 0 to buckets - 1, so it\'s always a valid index.'],
+  ['Is a hash map lookup always O(1)?', 'On average, yes. In the worst case (everything in one bucket) it\'s O(n). Interviewers like hearing you say "average O(1)".'],
+  ['Is a resize slow?', 'That one insert is O(n), because every item is re-placed. Spread over all the inserts before it, the average stays O(1). This is called amortized cost.']];
+const ruleCard = `<div class="card heur"><div class="kick muted" style="margin-top:0">Hash Maps</div><div class="rule">More than about 3/4 full? Grow the table.</div><p>Doubling the size on each resize keeps the average insert O(1), even though a single resize is O(n).</p></div>`;
+const ruleOld = () => `${kick('Rule of thumb')}${ruleCard}${figResize()}${btn('secondary', 'Save to my cheat sheet')}<h2 class="sh">${C.common}</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}`;
+const ruleNew = () => `${kick('Rule of thumb')}${ruleCard.replace('<div class="kick muted" style="margin-top:0">Hash Maps</div>', '<div class="kick muted" style="margin-top:0">Hash Maps</div>')}${figResize()}
+  <div class="saved ch">${pin(6, true)}<span class="ok"><span aria-hidden="true">✓</span>${C.saved}</span><a class="btn secondary" href="#rule" onclick="return false">${C.openCheat}</a></div>
+  <h2 class="sh">${C.common}</h2>${FAQ.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}</summary><p>${a}</p></details>`).join('')}`;
+
+/* ----- Workshop ----- */
+const workshopMain = () => `${kick('Workshop')}<h1>Tell your first story</h1><p>Pick one project you are proud of. A good story names what was going on, your job, what you did, and what changed.</p>${figStory()}
+  <div class="card ws ch">${pin(9)}<span class="wi" aria-hidden="true">+</span><p style="margin:0;font-size:15px">${C.workshop}</p></div>`;
+
+/* ----- Finish ----- */
+const finishMain = (o) => `<div class="done-wrap">${o.old ? kick(C.built) : kick((o.practice ? C.practice : C.built) + (o.practice ? pin(7, 'i') : ''))}<h1>${LESSON}</h1>
+  <svg class="vfig" data-vox="isle" role="img" aria-label="The Hash Maps island with the new building and Swek"></svg>
+  <p>${o.practice ? C.practiceNote : C.floor}</p><p class="muted">1 rule saved to your cheat sheet · Hash Maps: 3 of 3 built</p></div>`;
+const finishFt = () => `<footer class="ft fin ch">${btn('primary', C.toPath)}</footer>`;
+
+/* ================= sections ================= */
+const ASK = [
+  ['Header and footer', 'No streak and no theme switch in the header. The footer gets Back, a status line, a quiet Skip for now, and the primary button.'],
+  ['Kickers', '"Explain" without "1 of 2", since step counts are ruled out. The Hook keeps "Hash Maps · Lesson 3 of 3".'],
+  ['See it stepper', 'Previous and Next, so they stop reading like the footer\'s Back.'],
+  ['Check in true or false and matching', 'Before and after Check, the hints under the question, the revealed answer, and the right match shown for a wrong pair.'],
+  ['Probe', 'The "A strong answer covers" list, the rating chips with one selected, and the two confirmation lines.'],
+  ['Rule step', '"Saved to your cheat sheet" with an Open cheat sheet link, replacing the Save button.'],
+  ['The finish screen in Practice', '"Practice done" and the Practice note.'],
+  ['The status line and the Workshop placeholder', 'When progress can\'t be saved, and the card a Workshop step shows until its tool is built.']
+];
+const CALLS = [
+  'Back stays in the footer on the first step, disabled, so nothing shifts. Skip for now only appears on an unanswered Check, Build, or Again.',
+  'The status line sits above the buttons on a phone and inline between Back and Skip on desktop. On a phone it keeps its line, so the buttons never jump when it fills.',
+  'After a Check, Skip for now leaves and Continue takes the primary place.',
+  'In matching, marks go on the left items. Any wrong pair gets a "Right match" card under the columns. The right-hand items keep only their pair number.',
+  'The per-row select for matching (keyboard and screen readers) stays hidden until a row has focus, then appears under that row.',
+  'The selected rating chip uses the same inner ring as a selected choice, plus a check mark, so color is never the only signal.',
+  'The probe\'s answer figure is unchanged from 06 and left out here to keep the frames short.',
+  'In Practice the finish screen keeps the same island and Swek, and only the heading and the note change.'
+];
+const sec = (n, title, sub, body, extra = '') => `<section id="s${n}" aria-labelledby="h${n}"><h2 id="h${n}"><span class="num" aria-hidden="true">${n}</span>${title}</h2><p class="sub">${sub}</p>${body}${extra}</section>`;
+const ROW = (inner, s = 'phone') => `<div class="row" data-s="${s}">${inner}</div>`;
+
+function buildSections() {
+  const out = [];
+  const A = Array.from({ length: 1 });
+
+  /* 1 header and footer */
+  const mcOld = screen({ old: true, now: 4, label: 'Approved Check step', main: mcMain('Check'), ft: footerOld('', C.check, true) });
+  const mcNew = screen({ hpin: true, now: 4, label: 'New Check step', main: mcMain('Check'), ft: footer({ skip: true, primary: C.check, primaryOff: true, pin: 1 }) });
+  const strips = [
+    ['First step: Back is there but off', { backOff: true }, 0],
+    ['A reading step', {}, 1],
+    ['Check, nothing picked yet', { skip: true, primary: C.check, primaryOff: true }, 4],
+    ['Check, an answer picked', { skip: true, primary: C.check }, 4],
+    ['Check answered (the sheet was closed with Esc)', {}, 4],
+    ['Again step, nothing picked yet', { skip: true, primary: C.check, primaryOff: true }, 9],
+    ['Last step', { primary: C.finish }, 8]
+  ];
+  const stripHtml = strips.map(([cap, f, now]) => fwrap('new', cap, `<div class="frame phone" inert style="min-height:0;flex:none"><div class="app">${header({ now, n: now === 9 ? 10 : 9 })}${footer(f)}</div></div>`)).join('');
+  out.push(sec(1, 'Header and footer',
+    'The header keeps Exit and the step bar. The streak count and the theme switch are gone for the MVP. The footer gets Back (secondary), the status line, Skip for now (quiet, only on an unanswered Check, Build, or Again), and the primary button.',
+    ROW(fwrap('old', 'Header with streak and theme switch. The footer has a hint line and one button.', mcOld) + fwrap('new', 'Same Check step. Exit and the bar only. Back, Skip for now, and Check.', mcNew)) +
+    `<p class="sub" style="margin-top:22px">The footer in each state the player uses:</p>` + ROW(stripHtml)));
+
+  /* 2 kickers */
+  const exOld = screen({ old: true, now: 1, label: 'Approved Explain step', main: explainMain('Explain · 1 of 2'), ft: footerOld('') });
+  const exNew = screen({ now: 1, label: 'New Explain step', main: explainMain('Explain', true), ft: footer({}) });
+  const hkNew = screen({ now: 0, label: 'New Hook step', main: hookMain(), ft: footer({ backOff: true }) });
+  const KT = [['Hook', 'Hash Maps · Lesson 3 of 3 (the lesson\'s place in its unit)', 'Hook'], ['Explain', 'Explain', 'Explain'], ['See it', 'See it', 'See it'], ['Check', 'Check', 'Check'], ['Again', 'One more time', 'Again'], ['Build', 'Build', 'Build'],
+    ['Worked example', 'Worked example', 'Worked example'], ['Probe', 'The interviewer asks', 'Probe'], ['Rule of thumb', 'The unit title, for example Hash Maps (on the rule card)', 'Rule of thumb'], ['Workshop', 'Workshop', 'Workshop']];
+  out.push(sec(2, 'Kickers',
+    'CLAUDE.md rules out step-count meta lines, so "Explain · 1 of 2" becomes "Explain". The Hook keeps "Hash Maps · Lesson 3 of 3", because that is the lesson\'s place in its unit, not a step count. The step bar already shows where you are.',
+    ROW(fwrap('old', 'Kicker with a step count.', exOld) + fwrap('new', 'Kicker only.', exNew) + fwrap('new', 'The Hook keeps its unit line.', hkNew)) +
+    `<p class="sub" style="margin-top:22px">Every kicker and step label (the label is what the step bar announces):</p><div data-s="phone"><table class="kt"><thead><tr><th>Step</th><th>Kicker on screen</th><th>Step label</th></tr></thead><tbody>${KT.map(([a, b, c]) => `<tr><td>${a}</td><td class="m">${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`));
+
+  /* 3 see it */
+  const seeOld = screen({ old: true, now: 3, label: 'Approved See it step', main: seeMain(2, ['Back', 'Next']), ft: footerOld(C.seeGate, C.cont, true) });
+  const seeNew = screen({ now: 3, live: true, label: 'New See it step (interactive)', main: seeMain(seeIdx, [C.prev, C.next], true), ft: footer({ status: C.seeGate, primaryOff: true, stId: 'see-st' }) });
+  out.push(sec(3, 'See it stepper',
+    'The buttons that step through the figure become Previous and Next, so they can\'t be confused with the footer\'s Back. Until the last frame, Continue is off and the status line says why. The new frame is live: step to the end to watch Continue turn on.',
+    ROW(fwrap('old', 'Stepper buttons read Back and Next.', seeOld) + fwrap('new', 'Previous and Next. Try it.', seeNew))));
+
+  /* 4 check */
+  const tfFt = o => footer(o);
+  const tfDlgRight = dialog({ tone: 'ok', title: C.right, msg: TF_WHY });
+  const tfDlgWrong = dialog({ tone: 'bad', title: C.wrong, msg: TF_WHY, note: C.missed });
+  const F = (cap, o, ver = 'new') => fwrap(ver, cap, screen(Object.assign({ now: 4, label: cap }, o)));
+  const tf = [
+    F('True or false, before: a hint is available', { main: tfMainFix({ pin: true, btn: 'Need a hint?' }), ft: tfFt({ skip: true, primary: C.check, primaryOff: true, pin: 1 }) }),
+    F('Hints open, False picked', { main: tfMainFix({ hints: 2, pick: 'F', btn: 'Show the answer' }), ft: tfFt({ skip: true, primary: C.check }) }),
+    F('Right: the sheet opens with a built block under Swek', { main: tfMainFix({ pick: 'F', final: true }), ft: tfFt({}), overlay: tfDlgRight }),
+    F('Wrong: the sheet adds the "comes back" note', { main: tfMainFix({ pick: 'T', final: true }), ft: tfFt({}), overlay: tfDlgWrong }),
+    F('Wrong, sheet closed with Esc or a tap outside: marks stay, Continue is in the footer', { main: tfMainFix({ pick: 'T', final: true }), ft: tfFt({}) }),
+    F('Answer revealed after the second hint: no sheet, no pick, the answer marked', { main: tfMainFix({ hints: 2, reveal: true }), ft: tfFt({}) })
+  ];
+  const mt = [
+    F('Matching, before: "Chaining" is waiting for a match', { main: matchMain({ pin: true, cur: 0, pairs: {}, btn: 'Need a hint?' }), ft: tfFt({ skip: true, primary: C.check, primaryOff: true }) }),
+    F('Matching, all paired: pairs share a number badge', { main: matchMain({ pairs: { 0: 2, 1: 1, 2: 0 }, btn: 'Need a hint?' }), ft: tfFt({ skip: true, primary: C.check }) }),
+    F('Matching, right', { main: matchMain({ pairs: MT.ans, final: true }), ft: tfFt({}), overlay: dialog({ tone: 'ok', title: C.right, msg: MT_WHY }) }),
+    F('Matching, wrong, sheet closed: each wrong pair shows its right match', { main: matchMain({ pairs: { 0: 2, 1: 1, 2: 0 }, final: true }), ft: tfFt({}) }),
+    F('Matching, answer revealed', { main: matchMain({ reveal: true }), ft: tfFt({}) }),
+    F('Matching by keyboard: a row\'s select appears when it has focus', { main: matchMain({ pairs: { 0: 1 }, fcsRow: 1 }), ft: tfFt({ skip: true, primary: C.check, primaryOff: true }) })
+  ];
+  out.push(sec(4, 'Check: true or false and matching',
+    'The answer is final once Check is pressed. A right answer opens the sheet with Swek on a built block, a wrong one on an empty lot. Esc or a tap outside closes the sheet and leaves the marks on screen. The two hints sit under the question, and the second hint button shows the answer. Marks use the Choice states from exploration 11: a check or a cross, never color alone.',
+    ROW(fwrap('old', 'The approved Check step (multiple choice), for the layout these formats join.', screen({ old: true, now: 4, label: 'Approved Check', main: mcMain('Check', { pick: 2 }), ft: footerOld('', C.check, false) })) + tf.slice(0, 2).join('')) +
+    `<p class="sub" style="margin-top:22px">True or false, after Check, and revealed:</p>` + ROW(tf.slice(2).join('')) +
+    `<p class="sub" style="margin-top:22px">Matching: tap an idea, then its meaning. Paired items share a number.</p>` + ROW(mt.join(''))));
+
+  /* 5 probe */
+  const pbOld = screen({ old: true, now: 7, label: 'Approved Probe', main: probeOld(), ft: footerOld('Saved to your review deck.', C.cont, false, 'ok') });
+  const pbPre = screen({ now: 7, label: 'Probe before reveal', main: probeNew({}), ft: footer({ status: C.probeGate, primaryOff: true }) });
+  const pbPartly = screen({ now: 7, label: 'Probe, Partly', main: probeNew({ revealed: true, sel: 'partly' }), ft: footer({ status: C.probeNoted, tone: 'ok' }) });
+  const pbNailed = screen({ now: 7, label: 'Probe, Nailed it', main: probeNew({ revealed: true, sel: 'nailed' }), ft: footer({ status: C.probeNice, tone: 'ok' }) });
+  out.push(sec(5, 'Probe',
+    'The model answer is followed by a short list of what a strong answer covers, so you can rate yourself against it. Missed it and Partly send the probe to your next review, and Nailed it doesn\'t. The footer line says which.',
+    ROW(fwrap('old', 'The reveal ends in one muted sentence. The line says "Noted" for Missed it and "Saved to your review deck" for the other two, Nailed it included.', pbOld) + fwrap('new', 'Before the reveal: Continue waits.', pbPre) + fwrap('new', 'Partly selected.', pbPartly) + fwrap('new', 'Nailed it selected.', pbNailed))));
+
+  /* 6 rule */
+  const ruOld = screen({ old: true, now: 8, label: 'Approved Rule step', main: ruleOld(), ft: footerOld('', C.finish) });
+  const ruNew = screen({ now: 8, live: true, label: 'New Rule step', main: ruleNew(), ft: footer({ primary: C.finish }) });
+  out.push(sec(6, 'Rule step',
+    'The rule is saved to the cheat sheet by itself when you reach the step, so the Save button goes. In its place a line says it is saved, with a link to the cheat sheet. The common questions stay as they were.',
+    ROW(fwrap('old', 'A Save to my cheat sheet button.', ruOld) + fwrap('new', 'Saved already, with a way to open it.', ruNew))));
+
+  /* 7 finish */
+  const fnOld = screen({ old: true, now: 9, label: 'Approved finish', main: finishMain({ old: true }), ft: footerOld('', C.toPath) });
+  const fnNew = screen({ now: 9, label: 'New finish', main: finishMain({}), ft: finishFt() });
+  const fnPr = screen({ now: 9, label: 'Finish in Practice', main: finishMain({ practice: true }), ft: finishFt() });
+  out.push(sec(7, 'The finish screen in Practice',
+    'Replaying a built lesson ends on the same screen with a different heading and note, because nothing about your floors changes. The first run is unchanged except for the header and footer.',
+    ROW(fwrap('old', 'First run.', fnOld) + fwrap('new', 'First run, new header and footer.', fnNew) + fwrap('new', 'Practice.', fnPr))));
+
+  /* 8 status line */
+  const stFail = screen({ now: 2, label: 'Status line, save failed', main: explainMain('Explain'), ft: footer({ status: C.saveFailed, pin: 8 }) });
+  const stGate = screen({ now: 3, live: false, label: 'Status line, gate', main: seeMain(5, [C.prev, C.next]), ft: footer({ status: '', primary: C.cont }) });
+  out.push(sec(8, 'The status line when progress can\'t be saved',
+    'When a save fails, the lesson keeps playing from this session\'s results. A quiet line in the footer says so, in the same place the gate text and the probe confirmations use. It is a polite live region, not an alert, and it never blocks Continue.',
+    ROW(fwrap('new', 'The save failed. Continue still works.', stFail) + fwrap('new', 'The line is empty when there is nothing to say, and keeps its height.', stGate))));
+
+  /* 9 workshop */
+  const wsNew = screen({ now: 8, label: 'Workshop placeholder', main: workshopMain(), ft: footer({}) });
+  out.push(sec(9, 'The Workshop placeholder',
+    'Workshop steps (the guided mock, the story builder, the research checklist) get their tools later. Until then the step reads normally and shows a dashed card that says so. It is quiet on purpose, not an error.',
+    ROW(fwrap('new', 'A Workshop step before its tool exists.', wsNew))));
+
+  /* desktop */
+  const dOld = screen({ kind: 'desktop', old: true, now: 4, label: 'Approved Check on desktop', main: mcMain('Check', { pick: 2, res: true }), ft: footerOld('', C.cont), overlay: dialog({ tone: 'bad', title: C.wrong, msg: 'Load factor is items divided by buckets: 7 ÷ 8 = 0.875. That is above 0.75, so it resizes.', note: C.missed }) });
+  const dNew = screen({ kind: 'desktop', now: 4, label: 'New Check on desktop', main: tfMainFix({ pick: 'T', final: true, pin: true }), ft: footer({ pin: 1 }), overlay: dialog({ tone: 'bad', title: C.wrong, msg: TF_WHY, note: C.missed }) });
+  const dMatch = screen({ kind: 'desktop', now: 4, label: 'Matching on desktop', main: matchMain({ pairs: { 0: 2, 1: 1, 2: 0 }, final: true }), ft: footer({}) });
+  const dRule = screen({ kind: 'desktop', now: 8, label: 'New Rule step on desktop', main: ruleNew(), ft: footer({ primary: C.finish }) });
+  const dFin = screen({ kind: 'desktop', now: 9, label: 'Finish in Practice on desktop', main: finishMain({ practice: true }), ft: finishFt() });
+  const dSee = screen({ kind: 'desktop', now: 3, label: 'New See it on desktop', main: seeMain(2, [C.prev, C.next]), ft: footer({ status: C.seeGate, primaryOff: true }) });
+  const drow = x => `<div class="row" data-s="desktop" style="margin-top:20px"><div class="scroll-x" style="width:100%">${x}</div></div>`;
+  out.push(sec(10, 'Desktop',
+    'The lesson has no app navigation, so the screen is one column, at most 760px wide and centered. The footer is a single row: Back, the status line, Skip for now, and the primary button. The sheet becomes a centered dialog.',
+    `<div data-s="desktop">${[
+      ['old', 'Approved: Check answered wrong, with the dialog.', dOld], ['new', 'New: true or false answered wrong. Same dialog, new header and footer.', dNew],
+      ['new', 'Matching, wrong, sheet closed.', dMatch], ['new', 'See it, waiting at the gate.', dSee], ['new', 'Rule step.', dRule], ['new', 'Finish, in Practice.', dFin]
+    ].map(([v, c, h]) => `<div class="fwrap wide" style="margin-top:22px;width:100%"><div class="fcap"><span class="ver ${v === 'old' ? '' : 'new'}">${v === 'old' ? 'Approved (06)' : 'New (21)'}</span><span>${c}</span></div><div class="scroll-x">${h}</div></div>`).join('')}</div>`));
+  return out.join('');
+}
+
+/* ================= voxel figures (the approved engine, re-run on theme changes) ================= */
+function drawSee(svg, i) {
+  const k = engKey(), s = SEE[i], n = s.size || 5, v = [], labels = [], stack = {}, u = 34;
+  for (let a = 0; a < n; a++) v.push({ x: a, y: 0, z: 0, t: s.hot === a ? 'lot' : 'base' });
+  s.items.forEach(([key, b]) => { const z = (stack[b] = (stack[b] || 0) + 1); v.push({ x: b, y: 0, z, t: s.hot === b ? 'current' : 'learned' }); labels.push([key, b, z]); });
+  render(svg, v, TH[k], u, { pad: .5 });
+  const ink = k === 'A' ? '#ffffff' : '#fff4dc', halo = k === 'A' ? '#0e1866' : '#120c09';
+  labels.forEach(([key, b, z]) => { const p = P(b + .5, 1, z + .45, u);
+    svg.insertAdjacentHTML('beforeend', `<text x="${f1(p[0])}" y="${f1(p[1] + 4)}" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="${ink}" stroke="${halo}" stroke-width="3" paint-order="stroke" transform="skewY(30) translate(0 ${f1(-p[0] * Math.tan(Math.PI / 6))})">${key}</text>`); });
+  for (let a = 0; a < n; a++) { const p = P(a + .5, 1.15, 0, u); svg.insertAdjacentHTML('beforeend', `<text x="${f1(p[0])}" y="${f1(p[1] + 14)}" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="${s.hot === a ? 600 : 400}" fill="currentColor">${a}</text>`); }
+}
+function paintVox() {
+  const k = engKey(), th = TH[k];
+  document.querySelectorAll('svg[data-vox]').forEach(svg => {
+    const kind = svg.dataset.vox;
+    if (kind === 'swek') render(svg, [{ x: 0, y: 0, z: 0, t: svg.dataset.ok === '1' ? 'learned' : 'lot' }, { x: 0, y: 0, z: 1, t: 'robot' }], th, 26, { pad: .25 });
+    else if (kind === 'see') drawSee(svg, +svg.dataset.i);
+    else if (kind === 'isle') {
+      const v = [];
+      for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) v.push({ x, y, z: -1, t: 'cliff' in th.styles ? 'cliff' : 'base' }, { x, y, z: 0, t: (x === 0 && y === 2) || (x === 2 && y === 0) ? 'park' : 'base' });
+      [[0, 2], [1, 2], [2, 1]].forEach(([x, h]) => { for (let z = 1; z <= h; z++) v.push({ x, y: 1, z, t: z < h ? 'floor' : 'roof' }); });
+      v.push({ x: 2, y: 1, z: 2, t: 'robot' });
+      render(svg, v, th, 40, { pad: .4 });
+    }
+  });
+}
+
+/* ================= the live See it frame ================= */
+function wireSee() {
+  const f = document.querySelector('.frame[aria-label^="New See it step (interactive)"]'); if (!f) return;
+  const [prev, next] = f.querySelectorAll('.stepper .btn'), note = f.querySelector('.note'), svg = f.querySelector('svg[data-vox="see"]');
+  const st = f.querySelector('#see-st'), go = f.querySelector('.btn.primary');
+  const upd = () => { drawSee(svg, seeIdx); svg.dataset.i = seeIdx; note.textContent = SEE[seeIdx].note; prev.disabled = seeIdx === 0; next.disabled = seeIdx === SEE.length - 1;
+    const end = seeIdx === SEE.length - 1; go.disabled = !end; st.textContent = end ? '' : C.seeGate; };
+  prev.onclick = () => { seeIdx = Math.max(0, seeIdx - 1); upd(); };
+  next.onclick = () => { seeIdx = Math.min(SEE.length - 1, seeIdx + 1); upd(); };
+  upd();
+}
+
+/* ================= page ================= */
+function render_() {
+  $('#sections').innerHTML = buildSections();
+  paintVox(); wireSee();
+}
+$('#ask-list').innerHTML = ASK.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('');
+$('#calls').innerHTML = CALLS.map(t => `<li>${t}</li>`).join('');
+const params = new URLSearchParams(location.search);
+if (params.get('theme') === 'dark' || (!params.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.body.dataset.theme = 'dark';
+if (params.get('frames')) document.body.dataset.sv = params.get('frames');
+function syncSeg() {
+  document.querySelectorAll('#seg-t button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === themeNow())));
+  document.querySelectorAll('#seg-s button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === document.body.dataset.sv)));
+}
+document.querySelectorAll('#seg-t button').forEach(b => b.onclick = () => { document.body.dataset.theme = b.dataset.v; syncSeg(); render_(); });
+document.querySelectorAll('#seg-s button').forEach(b => b.onclick = () => { document.body.dataset.sv = b.dataset.v; syncSeg(); });
+syncSeg(); render_();
+})();
+</script>
+</body>
+</html>

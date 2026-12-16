@@ -70,7 +70,7 @@ describe('content build CLI', () => {
     const lines = result.stdout.trim().split('\n');
     expect(lines.at(-1)).toBe('content: 1 path, 1 course, 1 unit, 1 lesson, 15 questions, 0 mocks');
     expect(lines.slice(0, -1).every((line) => / warning: /.test(line))).toBe(true);
-    expect(readdirSync(out).sort()).toEqual(['.swk-generated', 'catalog.ts', 'faq.ts', 'figure-refs.ts', 'lessons', 'loaders.ts', 'pools']);
+    expect(readdirSync(out).sort()).toEqual(['.swk-generated', 'catalog.ts', 'faq.ts', 'figure-refs.ts', 'lessons', 'loaders.ts', 'pools', 'rules.ts']);
   });
 
   it('says what is wrong when the content folder is missing or empty, without crashing', () => {

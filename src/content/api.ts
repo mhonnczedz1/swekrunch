@@ -109,6 +109,7 @@ export function createContentApi(catalog: Catalog, loaders: ContentLoaders): Con
     loadQuestionPool,
     loadMock,
     loadFaq: () => loaders.faq(),
+    loadRules: () => loaders.rules(),
     loadLessonFigures,
   };
 }

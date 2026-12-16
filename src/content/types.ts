@@ -1,6 +1,6 @@
 // The shapes the content build produces. Plain Node loads this file, so it holds `import type` only.
 import type { LessonFigures } from './figures.ts';
-import type { CommonQuestion, Concept, Course, Faq, Id, Lesson, Mock, Path, PoolQuestion, Unit } from './schema/index.ts';
+import type { CommonQuestion, Concept, Course, Faq, Id, Inline, Lesson, Mock, Path, PoolQuestion, Unit } from './schema/index.ts';
 
 /** A question as the review pool holds it: a check step (`from: 'check'`, `id` is the step ID) or a pool entry. */
 export type LessonQuestion = PoolQuestion & { lessonId: Id; from: 'check' | 'pool' };
@@ -74,6 +74,9 @@ export type FaqIndex = {
   lessons: (CommonQuestion & { lessonId: Id; courseId: Id; unitId: Id })[];
 };
 
+/** One rule of thumb (a lesson's `rule` step), for the cheat sheet. */
+export type RuleEntry = { id: Id; lessonId: Id; courseId: Id; unitId: Id; text: Inline; spot: boolean };
+
 export type PoolScope = { kind: 'lesson' | 'unit' | 'course'; id: Id } | { kind: 'all' };
 
 export type ContentLoaders = {
@@ -82,6 +85,8 @@ export type ContentLoaders = {
   pool: Record<Id, () => Promise<LessonQuestion[]>>;
   mock: Record<Id, () => Promise<Mock>>;
   faq: () => Promise<FaqIndex>;
+  /** Every rule step, in path order, then step order. */
+  rules: () => Promise<RuleEntry[]>;
   /** Only lessons that have a `figures.tsx`. */
   figures: Record<Id, () => Promise<LessonFigures>>;
 };
@@ -98,6 +103,7 @@ export type ContentApi = {
   loadQuestionPool(scope: PoolScope): Promise<LessonQuestion[]>;
   loadMock(id: Id): Promise<Mock>;
   loadFaq(): Promise<FaqIndex>;
+  loadRules(): Promise<RuleEntry[]>;
   /** `{}` for a lesson with no `figures.tsx`. */
   loadLessonFigures(lessonId: Id): Promise<LessonFigures>;
 };

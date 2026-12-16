@@ -130,7 +130,7 @@ docs/design/explorations/21-lesson-additions.html
 
 **Files:** create `docs/design/explorations/21-lesson-additions.html`.
 
-- [ ] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch. Show the approved 06 version next to each change where one exists:
+- [x] **Step 1: Build the mockup** on the design-system Task 1 token values, in a phone frame (390 wide) and a desktop frame, with a light and dark switch. Show the approved 06 version next to each change where one exists:
   - **Header and footer:** Exit, the step bar, no streak or theme toggle. The footer has Back (secondary), the status line, Skip for now (quiet, on an unanswered Check, Build, or Again), and the primary button.
   - **Kickers:** "Explain" without "· 1 of 2", since `CLAUDE.md` rules out step-count meta lines (recommended), next to the approved one. The Hook keeps "Hash Maps · Lesson 3 of 3", which is the lesson's place in its unit.
   - **See it stepper:** "Previous" and "Next", so they don't read like the footer's Back.
@@ -139,8 +139,8 @@ docs/design/explorations/21-lesson-additions.html
   - **Rule step:** "Saved to your cheat sheet" with an "Open cheat sheet" link, replacing the Save button (the spec saves automatically).
   - **The finish screen in Practice:** "Practice done" and the Practice note.
   - **The status line** when progress can't be saved, and the **Workshop placeholder** card.
-- [ ] **Step 2 (user): Get the approval.** Record it here, with any changes. **Tasks 6, 7, 8, 10, and 11 don't build these parts before it's recorded.**
-- [ ] **Step 3:** commit `docs(design): lesson player additions mockup`.
+- [x] **Step 2 (user): Get the approval.** Approved by the lead as proxy (2026-12-16), with no changes. Rulings: leaving out the probe answer figure is fine; matching marks on the left items plus the "Right match" card are fine; replacing the "Saved to your review deck" line is fine. Tasks 6, 7, 8, 10, and 11 may build these parts.
+- [x] **Step 3:** commit `docs(design): lesson player additions mockup`.
 
 ### Task 2: The `lessonRuns` view
 
@@ -355,14 +355,14 @@ export function QuestionView(props: {
 - **True or false:** two `Choice` buttons, "True" then "False" (not shuffled).
 - **Matching:** left items in authored order. The right side is in `seededOrder`. Tap a left item (it shows as pressed), then a right one, to pair them. Paired items share a number badge, so color isn't the only signal. Tapping a paired left item unpairs it. For keyboard and screen readers, each left row also has a `<select aria-label="Match for <left text>">` listing "Choose a match" and the right items. Choosing a right item already used moves it. Once final, each row is marked right or wrong, and a wrong row shows its right match.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `seededOrder(4, 'q:1')` is the same on every call and is a permutation of 0 to 3. Over the seeds `a:1`, `b:1`, and `c:1`, at least two orders differ.
   - `grade`: choice right and wrong (with the picked option's `why`). True or false. Match with one wrong pair gives `wrongPairs: [i]`. `isComplete` is false for a partial match. `answerOf` for a 3-pair match is `{ '0': '0', '1': '1', '2': '2' }`.
   - `QuestionView`: choice options appear in `seededOrder`, a click calls `onResponse` with the option ID, and with `final` the right option has `result="right"`, the wrong pick `result="wrong"`, and every button is disabled. True or false: `aria-pressed` follows `response`. Match: tapping left 0 then a right item calls `onResponse({ '0': <its index> })`, the select does the same, and choosing a used right item moves it. With `revealed`, the right answer is marked with no pick.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/questions`. Expected: FAIL.
-- [ ] **Step 3:** implement, with the styles approved in `21-lesson-additions.html`.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(questions): choice, true or false, and matching views`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/questions`. Expected: FAIL.
+- [x] **Step 3:** implement, with the styles approved in `21-lesson-additions.html`.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(questions): choice, true or false, and matching views`.
 
 ### Task 7: The player shell and the reading steps (needs Tasks 1 to 5)
 
@@ -411,7 +411,7 @@ export const LESSON_COPY: { ... };   // the table below
 - **Hook:** `hookKicker`, the lesson title as `h1`, then the body. **Explain:** "Explain", the step title, the body. **See it:** the title, the body, then the figure with `frameProps = frames[i].props`, the note in an `aria-live="polite"` line, and Previous and Next. The frame index and `seeDone` go to the draft. **Workshop:** the title, the body, the figure, and a `Card` with `LESSON_COPY.workshop`. Every one places its figure under the title when the body has no figure line.
 - **Rule of thumb:** a `Card` with the unit title as a `Kicker` and the rule text as the `h1`, then the body and figures, then "Saved to your cheat sheet" and a link to `/cheat-sheet`, then "Common questions" as one `<details>` per `lesson.questions` entry (`MdInline` summary, `MdBody` answer). Entering a rule step appends `heuristic.saved { lesson, ruleId: step.id }` once per mount. Cheat-sheet Task 2 skips it when the rule is already saved.
 
-- [ ] **Step 1: Write the failing tests** (`player.test.tsx`, memory IO over `FIXTURE_LESSON_CATALOG`, `FIXTURE_LESSON`, `FIXTURE_UNIT`):
+- [x] **Step 1: Write the failing tests** (`player.test.tsx`, memory IO over `FIXTURE_LESSON_CATALOG`, `FIXTURE_LESSON`, `FIXTURE_UNIT`):
   - The first render appends `lesson.step { lesson: 'fx-lesson', stepId: 'fx-hook', stepKind: 'hook' }`, and the `h1` has focus.
   - Continue on the hook appends the next `lesson.step`. Back returns to the hook and appends again.
   - The step bar has one segment per step, and clicking segment 4 opens `fx-check-choice`.
@@ -421,10 +421,10 @@ export const LESSON_COPY: { ... };   // the table below
   - Skip on an unanswered check moves on and appends no `lesson.check`.
   - With `fail: 'quota'`, Continue still moves on, the status line reads `saveFailed`, and nothing throws.
   - After 61 fake seconds visible with input, one `active` event with `seconds: 60` and `where: 'lesson'` is appended.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement the shell, the seams, and the reading steps, with the layout from `06-lesson.html` (`header`, `main`, `footer`, max width 760px, safe-area padding) and `21-lesson-additions.html`.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): player shell, navigation, resume, and reading steps`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement the shell, the seams, and the reading steps, with the layout from `06-lesson.html` (`header`, `main`, `footer`, max width 760px, safe-area padding) and `21-lesson-additions.html`.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run typecheck && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run lint`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): player shell, navigation, resume, and reading steps`.
 
 ### Task 8: Check, the feedback modal, and the Again step
 
@@ -447,7 +447,7 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - In Practice, results go to `draft.practice` instead of the view.
   - A wrong answer will also show the retry-success line from `progress-stats` (Milestone 2) in `note`. Nothing for it here.
 
-- [ ] **Step 1: Write the failing tests** (memory IO):
+- [x] **Step 1: Write the failing tests** (memory IO):
   - A wrong choice appends one `lesson.check` with `{ checkId: 'fx-check-choice', correct: false, attempt: 1, again: false, hintsUsed: 0, response: <the pick> }`. The dialog's title is "Not quite.", its message is the picked option's `why` as plain text, and the step bar has one more segment.
   - A double click on Check appends one `lesson.check`, and the step doesn't change.
   - Esc closes the dialog, no new `lesson.step` is appended, and focus is back on the footer button.
@@ -457,10 +457,10 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - A remount after a wrong answer shows the marks and Continue, with exactly one Again step. A pick made before Check is still selected after a remount.
   - The true or false and matching checks in the fixture each play the same way.
   - With `fail: 'quota'`, the dialog still opens and the status line reads `saveFailed`.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): check step, feedback modal, and the Again step`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): check step, feedback modal, and the Again step`.
 
 ### Task 9: The Build step
 
@@ -475,16 +475,16 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Wrong:** marks `problem` on `outcome.highlight`, and the dialog with `wrong`, message `outcome.message`, the note `wrongNote` (or `wrongNoteMissing` when the highlight is null), and Try again, which only closes it. The blocks stay.
   - **Reveal:** `placed` becomes `puzzle.answer`, marks `solved`, locked, and `puzzleRevealEvent` with `checksSoFar` is appended.
 
-- [ ] **Step 1: Write the failing tests** (memory IO, `fx-build`):
+- [x] **Step 1: Write the failing tests** (memory IO, `fx-build`):
   - Tapping a, b, c, d, g, e, f and Check appends `{ correct: true, attempt: 1, hintsUsed: 0, revealed: false }`, and Continue moves on.
   - A wrong order opens "Not quite." with rule 7's why and the Try again action. Try again closes the dialog with the blocks unchanged. A second Check appends `attempt: 2`.
   - Placing x fails with x marked.
   - A remount restores the order. A draft holding `['a', 'zz']` loads as `['a']`.
   - The reveal appends one event with `revealed: true`, shows the answer, and locks the puzzle.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): build step with the block puzzle`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): build step with the block puzzle`.
 
 ### Task 10: Worked example tabs and the Probe
 
@@ -496,14 +496,14 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Example:** kicker, title, body, figure, then `Tabs` labelled "Example language" with Pseudo, Python, JavaScript, and Go (only Pseudo when `exampleCode` is null). `value` is `prefs.exampleLang`. `onChange` appends `pref.example_lang { lang }`. The panel is `<pre><code>`: `step.pseudo` with keywords from `pseudoTokens` in `<span data-kw>`, or the language's text from `exampleCode` as plain text.
   - **Probe:** kicker, the question as `h1` in straight quotes, the body and figure, then "Reveal a strong answer" (secondary), which adds the step to `draft.revealedProbes`. Revealed, it shows a `Card` with the `answer` (`MdBody`, with `answerFigure` as its main figure), "A strong answer covers" with `points` as a list, then "How did you do?" and three secondary buttons with `aria-pressed` on the chosen one. Each press appends `lesson.probe { lesson, probeId, rating }` (the latest wins) and shows its confirmation in the status line. Continue is enabled once revealed, whether or not it's rated. An unrated probe goes to the first review like a skip (my call).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - With `exampleLang: 'pseudo'`, the Pseudo tab is selected and "for each" is in a `data-kw` span. Choosing Go appends `pref.example_lang { lang: 'go' }` and shows the Go text. A remount keeps Go selected.
   - A lesson with `exampleCode: null` shows one tab.
   - The probe's Continue is disabled until the reveal. "Partly" appends `{ rating: 'partly' }` and shows "Noted. This probe comes back in your next review." Then "Nailed it" appends again and shows "Nice. This one stays out of your next review." A remount keeps it revealed.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): worked example tabs and probe self-rating`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): worked example tabs and probe self-rating`.
 
 ### Task 11: The finish screen and Practice
 
@@ -518,14 +518,14 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - `built` and `total` come from `lessons.units['<course>/<unit>']`, counting this lesson as built even before the view catches up.
   - It opens scrolled to the top (`window.scrollTo(0, 0)` and focus on the `h1` with `preventScroll`).
 
-- [ ] **Step 1: Write the failing tests** (memory IO):
+- [x] **Step 1: Write the failing tests** (memory IO):
   - Finishing appends one `lesson.done`, and a double click on Finish still appends one. The kicker reads "Lesson built", the line reads "1 rule saved to your cheat sheet · Fixture unit: 1 of 2 built", and "Back to path" links to `/`. `window.scrollTo` was called with `(0, 0)`.
   - A remount after finishing opens Practice at `fx-hook`, with no answers filled in from the first run.
   - In Practice, a wrong `fx-check-tf` adds its Again step, the first run's misses add none, and finishing appends no `lesson.done`, with the kicker "Practice done" and no floor note.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run it again. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `feat(lesson): finish screen and Practice replays`.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson`. Expected: FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 5 (controller):** commit `feat(lesson): finish screen and Practice replays`.
 
 ### Task 12: The lesson lab and its Playwright suite
 
@@ -535,7 +535,7 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
 - Consumes: `LessonPlayer`, `createMemoryIO` with `persistKey: 'swk-lesson-lab'`, and the fixtures.
 - `/dev/lesson` renders `LessonPlayer` over the fixture with `backHref="/dev/lesson"`, and exposes the memory IO's events as JSON in `data-events` on its root. `?reset=1` clears the session key.
 
-- [ ] **Step 1: Write the failing e2e tests** (all 6 projects unless noted):
+- [x] **Step 1: Write the failing e2e tests** (all 6 projects unless noted):
   - **Every step kind:** walk all 11 steps. Each shows its kicker and `h1`, and every step except Build and Workshop has an `svg[role="img"]` with a `figcaption`.
   - **Formats:** the true or false check by tap, and the matching check by tap and by its selects.
   - **Modal:** a wrong answer opens the dialog. Esc closes it without moving on, a tap at (5, 5) does the same, and Continue moves on. Focus returns to the footer button after Esc.
@@ -545,10 +545,10 @@ export function FeedbackSheet(props: Omit<ComponentProps<typeof FeedbackDialog>,
   - **Finish:** `scrollY` is 0, and Back to path works.
   - **Text at 200%** (phone projects): with `html { font-size: 32px }`, no step scrolls sideways (`scrollWidth <= innerWidth`).
   - **Reduced motion:** with `reducedMotion: 'reduce'`, every Animation in `document.getAnimations()` animates only `opacity` (true trivially until Task 16).
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-lab`. Expected: FAIL.
-- [ ] **Step 3:** implement the lab.
-- [ ] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
-- [ ] **Step 5 (controller):** commit `test(lesson): lesson lab and its Playwright suite`. This ends phase 2 (Tasks 1 to 12): commit the trackers.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- lesson-lab`. Expected: FAIL.
+- [x] **Step 3:** implement the lab.
+- [x] **Step 4:** run it again, then `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 5 (controller):** commit `test(lesson): lesson lab and its Playwright suite`. This ends phase 2 (Tasks 1 to 12): commit the trackers.
 
 ### Task 13: The real route (needs content-format Task 10 on `main`, and the lead's go-ahead for the layout move)
 

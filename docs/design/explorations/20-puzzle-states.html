@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block puzzle states (exploration 20)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    /* Fonts as in 10-contrast.html: names only, nothing loaded, system fallbacks. */
+    --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --lift: translate(7px, -9px) scale(1.01);
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; color: var(--ink); background-color: var(--bg); background-image: var(--bg-image); background-size: var(--bg-size); min-height: 100vh; }
+
+  /* ===== tokens (values from src/ui/tokens/theme.css) ===== */
+  body[data-theme="light"] {
+    --bg: #f4f1e8; --ink: #1b2a8f; --muted: #4a558f; --card: #fffdf8; --code-bg: #f6f3ea; --soft: #1b2a8f14;
+    --line: #1b2a8f; --line-faint: #1b2a8f55; --line-control: #1b2a8f;
+    --accent: #ff6a1a; --accent-ink: #0e1866; --accent-text: #a94409; --focus: #a94409;
+    --ok: #2a7043; --ok-bg: #e6f2e9; --ok-ink: #ffffff; --bad: #b4400c; --bad-bg: #fbe9df; --bad-ink: #ffffff;
+    --bar-bg: #f4f1e8ee; --progress-fill: #1b2a8f;
+    --bw: 1.5px; --rad: 4px; --shadow-card: none; --shadow-primary: 4px 4px 0 var(--ink); --shadow-lift: 5px 5px 0 var(--accent);
+    --bg-image: linear-gradient(#1b2a8f10 1px, transparent 1px), linear-gradient(90deg, #1b2a8f10 1px, transparent 1px),
+                linear-gradient(#1b2a8f07 1px, transparent 1px), linear-gradient(90deg, #1b2a8f07 1px, transparent 1px);
+    --bg-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+    --ghost-shadow: 5px 5px 0 var(--accent);
+    color-scheme: light;
+  }
+  body[data-theme="dark"] {
+    --bg: #17111d; --ink: #efdcbf; --muted: #b9a486; --card: #2a1e18; --code-bg: #1d1511; --soft: #f2b23e14;
+    --line: #5a4434; --line-faint: #5a4434; --line-control: #927660;
+    --accent: #f2b23e; --accent-ink: #1b130f; --accent-text: #f2b23e; --focus: #f2b23e;
+    --ok: #9ad66a; --ok-bg: #22301a; --ok-ink: #17220f; --bad: #f08a5a; --bad-bg: #3a1f14; --bad-ink: #2a1208;
+    --bar-bg: #160f0cee; --progress-fill: #86c95a;
+    --bw: 1px; --rad: 6px; --shadow-card: inset 0 1px 0 #ffffff10, 0 8px 20px #0006; --shadow-primary: 0 2px 0 #8a5a14, 0 6px 14px #0006;
+    --shadow-lift: 0 12px 24px #000a, inset 0 1px 0 #ffffff14;
+    --bg-image: linear-gradient(180deg, #0c0912 0%, #17111d 42%, #261819 78%, #34201a 100%); --bg-size: auto;
+    --ghost-shadow: 0 14px 28px #000a;
+    color-scheme: dark;
+  }
+
+  /* ===== page chrome ===== */
+  .page { max-width: 1400px; margin: 0 auto; padding: 24px 24px 64px; }
+  .eyebrow { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .page h1 { font: 800 clamp(26px, 4.6vw, 36px)/1.12 var(--font-display); letter-spacing: -.015em; margin: 6px 0 10px; }
+  .lede { max-width: 70ch; margin-bottom: 8px; }
+  .sub { color: var(--muted); max-width: 72ch; font-size: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 18px 0 0; position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--bar-bg); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line-faint); }
+  .seg { display: flex; align-items: center; gap: 8px; }
+  .seg > span { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .seg button { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; min-height: 36px;
+    border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: var(--rad); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .state { margin-top: 46px; }
+  .state h2 { font: 800 22px/1.2 var(--font-display); display: flex; align-items: center; gap: 10px; }
+  .num-dot { font: 800 13px var(--font-mono); background: var(--ink); color: var(--bg); width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .state .why { color: var(--muted); font-size: 14px; max-width: 80ch; margin: 6px 0 14px; }
+  .pair { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .pair > .pw { width: min(390px, 100%); flex: none; }
+  .pair > .dw { flex: 1 1 640px; min-width: 0; overflow-x: auto; }
+  body[data-sv="phone"] .dw, body[data-sv="desktop"] .pw { display: none; }
+  .cap { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; color: var(--muted); }
+  .ann { margin-top: 10px; font-size: 14px; color: var(--muted); max-width: 80ch; }
+  .ann b { color: var(--ink); font-weight: 600; }
+  .ann ul { padding-left: 18px; display: grid; gap: 4px; margin-top: 4px; }
+  .announce { margin-top: 12px; display: flex; gap: 10px; align-items: baseline; border: var(--bw) dashed var(--line-control); border-radius: var(--rad); padding: 8px 12px; font-size: 14px; max-width: 80ch; }
+  .announce i { font: 600 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); font-style: normal; flex: none; }
+  .replay { margin-top: 12px; }
+
+  /* ===== app frames ===== */
+  .frame { position: relative; overflow: hidden; border: var(--bw) solid var(--line); border-radius: 18px; display: flex; flex-direction: column; background-color: var(--bg); background-image: var(--bg-image); background-size: var(--bg-size); font-family: var(--font-body); }
+  .frame.desktop { min-width: 640px; }
+  .frame * { min-width: 0; }
+  .hd { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; width: 100%; }
+  .hd .x { width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .bar i { height: 8px; background: var(--soft); border: 1px solid var(--line-faint); border-radius: 2px; }
+  .bar i.done { background: var(--progress-fill); border-color: var(--progress-fill); }
+  .bar i.now { background: var(--accent); border-color: var(--accent); }
+  .streak { font: 600 13px var(--font-mono); white-space: nowrap; }
+  .app { width: 100%; max-width: 760px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+  .body { padding: 8px 18px 22px; flex: 1; }
+  .kicker { font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); margin: 6px 0; }
+  .frame h1 { font: 800 26px/1.12 var(--font-display); letter-spacing: -.015em; margin-bottom: 10px; }
+  .frame .desktop h1, .frame.desktop h1 { font-size: 30px; }
+  .frame p.muted { color: var(--muted); font-size: 16px; margin-bottom: 12px; }
+  .ft { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 16px; border-top: var(--bw) solid var(--line); background: var(--bar-bg); }
+  .frame .ft-in { width: 100%; max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fb { font-size: 14.5px; color: var(--muted); }
+  .go { font: 600 14px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 13px 22px; min-height: 44px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-primary); min-width: 150px; margin-left: auto; }
+  .go[disabled] { opacity: .45; }
+  .ghost { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; background: none; border: var(--bw) solid var(--line-control); color: var(--ink); padding: 11px 14px; min-height: 44px; border-radius: 4px; }
+  .hintbtn { margin-top: 14px; }
+
+  /* hint cards (design-system HintControl) */
+  .hints { display: grid; gap: 10px; margin-bottom: 12px; }
+  .hints:empty { display: none; }
+  .hcard { border: var(--bw) dashed var(--line-control); border-radius: var(--rad); padding: 12px 14px; }
+  .hcard .k { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+  .hcard p { margin: 2px 0 0; font-size: 15px; }
+
+  /* ===== the puzzle ===== */
+  .slots { list-style: none; min-height: 210px; border: var(--bw) dashed var(--line-control); border-radius: var(--rad); padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--soft); position: relative; }
+  .slots.empty { justify-content: flex-start; }
+  .slots.locked { border-style: solid; border-color: var(--line-faint); }
+  .empty-copy { display: grid; gap: 8px; padding: 8px; font-size: 14px; color: var(--muted); }
+  .empty-copy p { margin: 0; font-size: 14px; }
+  .bank { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; position: relative; }
+  .bank.over { border: 2px dashed var(--accent); border-radius: var(--rad); padding: 28px 8px 8px; margin-top: 8px; background: var(--soft); }
+  .over-tag { position: absolute; top: 5px; left: 8px; font: 600 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); }
+  .slots li { position: relative; min-height: 44px; display: flex; }
+  .slots li > .blk { width: 100%; }
+  .bank li { position: relative; display: flex; }
+
+  .blk { font: 13.5px/1.35 var(--font-mono); text-align: left; padding: 9px 12px; min-height: 44px; border: var(--bw) solid var(--line-control); background: var(--card); color: var(--ink); border-radius: var(--rad); position: relative; display: flex; align-items: center; gap: 8px; }
+  .slots .blk { padding-left: calc(12px + 22px * var(--indent, 0)); }
+  .blk .grip { opacity: .55; flex: none; letter-spacing: -2px; }
+  .blk .txt { flex: 1; overflow-wrap: anywhere; }
+  .kw { font-weight: 600; color: var(--accent-text); }
+
+  /* problem block: --bad border and fill, a glyph, and hidden text, so color is never the only signal */
+  .blk.bad { border: 2px solid var(--bad); background: var(--bad-bg); }
+  .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font: 800 12px/1 var(--font-mono); }
+  .blk.bad .mark { background: var(--bad); color: var(--bad-ink); }
+  .blk.good { border-color: var(--ok); background: var(--ok-bg); }
+  .blk.good .mark { background: var(--ok); color: var(--ok-ink); }
+  .blk[aria-disabled="true"] { cursor: default; }
+  .blk.bankdone { border-style: dashed; color: var(--muted); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  body[data-sr="show"] .sr-only { position: static; width: auto; height: auto; margin: 0; padding: 1px 6px; overflow: visible; clip: auto; white-space: nowrap;
+    font: 600 12px var(--font-mono); border: 1px dashed var(--ink); border-radius: 3px; background: var(--card); color: var(--ink); }
+
+  /* keyboard carry: focus ring + lift (transform only) over a dashed placeholder at the target slot */
+  .ph { position: absolute; inset: 0; border: 2px dashed var(--accent); border-radius: var(--rad); background: var(--soft); }
+  .blk[data-carrying] { transform: var(--lift); border-color: var(--accent); box-shadow: var(--shadow-lift); outline: 3px solid var(--focus); outline-offset: 2px; z-index: 2; }
+  .replaying .blk[data-carrying] { animation: lift-in .2s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes lift-in { from { transform: none; } }
+  @keyframes fade-in { from { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .replaying .blk[data-carrying] { animation: fade-in .2s linear; } }
+
+  /* drag reference from 06-lesson.html */
+  .ph-slot { border: 2px dashed var(--accent); border-radius: var(--rad); background: var(--soft); min-height: 44px; }
+  .ghostblk { position: absolute; z-index: 5; pointer-events: none; box-shadow: var(--ghost-shadow); transform: rotate(-1.2deg); opacity: .96; cursor: grabbing; }
+  .blk.dim { opacity: .3; }
+
+  /* feedback sheet (06-lesson.html) */
+  .sheet { background: var(--card); border: 2px solid var(--bd); border-bottom: 0; border-radius: 14px 14px 0 0; padding: 18px 18px 8px; display: flex; gap: 14px; align-items: flex-start; }
+  .sheet.ok { --bd: var(--ok); } .sheet.bad { --bd: var(--bad); }
+  .sheet .gl { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 800 20px/1 var(--font-mono); }
+  .sheet.ok .gl { background: var(--ok); color: var(--ok-ink); } .sheet.bad .gl { background: var(--bad); color: var(--bad-ink); }
+  .sheet h2 { font: 800 21px/1.2 var(--font-display); margin: 2px 0 6px; }
+  .sheet.ok h2 { color: var(--ok); } .sheet.bad h2 { color: var(--bad); }
+  .sheet p { font-size: 15.5px; margin: 0 0 8px; }
+  .sheet p.note { color: var(--muted); }
+  .sheetgo { background: var(--card); border: 2px solid var(--bd); border-top: 0; padding: 8px 18px 16px; }
+  .sheetgo .go { display: block; width: 100%; margin: 0; }
+  .sheet-wrap { width: 100%; }
+  .desktop .sheet-wrap { max-width: 520px; margin: 0 auto; padding-bottom: 18px; }
+  .desktop .sheet { border-radius: 10px 10px 0 0; }
+  .desktop .sheetgo { border-radius: 0 0 10px 10px; padding-bottom: 20px; }
+</style>
+</head>
+<body data-theme="light" data-sv="both" data-sr="hide">
+<div class="page">
+  <div class="eyebrow">Exploration 20 · Lessons · Puzzles and hints</div>
+  <h1>Block puzzle states</h1>
+  <p class="lede">The Build step is approved in <code>06-lesson.html</code>. This page shows the states it only partly covered: the keyboard carry, the problem block, the empty answer area, and the locked puzzle (solved or revealed), plus the drag ghost for reference.</p>
+  <p class="sub">Light is Blueprint to Build, dark is Scrap Garden at night. Token values come from the design system. Nothing here loads from the network.</p>
+
+  <div class="controls" role="group" aria-label="Preview options">
+    <div class="seg"><span>Style</span>
+      <button data-theme="light" aria-pressed="true">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg"><span>Frames</span>
+      <button data-sv="both" aria-pressed="true">Both</button><button data-sv="phone" aria-pressed="false">Phone</button><button data-sv="desktop" aria-pressed="false">Desktop</button></div>
+    <div class="seg"><span>Screen reader text</span>
+      <button data-sr="hide" aria-pressed="true">Hidden</button><button data-sr="show" aria-pressed="false">Shown</button></div>
+  </div>
+
+  <main id="states"></main>
+</div>
+
+<script>
+/* ---------- the puzzle (REFERENCE_PUZZLE) ---------- */
+const TEXT = {
+  a: 'set i = hash(key) mod size(buckets)',
+  b: 'set bucket = buckets[i]',
+  c: 'for each entry in bucket',
+  d: 'if entry.key == key: set entry.value = value, return',
+  e: 'append (key, value) to bucket',
+  g: 'set count = count + 1',
+  f: 'if count / size(buckets) > 0.75: resize()',
+  x: 'set i = hash(key)'
+};
+const INDENT = { d: 1 };
+const BANK_ORDER = ['e', 'x', 'c', 'g', 'a', 'f', 'd', 'b'];
+const SOLUTION = ['a', 'b', 'c', 'd', 'e', 'g', 'f'];
+const HINTS = [
+  'Think in this order: find the bucket, look for the key, add it if it is new, then decide whether to grow.',
+  'One block computes an index that can land outside the table. That is the one that does not belong.'
+];
+const COPY = {
+  empty: 'Drag blocks here, or tap one to add it. Drag to reorder, or drag a block back out.',
+  emptyKeys: 'With a keyboard, press Enter on a block to pick it up, the arrow keys to move it, and Enter to drop it.',
+  success: 'Every rule holds. Other orders that keep the same rules pass too.',
+  problem: 'Problem block',
+  wrongNote: 'Your blocks stay where they are. The highlighted one is the problem.',
+  answerNote: 'Here is one correct order. Read it through once. This puzzle comes back in your next review.'
+};
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const kw = s => esc(s).replace(/\b(set|for each|in|if|return|append|to|then|resize|function|else)\b/g, '<span class="kw">$1</span>');
+
+/* one block. opts: where ('answer'|'bank'), state ('bad'|'good'|'carry'|'dim'|'done'), */
+function blk(id, opts = {}) {
+  const inAnswer = opts.where === 'answer';
+  const cls = ['blk', opts.state === 'bad' && 'bad', opts.state === 'good' && 'good', opts.state === 'dim' && 'dim', opts.state === 'done' && 'bankdone'].filter(Boolean).join(' ');
+  const locked = opts.locked ? ' aria-disabled="true"' : '';
+  const carry = opts.state === 'carry' ? ' data-carrying' : '';
+  const style = inAnswer && INDENT[id] ? ` style="--indent:${INDENT[id]}"` : '';
+  const grip = inAnswer && !opts.locked ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : '';
+  const tail = opts.state === 'bad' ? `<span class="mark" aria-hidden="true">✕</span><span class="sr-only">${COPY.problem}</span>`
+    : opts.state === 'good' ? '<span class="mark" aria-hidden="true">✓</span>' : '';
+  const verb = inAnswer ? 'Placed' : 'Add';
+  return `<button type="button" class="${cls}"${style}${locked}${carry} aria-label="${verb}: ${esc(TEXT[id])}">${grip}<span class="txt">${kw(TEXT[id])}</span>${tail}</button>`;
+}
+const slotLi = (inner, ph) => `<li>${ph ? '<span class="ph" aria-hidden="true"></span>' : ''}${inner}</li>`;
+
+function answerList(items, o = {}) {
+  /* items: array of ids or {id, state, ph} or {phOnly} or {ghost} */
+  const lis = items.map(it => {
+    if (typeof it === 'string') return slotLi(blk(it, { where: 'answer', locked: o.locked, state: o.allState }));
+    if (it.phOnly) return `<li><div class="ph-slot" style="width:100%"></div>${o.ghost || ''}</li>`;
+    return slotLi(blk(it.id, { where: 'answer', state: it.state, locked: o.locked }), it.ph);
+  }).join('');
+  return `<ol class="slots${o.locked ? ' locked' : ''}" aria-label="Your answer">${lis}</ol>`;
+}
+function bankList(ids, o = {}) {
+  const lis = ids.map(it => {
+    const id = typeof it === 'string' ? it : it.id, state = typeof it === 'string' ? o.state : it.state;
+    const ph = typeof it !== 'string' && it.ph ? '<span class="ph" aria-hidden="true"></span>' : '';
+    return `<li>${ph}${blk(id, { where: 'bank', state, locked: o.locked })}</li>`;
+  }).join('');
+  return `<ul class="bank${o.over ? ' over' : ''}" aria-label="Blocks">${o.over ? '<span class="over-tag">Over the blocks</span>' : ''}${lis}</ul>`;
+}
+const emptyAnswer = () => `<ol class="slots empty" aria-label="Your answer"><li style="display:block"><div class="empty-copy"><p>${COPY.empty}</p><p>${COPY.emptyKeys}</p></div></li></ol>`;
+const hintCards = list => `<div class="hints">${list.map(([k, t]) => `<div class="hcard" tabindex="-1"><div class="k">${k}</div><p>${t}</p></div>`).join('')}</div>`;
+
+/* ---------- frames ---------- */
+function frame(kind, body, footer) {
+  return `<div class="frame ${kind}">
+    <div class="hd"><span class="x" aria-hidden="true">×</span><div class="bar" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div><span class="streak">12 days</span></div>
+    <div class="app"><div class="body"><div class="kicker">Build</div>
+      <h1>Put the pieces of put(key, value) in order</h1>
+      <p class="muted">For a table with chaining. One block doesn't belong.</p>
+      ${body}</div></div>
+    ${footer}</div>`;
+}
+const ftCheck = dis => `<div class="ft"><div class="ft-in"><span class="fb"></span><button class="go" ${dis ? 'disabled' : ''} type="button">Check</button></div></div>`;
+const ftContinue = () => `<div class="ft"><div class="ft-in"><span class="fb"></span><button class="go" type="button">Continue</button></div></div>`;
+const sheet = (ok, title, msg, note, cta) => `<div class="sheet-wrap"><div class="sheet ${ok ? 'ok' : 'bad'}" role="status"><span class="gl" aria-hidden="true">${ok ? '✓' : '✕'}</span>
+  <div><h2>${title}</h2><p>${msg}</p>${note ? `<p class="note">${note}</p>` : ''}</div></div><div class="sheetgo"><button class="go" type="button">${cta}</button></div></div>`;
+const hintBtn = label => `<button class="ghost hintbtn" type="button">${label}</button>`;
+
+/* ---------- the states ---------- */
+const bankRest = placed => BANK_ORDER.filter(id => !placed.includes(id));
+const STATES = [
+  { title: 'Picked up with the keyboard', replay: true,
+    why: 'Enter or Space on a block picks it up. The block keeps focus, shows the 3px focus ring, and lifts with a transform only (a small up and right shift and a 1% scale), so the page does not reflow. A dashed placeholder marks the slot it will drop into. Arrow keys move the placeholder. Here "set count = count + 1" has moved up to position 4 of 5.',
+    announce: 'Position 4 of 5.',
+    announceFirst: 'Picked up set count = count + 1. Position 5 of 5. The arrow keys move it, Enter drops it, Escape cancels.',
+    ann: ['<b>Focus ring:</b> 3px, <code>--focus</code>, 2px offset (same as every control).', '<b>Lift:</b> <code>transform: translate(7px, -9px) scale(1.01)</code> plus a hard shadow in light and a soft one in dark. Nothing else moves.', '<b>Placeholder:</b> 2px dashed <code>--accent</code> on a <code>--soft</code> fill, the same as the drag placeholder in 06.', '<b>Reduced motion:</b> the lift becomes a short fade, and the lifted look stays.'],
+    build: k => frame(k, hintCards([]) + answerList(['a', 'b', 'c', { id: 'g', state: 'carry', ph: true }, 'e']) + bankList(bankRest(['a', 'b', 'c', 'e', 'g'])) + hintBtn('Need a hint?'), ftCheck(false)) },
+  { title: 'Carried over the blocks', replay: true,
+    why: 'Arrow down past the last answer block and the carry goes "over the blocks". The block leaves the answer area (which closes the gap) and the blocks area gets a dashed accent outline with a visible "Over the blocks" tag. Dropping it there takes it out of the answer.',
+    announce: 'Over the blocks. Drop it to take it out of your answer.',
+    ann: ['<b>New, proposed:</b> the visible "Over the blocks" tag in the outline. The same words are announced. Say if you would rather have the outline alone.', '<b>Placeholder:</b> sits in the blocks area where the block will land.'],
+    build: k => frame(k, hintCards([]) + answerList(['a', 'b', 'c', 'e']) + bankList(['x', { id: 'g', state: 'carry', ph: true }, 'f', 'd'], { over: true }) + hintBtn('Need a hint?'), ftCheck(false)),
+    carryInBank: true },
+  { title: 'After a wrong Check: the problem block',
+    why: 'The problem block gets a 2px <code>--bad</code> border, the <code>--bad-bg</code> fill, an X in a circle, and the hidden text "Problem block", so color is not the only signal. The other blocks stay where they are. Here the count was not updated before the resize check.',
+    ann: ['<b>Screen reader text:</b> use the "Screen reader text" switch at the top to see where "Problem block" sits. It reads after the block label.', '<b>Sheet:</b> the same "Not quite." sheet as 06, with the retry note.'],
+    build: k => frame(k, hintCards([]) + answerList(['a', 'b', 'c', 'd', 'e', { id: 'f', state: 'bad' }, 'g']) + bankList(bankRest(SOLUTION)) + hintBtn('Need a hint?'),
+      sheet(false, 'Not quite.', 'Update the count before checking whether to resize.', COPY.wrongNote, 'Try again')) },
+  { title: 'Empty answer area',
+    why: 'Both lines show before anything is placed: the touch and mouse line, then the keyboard line. Check is disabled until the blocks needed are placed.',
+    ann: ['<b>Copy:</b> <code>PUZZLE_COPY.empty</code> then <code>PUZZLE_COPY.emptyKeys</code>, 14px in <code>--muted</code>.'],
+    build: k => frame(k, hintCards([]) + emptyAnswer() + bankList(BANK_ORDER) + hintBtn('Need a hint?'), ftCheck(true)) },
+  { title: 'Solved',
+    why: 'Every placed block takes the <code>--ok</code> style with a check mark (so color is not the only signal), the grip goes away, and the blocks no longer respond. The hint button is gone. The unused block stays in the blocks area, dashed and muted. The answer area drops its dashed border.',
+    ann: ['<b>Locked:</b> blocks are <code>aria-disabled</code>. Tap, drag, and keys do nothing.', '<b>Sheet:</b> "That works." with the success line.'],
+    build: k => frame(k, hintCards([]) + answerList(SOLUTION.map(id => ({ id, state: 'good' })), { locked: true }) + bankList(['x'], { state: 'done', locked: true }),
+      sheet(true, 'That works.', COPY.success, '', 'Continue')) },
+  { title: 'Answer shown (revealed)',
+    why: 'After the second hint, the third press shows one correct order. It uses the same locked <code>--ok</code> style, the hint button is gone, and the "Answer shown" card joins the two hint cards. Focus moves to that card. There is no success sheet, because it was not solved by the learner.',
+    ann: ['<b>Card:</b> dashed, <code>--accent-text</code> label, copy from <code>ANSWER_NOTES.puzzle</code>.'],
+    build: k => frame(k, hintCards([['Hint 1', HINTS[0]], ['Hint 2', HINTS[1]], ['Answer shown', COPY.answerNote]]) + answerList(SOLUTION.map(id => ({ id, state: 'good' })), { locked: true }) + bankList(['x'], { state: 'done', locked: true }), ftContinue()) },
+  { title: 'Drag ghost and placeholder (reference from 06)',
+    why: 'Unchanged from the approved lesson screen, shown here so the keyboard carry can be compared with it. The ghost tilts 1.2 degrees and follows the pointer; the origin block dims; a dashed placeholder marks the drop slot.',
+    ann: ['<b>Not new:</b> nothing to approve here.'],
+    drag: true,
+    build: k => frame(k, hintCards([]) + answerList(['a', 'b', { phOnly: true }, 'c'], { ghost: '<div class="ghostblk" style="left:14px; top:12px; width:calc(100% - 28px)">' + blk('e', { where: 'bank' }) + '</div>' }) + bankList(BANK_ORDER.filter(i => !['a', 'b', 'c'].includes(i)).map(id => id === 'e' ? { id, state: 'dim' } : id)) + hintBtn('Need a hint?'), ftCheck(false)) }
+];
+
+const host = document.getElementById('states');
+host.innerHTML = STATES.map((s, i) => `
+  <section class="state" aria-labelledby="s${i}">
+    <h2 id="s${i}"><span class="num-dot">${i + 1}</span>${s.title}</h2>
+    <p class="why">${s.why}</p>
+    <div class="pair" data-pair>
+      <div class="pw"><div class="cap">Phone, 390</div>${s.build('phone')}</div>
+      <div class="dw"><div class="cap">Desktop</div>${s.build('desktop')}</div>
+    </div>
+    ${s.announceFirst ? `<div class="announce"><i>Announced</i><span>${s.announceFirst}</span></div><div class="announce"><i>Then</i><span>${s.announce}</span></div>` : (s.announce ? `<div class="announce"><i>Announced</i><span>${s.announce}</span></div>` : '')}
+    <div class="ann"><ul>${s.ann.map(a => `<li>${a}</li>`).join('')}</ul></div>
+    ${s.replay ? '<button class="ghost replay" type="button" data-replay>Replay the lift</button>' : ''}
+  </section>`).join('');
+
+/* ---------- controls ---------- */
+const body = document.body, qs = new URLSearchParams(location.search);
+function setAttr(attr, val) {
+  body.dataset[attr === 'theme' ? 'theme' : attr] = val;
+  document.querySelectorAll(`.controls button[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === val)));
+}
+document.querySelectorAll('.controls button').forEach(b => b.addEventListener('click', () => {
+  const attr = ['theme', 'sv', 'sr'].find(a => a in b.dataset);
+  setAttr(attr, b.dataset[attr]);
+}));
+setAttr('theme', qs.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+setAttr('sv', qs.get('view') || (innerWidth < 760 ? 'phone' : 'both'));
+if (qs.get('sr')) setAttr('sr', qs.get('sr'));
+
+document.querySelectorAll('[data-replay]').forEach(btn => btn.addEventListener('click', () => {
+  const pair = btn.closest('.state').querySelector('[data-pair]');
+  pair.classList.remove('replaying'); void pair.offsetWidth; pair.classList.add('replaying');
+}));
+</script>
+</body>
+</html>
