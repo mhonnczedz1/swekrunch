@@ -1,6 +1,6 @@
 // The path model: content plus progress, turned into plain data for the islands.
 // Pure: no DOM, no engine, no store runtime (type imports only).
-import type { ContentApi } from '@/content/types';
+import type { ContentApi } from '@/content';
 import type { ViewResult } from '@/store';
 
 export type Level = 1 | 2 | 3;

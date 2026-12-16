@@ -110,3 +110,15 @@ test('the local store opens offline', async ({ page, context }) => {
   );
   expect(id).toBeTruthy();
 });
+
+test('the path home islands render offline after one online visit', async ({ page, context }) => {
+  await trackPrecache(context);
+  await page.goto('/');
+  await expect(page.locator('section[data-unit="hash-maps"] button[data-lesson]').first()).toBeVisible({ timeout: 15_000 });
+  const lessons = await page.locator('section[data-unit] button[data-lesson]').count();
+  await precached(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('section[data-unit="hash-maps"] button[data-lesson]')).toHaveCount(lessons, { timeout: 15_000 });
+  await expect(page.locator('svg[data-rendered="true"]').first()).toBeAttached({ timeout: 15_000 });
+});

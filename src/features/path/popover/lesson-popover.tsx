@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { ContentApi } from '@/content/types';
+import type { ContentApi } from '@/content';
 import type { ViewResult } from '@/store';
 import { ButtonLink, Kicker, Popover } from '@/ui';
 import type { PopoverCloseReason } from '@/ui';

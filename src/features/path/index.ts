@@ -10,3 +10,5 @@ export { usePathPopover } from './popover/use-path-popover';
 export type { OpenPopover } from './popover/use-path-popover';
 export { PathHomeScreen } from './path-home-screen';
 export type { PathScreenProps } from './path-home-screen';
+export { PathHomeRoute } from './path-home-route';
+export { usePathModel } from './use-path-model';
