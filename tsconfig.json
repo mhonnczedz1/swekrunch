@@ -38,12 +38,18 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-gallery/types/**/*.ts",
-    ".next-gallery/dev/types/**/*.ts"
+    ".next-gallery/dev/types/**/*.ts",
+    ".next-update-a/types/**/*.ts",
+    ".next-update-a/dev/types/**/*.ts",
+    ".next-update-b/types/**/*.ts",
+    ".next-update-b/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     ".next",
     ".next-gallery",
+    ".next-update-a",
+    ".next-update-b",
     ".superpowers"
   ]
 }

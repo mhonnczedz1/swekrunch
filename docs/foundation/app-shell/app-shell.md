@@ -275,15 +275,15 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - Consumes: `useServiceWorker()` (Task 5).
 - Produces: `<UpdateBar />`. When `updateWaiting` is true, it shows "Update ready" and a Reload button. It is hidden on `/learn/*`, `/review`, `/daily`, `/test-yourself`, `/diagnostic/*`, and `/mock/*` routes until the learner leaves them. Reload calls `applyUpdate()`: skip waiting, then reload once `controllerchange` fires.
 
-- [ ] **Step 1: Write the failing tests.** In the unit test: with `updateWaiting` true on `/`, the text "Update ready" and a "Reload" button render; on `/learn/a/b/c`, nothing renders; clicking Reload calls `applyUpdate` once.
+- [x] **Step 1: Write the failing tests.** In the unit test: with `updateWaiting` true on `/`, the text "Update ready" and a "Reload" button render; on `/learn/a/b/c`, nothing renders; clicking Reload calls `applyUpdate` once.
   `tests/e2e/update.spec.ts` (Chromium):
   - Serve build A and load `/`.
   - Rebuild with a changed `NEXT_PUBLIC_BUILD_ID`, restart, and reload.
   - Expect the bar. Click Reload, and expect the page to show the new build ID (rendered in a hidden `<meta name="build-id">`).
-- [ ] **Step 2:** run them. Expected: FAIL.
-- [ ] **Step 3:** implement `<UpdateBar />` and mount it in `AppFrame`.
-- [ ] **Step 4:** run them. Expected: PASS.
-- [ ] **Step 5:** commit: `feat(shell): quiet update bar that never interrupts a lesson`.
+- [x] **Step 2:** run them. Expected: FAIL.
+- [x] **Step 3:** implement `<UpdateBar />` and mount it in `AppFrame`.
+- [x] **Step 4:** run them. Expected: PASS.
+- [x] **Step 5:** commit: `feat(shell): quiet update bar that never interrupts a lesson`.
 
 ### Task 7: Install support
 
@@ -293,15 +293,17 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - Produces: `shouldShowInstallTip(env: { isIosSafari: boolean; isStandalone: boolean; dismissed: boolean }): boolean`. It is true only for iOS Safari, not standalone, and not dismissed. Dismissal is stored in `localStorage` key `swk-install-tip-dismissed`.
 - Produces: `requestPersistentStorage(): Promise<'granted' | 'denied' | 'unsupported'>`. It asks once per device (key `swk-persist-asked`) and never throws.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `shouldShowInstallTip` covers all 8 combinations.
   - `requestPersistentStorage` returns `'unsupported'` when `navigator.storage` is undefined, `'denied'` when `persist()` rejects, and `'granted'` when it resolves true.
   - A second call doesn't call `persist()` again.
   - `manifest.spec.ts`: `/manifest.webmanifest` has `name: "SWEKrunch"`, `display: "standalone"`, `start_url: "/"`, and icons at 192 and 512 plus a maskable 512.
-- [ ] **Step 2:** run them. Expected: FAIL.
-- [ ] **Step 3:** draw `swek.svg` from the engine's `robot()` (Swek on a single block, on the paper color) and export the three PNGs once. They're committed as assets the app needs to run. Implement the manifest (with `theme_color` `#f4f1e8`), the tip (a dismissible card with plain steps), and the storage request (called once after the first lesson step, not on page load).
-- [ ] **Step 4:** run them. Expected: PASS. Then run Lighthouse's installability check against the local production build (and again on the first Vercel preview at the MVP), and record the results here.
-- [ ] **Step 5:** commit: `feat(shell): manifest, icons, iOS install tip, persistent storage`.
+- [x] **Step 2:** run them. Expected: FAIL.
+- [x] **Step 3:** draw `swek.svg` from the engine's `robot()` (Swek on a single block, on the paper color) and export the three PNGs once. They're committed as assets the app needs to run. Implement the manifest (with `theme_color` `#f4f1e8`), the tip (a dismissible card with plain steps), and the storage request (called once after the first lesson step, not on page load).
+- [x] **Step 4:** run them. Expected: PASS. Then run Lighthouse's installability check against the local production build (and again on the first Vercel preview at the MVP), and record the results here.
+  - **Result (before the MVP):** Lighthouse could not be run in this environment (the install of the tool was denied by the sandbox), so installability rests on `tests/e2e/manifest.spec.ts` (name, standalone display, start URL, theme color, 192 and 512 icons, a maskable 512, every icon URL resolves). Run Lighthouse's installability check against the first Vercel preview at the MVP.
+  - Deviations: the tip component is `src/shell/install-tip-card.tsx` (a `.tsx` next to `install-tip.ts` would shadow the import). The persistent-storage request is called from the lesson player after the first `lesson.step` is appended (`src/features/lesson/player.tsx`). The icons were drawn from `robot()` with a one-off script and exported once; `public/icons/swek.svg` is the source.
+- [x] **Step 5:** commit: `feat(shell): manifest, icons, iOS install tip, persistent storage`.
 
 ### Task 8: Settings (after the settings mockup is approved, and after local-store Tasks for export, import, and reset)
 
@@ -351,8 +353,8 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] Task 3: Theme with no flash
 - [x] Task 4: Routes and app frame
 - [x] Task 5: Offline support (Step 5, the real-device check, is pending until the first Vercel preview)
-- [ ] Task 6: Update bar
-- [ ] Task 7: Install support
+- [x] Task 6: Update bar
+- [x] Task 7: Install support (Lighthouse waits for the first Vercel preview)
 - [ ] Task 8: Settings (mockup approved first)
 - [ ] Task 9: Welcome card (mockup approved first)
 - [ ] Task 10: Motion pass

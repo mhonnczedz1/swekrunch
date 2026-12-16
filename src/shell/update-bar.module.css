@@ -1,0 +1,26 @@
+/* Sits above the phone tabs, or in the bottom corner on wide screens. Colors and shape come from tokens. */
+.bar {
+  position: fixed;
+  z-index: 10;
+  inset-inline: 12px;
+  inset-block-end: calc(4rem + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 8px 8px 8px 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-pop);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 900px) {
+  .bar {
+    inset-inline: auto 24px;
+    inset-block-end: 24px;
+    min-inline-size: 18rem;
+  }
+}
