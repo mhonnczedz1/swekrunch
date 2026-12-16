@@ -568,17 +568,17 @@ export function LessonRoute(props: { lessonId: string }): JSX.Element;   // 'use
 
 - The page keeps `dynamicParams = false` and `generateStaticParams()` from `listLessonParams()`, adds `generateMetadata` with the lesson title from `content.getLesson`, and renders `<LessonRoute lessonId>`. `LessonRoute` reads the lesson with React `use()` on a promise cached per lesson (`content.loadLesson`), inside `<Suspense>`, plus `useLessonFigures`, builds `PlayerUnit` from `content.getUnit`, passes `backHref="/"`, and on Exit calls `router.back()` or `router.push('/')` by `exitTarget(history.length)`.
 
-- [ ] **Step 1: Write the failing tests:** `exitTarget(1)` is `'home'` and `exitTarget(3)` is `'back'`. `lessonHref` builds the path. In `tests/e2e/routes.spec.ts` (its URLs come from `route-list.ts`), every route still loads, the lesson page has no `nav[aria-label="Main"]`, and `/` still has one.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/routes.spec.ts`. Expected: FAIL.
-- [ ] **Step 3:** implement and move the files.
-- [ ] **Step 4:** run it again. Expected: PASS.
+- [x] **Step 1: Write the failing tests:** `exitTarget(1)` is `'home'` and `exitTarget(3)` is `'back'`. `lessonHref` builds the path. In `tests/e2e/routes.spec.ts` (its URLs come from `route-list.ts`), every route still loads, the lesson page has no `nav[aria-label="Main"]`, and `/` still has one.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/lesson && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/routes.spec.ts`. Expected: FAIL.
+- [x] **Step 3:** implement and move the files.
+- [x] **Step 4:** run it again. Expected: PASS.
 - [ ] **Step 5 (controller):** commit `feat(lesson): lesson route without the app nav`.
 
 ### Task 14: Playwright on the real lesson (needs content-format Tasks 9 and 10; the offline case needs app-shell Task 5)
 
 **Files:** create `tests/e2e/lesson.spec.ts`. Modify `tests/e2e/offline.spec.ts` (once app-shell Task 5 is on `main`).
 
-- [ ] **Step 1: Write the e2e tests** on `/learn/data-structures/hash-maps/collisions-and-load-factor`, against the real store (`window.__swkStore`), in all 6 projects:
+- [x] **Step 1: Write the e2e tests** on `/learn/data-structures/hash-maps/collisions-and-load-factor`, against the real store (`window.__swkStore`), in all 6 projects:
   - **End to end:** hook, explain, explain, see, check, build, example, probe, rule, then finish. `query('lessons')` shows the lesson `built`, and `query('lessonRuns')` holds the check and puzzle.
   - **Again:** a wrong check answer gives exactly one Again step. Answering it finishes the lesson.
   - **Modal:** Esc, a backdrop tap, Continue, and Try again on the puzzle (the blocks stay).
@@ -588,8 +588,8 @@ export function LessonRoute(props: { lessonId: string }): JSX.Element;   // 'use
   - **Keyboard only** (`desktop`, `phone`): start to finish.
   - **Finish:** opens with `scrollY` 0.
   - **Offline** (in `offline.spec.ts`, after app-shell Task 5): once precached, with the network off, the lesson plays from the hook to the finish screen.
-- [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/lesson.spec.ts`. Fix what fails in the player, not in the test.
-- [ ] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
+- [x] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run build && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx playwright test tests/e2e/lesson.spec.ts`. Fix what fails in the player, not in the test.
+- [x] **Step 3:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run verify`. Expected: PASS.
 - [ ] **Step 4 (controller):** commit `test(lesson): Playwright on the reference lesson`.
 
 ### Task 15: Path home's island scene and Swek (needs both on `main`)

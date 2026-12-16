@@ -90,12 +90,15 @@ export function LessonPlayer(props: {
   const markFailed = useCallback(() => setSaveFailed(true), []);
   const saver = useMemo(() => createDraftSaver({ setMeta: io.setMeta, onError: markFailed }), [io, markFailed]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A closed tab never unmounts the player, so flush the draft on pagehide too.
+    const onHide = () => void saver.flush();
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
       void saver.flush();
-    },
-    [saver],
-  );
+    };
+  }, [saver]);
 
   useEffect(() => {
     let live = true;

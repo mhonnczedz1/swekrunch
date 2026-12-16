@@ -27,3 +27,8 @@ export function listLessonParams(): { course: string; unit: string; lesson: stri
 export function listMockParams(): { mock: string }[] {
   return catalog.mocks.map((mock) => ({ mock: mock.id }));
 }
+
+/** A lesson's title for page metadata, or undefined for an unknown ID. Never loads the lesson itself. */
+export function lessonTitle(id: string): string | undefined {
+  return catalog.lessons.find((lesson) => lesson.id === id)?.title;
+}
