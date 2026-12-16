@@ -402,7 +402,8 @@ Waits for voxel-engine Task 7 and design-system Task 12 (which waits for the use
   - A rejecting `read` returns an empty map and doesn't throw.
 
   In `tests/gallery/path.spec.ts`:
-  - `seen=before&earn=<hash-maps lesson>:2`: exactly one element animates (`getAnimations()` on `[data-id="b:<id>:2"]`), with keyframes on `transform` and `opacity` only. Reloading with `seen=after` animates nothing.
+  - Moved here from Task 10: in `tests/e2e/path.spec.ts`, appending `lesson.step` then `lesson.done` for `collisions-and-load-factor` animates `b:collisions-and-load-factor:1` exactly once as it becomes built, and a reload or leaving to `/courses` and coming back does not animate it again.
+- `seen=before&earn=<hash-maps lesson>:2`: exactly one element animates (`getAnimations()` on `[data-id="b:<id>:2"]`), with keyframes on `transform` and `opacity` only. Reloading with `seen=after` animates nothing.
   - Reduced motion (`reducedMotion: 'reduce'`): the same element animates with `opacity` only, and no keyframe has `transform`.
   - Review focus 5: with `thirty` and the earned floor on unit 0 while the page opens centered on unit 20, nothing animates until unit 0 is scrolled into range, then it animates once, and scrolling away and back doesn't replay it.
 - [ ] **Step 2:** `NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npx vitest run src/features/path && NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ npm run test:gallery -- path`. Expected: FAIL.
@@ -508,13 +509,13 @@ Waits for the review-and-mastery view (Lessons) on `main`. Ask the lead for its 
   - [ ] Step 3: Implemented
   - [ ] Step 4: Passing
   - [ ] Step 5: Tracker committed, PR opened
-- [ ] Task 10: The real route (waits for content-format Task 10)
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Offline check (waits for app-shell Task 5)
-  - [ ] Step 5: `verify` passes
-  - [ ] Step 6: Committed
+- [x] Task 10: The real route (waits for content-format Task 10). Deferred to Task 9: the e2e assertions that `b:collisions-and-load-factor:1` animates once when it becomes built, and that a reload or a trip to /courses does not replay it. Notes: `PathHomeRoute` reads the lessons view twice (through `usePathModel` and directly), which is harmless but could read it once; `today` is frozen on first render, so after midnight the popover's relative review dates lag a day until a reload (cosmetic until real review dates arrive in Task 11; then recompute it on visibilitychange).
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Offline check (waits for app-shell Task 5)
+  - [x] Step 5: `verify` passes
+  - [x] Step 6: Committed
 - [ ] Task 11: Real mastery (waits for the review-and-mastery view)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
