@@ -302,7 +302,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] **Step 3:** draw `swek.svg` from the engine's `robot()` (Swek on a single block, on the paper color) and export the three PNGs once. They're committed as assets the app needs to run. Implement the manifest (with `theme_color` `#f4f1e8`), the tip (a dismissible card with plain steps), and the storage request (called once after the first lesson step, not on page load).
 - [x] **Step 4:** run them. Expected: PASS. Then run Lighthouse's installability check against the local production build (and again on the first Vercel preview at the MVP), and record the results here.
   - **Result (before the MVP):** Lighthouse could not be run in this environment (the install of the tool was denied by the sandbox), so installability rests on `tests/e2e/manifest.spec.ts` (name, standalone display, start URL, theme color, 192 and 512 icons, a maskable 512, every icon URL resolves). Run Lighthouse's installability check against the first Vercel preview at the MVP.
-  - Deviations: the tip component is `src/shell/install-tip-card.tsx` (a `.tsx` next to `install-tip.ts` would shadow the import). The persistent-storage request is exported but has no caller yet: it is wired after the first lesson step once the lesson player exists. The icons were drawn from `robot()` with a one-off script and exported once; `public/icons/swek.svg` is the source.
+  - Deviations: the tip component is `src/shell/install-tip-card.tsx` (a `.tsx` next to `install-tip.ts` would shadow the import). The persistent-storage request is called from the lesson player after the first `lesson.step` is appended (`src/features/lesson/player.tsx`). The icons were drawn from `robot()` with a one-off script and exported once; `public/icons/swek.svg` is the source.
 - [x] **Step 5:** commit: `feat(shell): manifest, icons, iOS install tip, persistent storage`.
 
 ### Task 8: Settings (after the settings mockup is approved, and after local-store Tasks for export, import, and reset)
@@ -354,7 +354,7 @@ The user moved CI up in stage 2, once the GitHub remote existed: Steps 1 to 3 ru
 - [x] Task 4: Routes and app frame
 - [x] Task 5: Offline support (Step 5, the real-device check, is pending until the first Vercel preview)
 - [x] Task 6: Update bar
-- [x] Task 7: Install support (Lighthouse and the storage-request call site wait for the MVP and the lesson player)
+- [x] Task 7: Install support (Lighthouse waits for the first Vercel preview)
 - [ ] Task 8: Settings (mockup approved first)
 - [ ] Task 9: Welcome card (mockup approved first)
 - [ ] Task 10: Motion pass

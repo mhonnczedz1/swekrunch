@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LessonFigures } from '@/content/figures';
 import { useActiveTime } from '@/features/activity/use-active-time';
+import { requestPersistentStorage } from '@/shell/persist-storage';
 import { Button, StepProgress } from '@/ui';
 import type { StepState } from '@/ui';
 import { LESSON_COPY, stepLabel } from './copy';
@@ -160,7 +161,10 @@ export function LessonPlayer(props: {
     loggedKey.current = current.key;
     Promise.resolve(
       io.append({ type: 'lesson.step', payload: { lesson: lesson.id, stepId: current.key, stepKind: current.kind } }),
-    ).catch(markFailed);
+    )
+      // Ask the browser to keep the store once, after the first step (the helper remembers it asked).
+      .then(() => void requestPersistentStorage())
+      .catch(markFailed);
     scrollToTop();
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [current, finished, io, lesson.id, markFailed]);
