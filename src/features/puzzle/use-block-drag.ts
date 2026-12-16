@@ -12,6 +12,11 @@ export interface DragView {
   ghost: { x: number; y: number; width: number; height: number };
 }
 
+export interface SettleView {
+  id: string;
+  ghost: DragView['ghost'];
+}
+
 export interface BlockDragOptions {
   answerRef: RefObject<HTMLElement | null>;
   placed: readonly string[];
@@ -43,12 +48,17 @@ const CLICK_SWALLOW_MS = 500;
  * so pointer capture is never lost to a re-render. Everything the page sees move uses transforms.
  */
 export function useBlockDrag(opts: BlockDragOptions): {
+  /** Set after a drop (motion allowed): the ghost's last box, so BlockPuzzle can snap it to the slot. */
+  settle: SettleView | null;
+  clearSettle(): void;
   onPointerDown(e: ReactPointerEvent<HTMLElement>, id: string): void;
   /** True once after a pointer gesture, so the click that follows it does not act twice. */
   consumeClick(): boolean;
   drag: DragView | null;
 } {
   const [drag, setDrag] = useState<DragView | null>(null);
+  const [settle, setSettle] = useState<SettleView | null>(null);
+  const clearSettle = useCallback(() => setSettle(null), []);
   const optsRef = useRef(opts);
   useEffect(() => {
     optsRef.current = opts;
@@ -61,9 +71,13 @@ export function useBlockDrag(opts: BlockDragOptions): {
     const el = optsRef.current.answerRef.current;
     if (!el) return null;
     if (!isOverAnswer({ x: s.x, y: s.y }, el.getBoundingClientRect())) return null;
-    const rects = [...el.querySelectorAll<HTMLElement>('[data-block-id]:not([data-source])')].map((b) =>
-      b.getBoundingClientRect(),
-    );
+    // Measure where the blocks sit in the layout, not where a slide animation currently shows them.
+    const rects = [...el.querySelectorAll<HTMLElement>('[data-block-id]:not([data-source])')].map((b) => {
+      const r = b.getBoundingClientRect();
+      const slot = b.closest('li');
+      const dy = slot ? new DOMMatrixReadOnly(getComputedStyle(slot).transform).m42 : 0;
+      return { top: r.top - dy, bottom: r.bottom - dy, left: r.left, right: r.right, width: r.width, height: r.height } as DOMRect;
+    });
     return dropIndex(s.y, rects);
   }, []);
 
@@ -88,6 +102,7 @@ export function useBlockDrag(opts: BlockDragOptions): {
       const o = optsRef.current;
       if (o.locked || session.current || e.button !== 0 || !e.isPrimary) return;
       e.preventDefault();
+      setSettle(null);
       swallowUntil.current = 0;
       const el = e.currentTarget;
       el.setPointerCapture?.(e.pointerId);
@@ -137,9 +152,13 @@ export function useBlockDrag(opts: BlockDragOptions): {
         s.y = ev.clientY;
         const target = s.moved ? (placeholderAt(s) ?? 'bank') : null;
         swallowUntil.current = performance.now() + CLICK_SWALLOW_MS;
+        const last = view(s).ghost;
         end();
         if (!s.moved) optsRef.current.onTap(s.id);
-        else optsRef.current.onDrop(s.id, target ?? 'bank');
+        else {
+          optsRef.current.onDrop(s.id, target ?? 'bank');
+          setSettle({ id: s.id, ghost: last });
+        }
       };
       const onCancel = (ev: PointerEvent) => {
         if (ev.pointerId !== s.pointerId) return;
@@ -176,5 +195,5 @@ export function useBlockDrag(opts: BlockDragOptions): {
     return false;
   }, []);
 
-  return { onPointerDown, consumeClick, drag };
+  return { onPointerDown, consumeClick, drag, settle, clearSettle };
 }

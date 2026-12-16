@@ -638,19 +638,19 @@ Runs with puzzles-and-hints Task 8, in the same phase.
 
 ## Tracker
 
-- [ ] Task 1: Lesson additions mockup (user approval)
-- [ ] Task 2: `lessonRuns` view
-- [ ] Task 3: Run model
-- [ ] Task 4: Lesson IO, drafts, active time
-- [ ] Task 5: Markdown rendering and the fixture lesson
-- [ ] Task 6: Question views (Task 1 approval)
-- [ ] Task 7: Player shell and reading steps
-- [ ] Task 8: Check, feedback modal, Again
-- [ ] Task 9: Build step
-- [ ] Task 10: Example tabs and Probe
-- [ ] Task 11: Finish screen and Practice
-- [ ] Task 12: Lesson lab and Playwright. Phase 2 ends
-- [ ] Task 13: Real route (content-format Task 10, lead go-ahead on the layout)
-- [ ] Task 14: Playwright on the real lesson (content-format Tasks 9 and 10; offline after app-shell Task 5)
+- [x] Task 1: Lesson additions mockup (user approval) (approved by the lead as proxy, 2026-12-16)
+- [x] Task 2: `lessonRuns` view
+- [x] Task 3: Run model
+- [x] Task 4: Lesson IO, drafts, active time
+- [x] Task 5: Markdown rendering and the fixture lesson
+- [x] Task 6: Question views (Task 1 approval)
+- [x] Task 7: Player shell and reading steps
+- [x] Task 8: Check, feedback modal, Again
+- [x] Task 9: Build step
+- [x] Task 10: Example tabs and Probe
+- [x] Task 11: Finish screen and Practice
+- [x] Task 12: Lesson lab and Playwright. Phase 2 ends
+- [x] Task 13: Real route (content-format Task 10, lead go-ahead on the layout)
+- [x] Task 14: Playwright on the real lesson (content-format Tasks 9 and 10; offline after app-shell Task 5) (offline case waits on app-shell Task 5)
 - [ ] Task 15: Island scene and Swek (Path home)
 - [ ] Task 16: Motion pass (design-system Task 12, voxel-engine Task 7)

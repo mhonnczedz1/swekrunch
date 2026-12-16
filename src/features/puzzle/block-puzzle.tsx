@@ -1,9 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { PuzzleShape } from '@/content/puzzle-rules';
+import { motion, useReducedMotion } from '@/ui';
 import { PUZZLE_COPY, announce, blockLabel } from './copy';
 import type { AnnounceEvent } from './copy';
 import { BANK_PLACEHOLDER_PX } from './drag';
@@ -98,7 +99,85 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
     say({ kind: 'dropped', text: textOf(id), target: next.indexOf(id), count: next.length });
   };
 
-  const { onPointerDown, consumeClick, drag } = useBlockDrag({ answerRef, placed, locked, onDrop, onTap: tap });
+  const { onPointerDown, consumeClick, drag, settle, clearSettle } = useBlockDrag({
+    answerRef,
+    placed,
+    locked,
+    onDrop,
+    onTap: tap,
+  });
+  const reduced = useReducedMotion();
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const ghostBodyRef = useRef<HTMLDivElement>(null);
+  const rects = useRef(new Map<string, number>());
+  const sliding = useRef<Animation[]>([]);
+  const ghostView = drag?.ghost ?? settle?.ghost ?? null;
+  const ghostId = drag?.id ?? settle?.id ?? null;
+  const lifted = drag !== null;
+
+  // Lift: the ghost body grows and tilts once, when the drag starts. Reduced motion gets neither.
+  useLayoutEffect(() => {
+    const body = ghostBodyRef.current;
+    if (!lifted || !body || reduced) return;
+    const a = body.animate(
+      [{ transform: 'none' }, { transform: 'scale(1.03) rotate(-1.2deg)' }],
+      { duration: motion.duration.quick, easing: motion.easing.out, fill: 'forwards' },
+    );
+    return () => a.cancel();
+  }, [lifted, reduced]);
+
+  // Snap: the ghost travels to the slot's box, then is removed.
+  useLayoutEffect(() => {
+    const ghost = ghostRef.current;
+    if (!settle || !ghost) return;
+    if (reduced) {
+      clearSettle(); // instant: no travel
+      return;
+    }
+    const target = rootRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(settle.id)}"]`);
+    if (!target) {
+      clearSettle();
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    const g = settle.ghost;
+    const a = ghost.animate(
+      [
+        { transform: `translate3d(${g.x}px, ${g.y}px, 0)` },
+        { transform: `translate3d(${r.left}px, ${r.top}px, 0)` },
+      ],
+      { duration: motion.duration.base, easing: motion.easing.spring, fill: 'forwards' },
+    );
+    a.finished.then(clearSettle, () => {});
+    return () => a.cancel();
+  }, [settle, clearSettle, reduced]);
+
+  // Placeholder opening: slots that moved down slide from where they were. FLIP with translateY, so height never animates.
+  useLayoutEffect(() => {
+    const list = answerRef.current;
+    if (!list) return;
+    sliding.current.forEach((a) => a.cancel());
+    sliding.current = [];
+    const next = new Map<string, number>();
+    list.querySelectorAll<HTMLElement>(':scope > li').forEach((li) => {
+      const b = li.querySelector<HTMLElement>('[data-block-id]');
+      if (!b || b.hasAttribute('data-source')) return;
+      const id = b.dataset.blockId!;
+      const top = li.getBoundingClientRect().top + window.scrollY;
+      next.set(id, top);
+      const was = rects.current.get(id);
+      if (drag && !reduced && was !== undefined && Math.abs(was - top) > 0.5) {
+        sliding.current.push(
+          li.animate([{ transform: `translateY(${was - top}px)` }, { transform: 'none' }], {
+            duration: motion.duration.quick,
+            easing: motion.easing.out,
+          }),
+        );
+      }
+    });
+    rects.current = next;
+  });
+  useEffect(() => () => sliding.current.forEach((a) => a.cancel()), []);
 
   const onClick = (event: MouseEvent, id: string) => {
     // A pointer gesture already acted (tap or drop). Keyboard activation (detail 0) is handled on keydown.
@@ -164,6 +243,7 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
       mark === 'problem' && styles.bad,
       !inAnswer && locked && styles.done,
       isSource && !inAnswer && styles.dim,
+      settle?.id === id && styles.hold,
     ]
       .filter(Boolean)
       .join(' ');
@@ -261,21 +341,23 @@ export function BlockPuzzle({ puzzle, placed, onChange, marks, locked }: BlockPu
           </li>
         ))}
       </ul>
-      {drag &&
+      {ghostView &&
+        ghostId &&
         createPortal(
           <div
+            ref={ghostRef}
             data-ghost=""
             aria-hidden="true"
-            className={`${styles.blk} ${styles.ghost}`}
-            style={
-              {
-                width: drag.ghost.width,
-                transform: `translate3d(${drag.ghost.x}px, ${drag.ghost.y}px, 0) rotate(-1.2deg)`,
-                '--indent': answer.includes(drag.id) ? indentOf(drag.id) : 0,
-              } as CSSProperties
-            }
+            className={styles.ghost}
+            style={{ width: ghostView.width, transform: `translate3d(${ghostView.x}px, ${ghostView.y}px, 0)` }}
           >
-            <PseudoText text={textOf(drag.id)} />
+            <div
+              ref={ghostBodyRef}
+              className={`${styles.blk} ${styles.ghostBody}`}
+              style={{ '--indent': answer.includes(ghostId) ? indentOf(ghostId) : 0 } as CSSProperties}
+            >
+              <PseudoText text={textOf(ghostId)} />
+            </div>
           </div>,
           document.body,
         )}
