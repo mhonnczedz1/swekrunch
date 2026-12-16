@@ -50,7 +50,7 @@
   justify-content: center;
 }
 
-/* The per-row select is for keyboard and screen readers: visually hidden until the row has focus. */
+/* The per-row select is for keyboard and screen readers: visually hidden until the row has keyboard focus. A mouse or touch tap never reveals it, because that would shift the layout between pointer down and up. */
 .rowsel {
   display: block;
   position: absolute;
@@ -65,7 +65,7 @@
   position: relative;
 }
 
-.row:focus-within .rowsel {
+.row:has(:focus-visible) .rowsel {
   position: static;
   width: auto;
   height: auto;

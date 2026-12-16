@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { AppFrame } from '@/shell/app-frame';
 import { StoreBoot } from '@/store/store-boot';
 import { THEME_BOOT_SCRIPT } from '@/shell/theme-boot';
 import '@/ui/tokens/theme.css';
@@ -28,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <StoreBoot />
-        <AppFrame>{children}</AppFrame>
+        {children}
       </body>
     </html>
   );
