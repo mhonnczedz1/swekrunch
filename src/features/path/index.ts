@@ -4,3 +4,7 @@ export { Island } from './island';
 export type { IslandProps } from './island';
 export { PathHome } from './path-home';
 export type { PathHomeProps } from './path-home';
+export { LessonPopoverBody, PathPopover } from './popover/lesson-popover';
+export type { PathPopoverProps } from './popover/lesson-popover';
+export { usePathPopover } from './popover/use-path-popover';
+export type { OpenPopover } from './popover/use-path-popover';
