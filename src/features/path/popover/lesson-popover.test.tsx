@@ -7,6 +7,7 @@ import { makeUnit } from '../testing/fixtures';
 import type { BuildingState, PathModel } from '../model';
 import type { LessonStep, StepsLookup } from '../steps';
 import { LessonPopoverBody, PathPopover } from './lesson-popover';
+import type { PathPopoverProps } from './lesson-popover';
 import type { PopoverContent } from './content';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -83,6 +84,7 @@ function view(
   model: PathModel,
   lookup: StepsLookup,
   lessonId = 'a',
+  extra: Partial<PathPopoverProps> = {},
 ) {
   return (
     <PathPopover
@@ -94,6 +96,7 @@ function view(
       nextReview={() => null}
       today="2026-12-16"
       onClose={() => {}}
+      {...extra}
     />
   );
 }
@@ -138,5 +141,71 @@ describe('PathPopover', () => {
     await act(async () => root.render(view(anchor, modelOf({ kind: 'in-progress' }), lookup)));
     await act(async () => root.render(view(anchor, modelOf({ kind: 'built', level: 1, due: false }), lookup)));
     expect(container.textContent).toContain('Level 1 of 3');
+  });
+
+  it('passes each action variant to its link', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    await act(async () => root.render(view(anchor, modelOf({ kind: 'not-started' }), lookup)));
+    const variants = [...container.querySelectorAll('a')].map((a) => a.getAttribute('data-variant'));
+    expect(variants).toEqual(['primary', 'quiet']);
+  });
+
+  it('shows the next review date for a built lesson', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    await act(async () =>
+      root.render(
+        view(anchor, modelOf({ kind: 'built', level: 1, due: false }), lookup, 'a', { nextReview: () => '2026-12-19' }),
+      ),
+    );
+    expect(container.textContent).toContain('Next review in 3 days.');
+  });
+
+  it('is an open dialog labelled with the lesson title', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    await act(async () => root.render(view(anchor, modelOf({ kind: 'in-progress' }), lookup)));
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-label')).toBe('Title of a');
+    expect(dialog?.hasAttribute('data-open')).toBe(true);
+  });
+
+  it('calls onClose with escape', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    const onClose = vi.fn();
+    await act(async () => root.render(view(anchor, modelOf({ kind: 'in-progress' }), lookup, 'a', { onClose })));
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onClose).toHaveBeenCalledWith('escape');
+  });
+
+  it('returns focus to the anchor and hides when closed', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    const model = modelOf({ kind: 'in-progress' });
+    await act(async () => root.render(view(anchor, model, lookup)));
+    expect(container.contains(document.activeElement)).toBe(true);
+    await act(async () => root.render(view(anchor, model, lookup, 'a', { open: null })));
+    expect(document.activeElement).toBe(anchor);
+    expect(container.querySelector('[role="dialog"]')?.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('returns focus to the anchor after Escape closes it', async () => {
+    const lookup: StepsLookup = () => Promise.resolve(steps9);
+    const model = modelOf({ kind: 'in-progress' });
+    let isOpen = true;
+    const render = () =>
+      root.render(
+        view(anchor, model, lookup, 'a', {
+          open: isOpen ? { lessonId: 'a', anchor } : null,
+          onClose: () => {
+            isOpen = false;
+            render();
+          },
+        }),
+      );
+    await act(async () => render());
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(document.activeElement).toBe(anchor);
   });
 });

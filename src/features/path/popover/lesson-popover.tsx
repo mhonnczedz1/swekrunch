@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import type { ContentApi } from '@/content/types';
 import type { ViewResult } from '@/store';
 import { ButtonLink, Kicker, Popover } from '@/ui';
@@ -55,20 +56,37 @@ export function PathPopover({ open, model, lessons, content, steps, nextReview, 
   const inProgress = found?.lesson.state.kind === 'in-progress';
   const loaded = useLessonSteps(inProgress && found ? found.lesson.id : null, steps);
 
-  if (!open || !found) return null;
-  const { unit, lesson } = found;
-  const lastStepId = Object.hasOwn(lessons.lessons, lesson.id) ? lessons.lessons[lesson.id].lastStepId : null;
-  const popover = popoverContent({
-    unit,
-    lesson,
-    summary: content.getLesson(lesson.id),
-    position: inProgress ? stepPosition(loaded ?? null, lastStepId) : null,
-    nextReview: lesson.state.kind === 'built' ? nextReview(lesson.id) : null,
-    today,
-  });
+  let current: Shown | null = null;
+  if (open && found) {
+    const { unit, lesson } = found;
+    const lastStepId = Object.hasOwn(lessons.lessons, lesson.id) ? lessons.lessons[lesson.id].lastStepId : null;
+    current = {
+      anchor: open.anchor,
+      popover: popoverContent({
+        unit,
+        lesson,
+        summary: content.getLesson(lesson.id),
+        position: inProgress ? stepPosition(loaded ?? null, lastStepId) : null,
+        nextReview: lesson.state.kind === 'built' ? nextReview(lesson.id) : null,
+        today,
+      }),
+    };
+  }
+  // Keep the last content so the closing render still has it: the shared Popover must stay mounted to return focus.
+  const [kept, setKept] = useState<Shown | null>(null);
+  if (current && (kept?.anchor !== current.anchor || JSON.stringify(kept.popover) !== JSON.stringify(current.popover))) {
+    setKept(current);
+  }
+  const shown = current ?? kept;
+  if (!shown) return null;
   return (
-    <Popover open anchor={open.anchor} label={popover.label} onClose={onClose}>
-      <LessonPopoverBody content={popover} />
+    <Popover open={current !== null} anchor={shown.anchor} label={shown.popover.label} onClose={onClose}>
+      <LessonPopoverBody content={shown.popover} />
     </Popover>
   );
+}
+
+interface Shown {
+  anchor: HTMLElement | null;
+  popover: PopoverContent;
 }
