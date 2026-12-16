@@ -10,6 +10,8 @@
   inset-block-end: 0;
   z-index: 3;
   background-color: var(--bg);
+  /* The real frame defines this (app-frame.module.css); the More list's max height reads it, so the lab repeats it. */
+  --tabbar-h: calc(10px + var(--tap-min) + max(12px, env(safe-area-inset-bottom)) + var(--border-w));
 }
 
 .tabs {
