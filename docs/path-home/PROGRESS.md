@@ -1,10 +1,10 @@
 # Path home progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** Phase B in progress: islands 5 to 8 and 10 (the real route), swek 2 to 7, popovers 2 to 10 are built and reviewed; route PR next
+- **Status:** Phase B in progress: islands 5 to 8 and 10, swek 2 to 9 (Swek stands on the path), popovers 2 to 10 are built and reviewed; PR for swek 8 and 9 next
 - **Active:** yes
-- **Next:** swek Task 9, the motion tasks (islands 9, swek 8), and popovers Tasks 11 and 12 only if in the MVP spec; small PRs per piece
-- **Waiting on:** the lead's merge of the route PR; nothing else
+- **Next:** popovers Tasks 11 and 12 (trimmed to the MVP: logo h1 and Resume bar; Up next, course progress and cheat sheet count), then the motion tasks (islands 9, swek 10 to 12 lab and motion pass)
+- **Waiting on:** the lead's merge of the swek 8 and 9 PR
 
 Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). Before building, write the detailed plans (Opus 5.5, high effort), from the code on `main`. Everything here is for the MVP (Milestone 1).
 
@@ -25,5 +25,5 @@ Build order for the Path home orchestrator (Wave 2, in parallel with Lessons). B
 | Specific feature | Doc | Status |
 | --- | --- | --- |
 | Islands | `islands/islands.md` | Tasks 1 to 8 and 10 done |
-| Swek | `swek/swek.md` | Tasks 1 to 7 done |
+| Swek | `swek/swek.md` | Tasks 1 to 9 done |
 | Popovers and navigation | `popovers-and-navigation/popovers-and-navigation.md` | Tasks 1 to 10 done |
