@@ -51,11 +51,20 @@ afterEach(() => {
   container.remove();
 });
 
+test('Escape right after the click closes it, before any toggle event or effect', async () => {
+  details().open = true; // the native open, with no toggle event dispatched yet
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  summary().dispatchEvent(event);
+  expect(details().open).toBe(false);
+  expect(document.activeElement).toBe(summary());
+  expect(event.defaultPrevented).toBe(true);
+});
+
 test('Escape while open closes it and focuses the summary', async () => {
   await setOpen(true);
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
   await act(async () => {
-    document.dispatchEvent(event);
+    container.querySelector('a')!.dispatchEvent(event);
   });
   expect(details().open).toBe(false);
   expect(document.activeElement).toBe(summary());
@@ -111,9 +120,9 @@ test('listens only while open', async () => {
   const add = vi.spyOn(document, 'addEventListener');
   const remove = vi.spyOn(document, 'removeEventListener');
   await setOpen(true);
-  expect(add.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['keydown', 'pointerdown']));
+  expect(add.mock.calls.map((c) => c[0])).toContain('pointerdown');
   await setOpen(false);
-  expect(remove.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['keydown', 'pointerdown']));
+  expect(remove.mock.calls.map((c) => c[0])).toContain('pointerdown');
   add.mockRestore();
   remove.mockRestore();
 });
@@ -140,7 +149,7 @@ test('Escape and outside pointerdown do nothing after it closes', async () => {
   input.focus();
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
   await act(async () => {
-    document.dispatchEvent(event);
+    summary().dispatchEvent(event);
   });
   expect(document.activeElement).toBe(input);
   expect(event.defaultPrevented).toBe(false);

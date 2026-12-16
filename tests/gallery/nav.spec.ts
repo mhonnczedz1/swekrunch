@@ -41,6 +41,11 @@ test.describe('desktop nav lab', () => {
       );
       expect(widths.length).toBe(12);
       for (const w of widths) expect(w.over, w.name ?? '').toBeLessThanOrEqual(1);
+      const labels = await nav.locator('[data-label]').evaluateAll((els) =>
+        els.map((e) => ({ name: e.textContent, over: e.scrollWidth - e.clientWidth })),
+      );
+      expect(labels.length).toBeGreaterThan(0);
+      for (const l of labels) expect(l.over, l.name ?? '').toBeLessThanOrEqual(1);
       const navOver = await nav.evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(navOver).toBeLessThanOrEqual(1);
     });

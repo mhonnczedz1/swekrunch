@@ -6,10 +6,10 @@ import { moreIsCurrent } from '@/features/nav/facts';
 
 /**
  * The phone tabs' More disclosure, a native `<details>` so it works before hydration and from the keyboard.
- * It closes on Escape (focus back on the summary), on a pointerdown outside it, on any link tap inside it
+ * It closes on Escape pressed inside it (focus back on the summary), on a pointerdown outside it, on any link tap inside it
  * (including a link to the current page), and on navigation. The root layout persists across client
  * navigations, so the pathname effect keeps it from staying open over the next page.
- * The document listeners exist only while it is open.
+ * The document pointerdown listener exists only while it is open.
  */
 export function MoreMenu({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -27,30 +27,32 @@ export function MoreMenu({ children }: { children: ReactNode }) {
       el.open = false;
       setOpen(false);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      close();
-      el.querySelector('summary')?.focus();
-    };
     const onPointerDown = (e: Event) => {
       if (e.target instanceof Node && !el.contains(e.target)) close();
     };
     const onClick = (e: Event) => {
       if (e.target instanceof Element && e.target.closest('a')) close();
     };
-    document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('click', onClick);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('click', onClick);
     };
   }, [open]);
 
   return (
-    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details
+      ref={details}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      onKeyDown={(e) => {
+        // Not gated on React state: the click opens the details natively, and Escape may follow before any effect runs.
+        if (e.key !== 'Escape' || !e.currentTarget.open) return;
+        e.preventDefault();
+        e.currentTarget.open = false;
+        e.currentTarget.querySelector('summary')?.focus();
+      }}
+    >
       <summary aria-current={moreIsCurrent(pathname) ? 'true' : undefined}>More</summary>
       {children}
     </details>
