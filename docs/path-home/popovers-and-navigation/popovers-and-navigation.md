@@ -564,6 +564,8 @@ function PathHomeScreen(props: PathScreenProps): JSX.Element;
 
 ### Task 11: Phone header, daily card, and Resume bar
 
+**Built trimmed (the lead's ruling, MVP has no streak, review, or daily):** `PhoneHeader` (logo as the page h1, compact toggle, streak markup only when a streak exists) and `PathResumeBar`; no `DailyCard`. The h1 moved from `app/(learn)/page.tsx` into the header, and the route draws the header alone until the store answers so the server page always has its h1. **Known (Task 11 review):** the header remounts once when the store answers (the route's early return and `PathHomeScreen` have different root types), which would drop focus on the toggle only if it was pressed within that instant; and in the installed app the sticky header's top padding adds the notch inset on top of the frame's own at scroll position 0. Both are cosmetic, left for the motion pass. The daily card and streak arrive with Milestone 2.
+
 Waits for design-system Tasks 3 and 9 on `main`, the Task 1 approval, and Task 10.
 
 **Files:** create `src/features/path/screen/phone-header.tsx`, `daily-card.tsx`, `path-resume-bar.tsx`, `screen.module.css`, `screen.test.tsx`, and `tests/gallery/path-screen.spec.ts`. Modify `path-home-screen.tsx`, `dev/path-lab.tsx` (`facts=empty|mvp|full|done|long`, from Task 4's fixtures; `done` is `FULL_FACTS` with the daily quiz taken, 6 of 7), and `index.ts`.
@@ -738,12 +740,12 @@ For each source:
   - [x] Step 3: Implemented, islands suites still pass
   - [x] Step 4: Passing
   - [x] Step 5: Committed
-- [ ] Task 11: Phone header, daily card, Resume bar
-  - [ ] Step 1: Failing tests
-  - [ ] Step 2: Seen failing
-  - [ ] Step 3: Implemented
-  - [ ] Step 4: Passing
-  - [ ] Step 5: Committed
+- [x] Task 11: Phone header, daily card, Resume bar
+  - [x] Step 1: Failing tests
+  - [x] Step 2: Seen failing
+  - [x] Step 3: Implemented
+  - [x] Step 4: Passing
+  - [x] Step 5: Committed
 - [ ] Task 12: Right panel (Phase B PR)
   - [ ] Step 1: Failing tests
   - [ ] Step 2: Seen failing
