@@ -1,10 +1,10 @@
 # Lessons progress
 
 <!-- progress-header: the root PROGRESS.md copies these four lines; npm run progress:check fails if they differ -->
-- **Status:** MVP built
-- **Active:** yes
+- **Status:** parked, MVP built
+- **Active:** no (parked until the MVP sign-off)
 - **Next:** the Milestone 2 group (daily quiz runner first), when the lead starts it
-- **Waiting on:** the Milestone 2 go-ahead
+- **Waiting on:** the MVP sign-off
 
 Build order for the Lessons orchestrator (Wave 2). Before building, write the detailed plans for the features in each group (Opus 5.5, high effort), from the code on `main`. Work top to bottom.
 
