@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { localDay } from './day';
 import { ImportError, StoreError } from './errors';
 import type { PageToWorker, WorkerToPage } from './rpc';
@@ -110,6 +110,14 @@ describe('client', () => {
     t.worker.onerror?.(new Error('boom'));
     expect((await rejection(p)).code).toBe('unavailable');
     expect((await rejection(t.client.countUnsynced())).code).toBe('unavailable');
+  });
+
+  test('a worker load failure is handled, not left as an uncaught error', () => {
+    const t = make();
+    t.client.start();
+    const preventDefault = vi.fn();
+    t.worker.onerror?.({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
   });
 
   test('error answers rethrow as StoreError and ImportError', async () => {
