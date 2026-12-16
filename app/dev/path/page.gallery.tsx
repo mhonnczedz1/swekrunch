@@ -4,7 +4,7 @@ import { AppFrame } from '@/shell/app-frame';
 
 // Not imported from the client module: a server page only gets references to a client module's values.
 const FIXTURES: readonly LabFixture[] = ['states', 'thirty', 'long', 'empty', 'built'];
-const FACTS: readonly LabFacts[] = ['empty', 'mvp', 'full'];
+const FACTS: readonly LabFacts[] = ['empty', 'mvp', 'full', 'long'];
 
 export const metadata = { title: 'Path lab' };
 

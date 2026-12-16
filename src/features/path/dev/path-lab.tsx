@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import type { Catalog, ContentApi } from '@/content';
 import { EMPTY_FACTS } from '@/features/nav';
 import type { NavFacts } from '@/features/nav';
-import { FULL_FACTS, MVP_FACTS } from '@/features/nav/testing/facts';
+import { FULL_FACTS, LONG_FACTS, MVP_FACTS } from '@/features/nav/testing/facts';
 import type { ViewResult } from '@/store';
 import type { LessonStatus, LessonsView } from '@/store/views/lessons';
 import { buildPathModel } from '../model';
@@ -18,8 +18,8 @@ export type LabState = 'not-started' | 'in-progress' | 'built' | 'due';
 
 export type LabFixture = 'states' | 'thirty' | 'long' | 'empty' | 'built';
 
-export type LabFacts = 'empty' | 'mvp' | 'full';
-const FACTS: Record<LabFacts, NavFacts> = { empty: EMPTY_FACTS, mvp: MVP_FACTS, full: FULL_FACTS };
+export type LabFacts = 'empty' | 'mvp' | 'full' | 'long';
+const FACTS: Record<LabFacts, NavFacts> = { empty: EMPTY_FACTS, mvp: MVP_FACTS, full: FULL_FACTS, long: LONG_FACTS };
 
 interface Fixture {
   catalog: Catalog;
@@ -183,6 +183,12 @@ export function PathLab({ fixture, facts = 'empty', live = false }: PathLabProps
       content: labContent(catalog, fixture === 'long'),
     };
   }, [fixture, overrides, removed]);
+  // The path and the review card read one due set: `full` and `long` swap in the lab model's due lessons.
+  const navFacts = useMemo<NavFacts>(() => {
+    if (facts !== 'full' && facts !== 'long') return FACTS[facts];
+    const due = model.units.flatMap((u) => u.lessons.filter((l) => l.state.kind === 'built' && l.state.due).map((l) => l.id));
+    return { ...FACTS[facts], reviewDue: { lessons: due } };
+  }, [facts, model]);
   return (
     <div ref={rootRef} data-path-lab data-fixture={fixture} data-selected={selected}>
       <PathHomeScreen
@@ -192,7 +198,7 @@ export function PathLab({ fixture, facts = 'empty', live = false }: PathLabProps
         steps={LAB_STEPS}
         nextReview={LAB_NEXT_REVIEW}
         today={LAB_TODAY}
-        facts={FACTS[facts]}
+        facts={navFacts}
         heading
         onSelectLesson={(id) => setSelected(id)}
       />

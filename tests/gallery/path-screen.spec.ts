@@ -101,3 +101,70 @@ test.describe('desktop', () => {
     await expect(page.locator('[data-streak]')).toBeHidden();
   });
 });
+
+test.describe('right panel', () => {
+  test.beforeEach(({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 900, 'desktop projects only');
+  });
+
+  const panel = (page: Page) => page.locator('aside[aria-label="Today"]');
+
+  test('Up next names the in-progress building, and the review count is the due buildings', async ({ page }) => {
+    await open(page, 'fixture=states&facts=full');
+    await expect(panel(page)).toBeVisible();
+    const here = await page.locator('[data-here="true"] [data-state="in-progress"]').getAttribute('aria-label');
+    const title = (here ?? '').replace(/: in progress$/, '');
+    expect(title).not.toBe('');
+    const upNext = panel(page).locator('[data-card="hot"]');
+    await expect(upNext.locator('h2')).toHaveText(title);
+    await expect(upNext.getByRole('link')).toHaveText('Resume · step 6');
+    const due = await page.locator('[data-state="due"]').count();
+    expect(due).toBeGreaterThan(0);
+    await expect(panel(page).locator('section[aria-label="Review"] h2')).toHaveText(`${due} ${due === 1 ? 'lesson' : 'lessons'} due`);
+    await expect(panel(page).locator('ol[aria-label="Lesson progress"] li')).toHaveCount(9);
+    await expect(panel(page).locator('ol[aria-label="Lesson progress"] li[aria-current="step"]')).toHaveCount(1);
+  });
+
+  test('the MVP facts show only Up next and course progress', async ({ page }) => {
+    await open(page, 'fixture=states&facts=mvp');
+    await expect(panel(page).locator('[data-card]')).toHaveCount(2);
+    await expect(panel(page).locator('[role="progressbar"]')).toHaveAttribute('aria-label', 'Course progress');
+    expect(await panel(page).innerText()).not.toMatch(/null|undefined|NaN/);
+  });
+
+  test('every lesson built: no Up next card', async ({ page }) => {
+    await open(page, 'fixture=built&facts=mvp');
+    await expect(panel(page).locator('[data-card="hot"]')).toHaveCount(0);
+    await expect(panel(page).locator('[data-card]')).toHaveCount(1);
+  });
+
+  for (const [width, panelWidth] of [
+    [900, 220],
+    [1280, 300],
+  ] as const) {
+    test(`at ${width} nothing scrolls sideways and the panel is ${panelWidth}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, 'fixture=states&facts=full');
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(over).toBeLessThanOrEqual(0);
+      const box = (await panel(page).boundingBox())!;
+      expect(box.width).toBe(panelWidth);
+      const paneOver = await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(paneOver).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('the panel stays put and scrolls on its own at 900 by 600', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    await open(page, 'fixture=states&facts=long');
+    const m = await panel(page).evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+    expect(m.scroll).toBeGreaterThan(m.client);
+    expect(m.client).toBeLessThanOrEqual(600);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect((await panel(page).boundingBox())!.y).toBe(0);
+    await panel(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect.poll(() => panel(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});

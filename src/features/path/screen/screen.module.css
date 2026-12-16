@@ -109,3 +109,128 @@
     display: none;
   }
 }
+
+/* The path home on wide screens: the path column and the right panel. Phones show only the path. */
+.layout {
+  display: block;
+}
+
+.panel {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 24vw, 300px);
+    align-items: start;
+  }
+
+  .pathCol {
+    min-inline-size: 0;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    inset-block-start: 0;
+    box-sizing: border-box;
+    block-size: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 18px 16px;
+    border-inline-start: var(--border-w) solid var(--line);
+    background: var(--panel-bg);
+  }
+
+  .panel > * {
+    flex: none;
+  }
+}
+
+.streakCard {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-block-size: var(--tap-min);
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.streakCard b {
+  font-family: var(--font-display);
+  font-size: var(--text-stat);
+  line-height: var(--text-stat-lh);
+  font-weight: var(--text-stat-weight);
+}
+
+.streakCard span {
+  font: var(--text-sm) var(--font-mono);
+}
+
+.daily {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-block-size: var(--tap-min);
+  padding: 6px 14px;
+  background: var(--card);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  text-decoration: none;
+  font: 600 var(--text-sm) var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.daily[data-done='true'] {
+  border-color: var(--line-faint);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.chev {
+  font: 600 var(--text-h3) var(--font-mono);
+  color: var(--accent-text);
+}
+
+.daily[data-done='true'] .chev {
+  color: var(--muted);
+}
+
+.cardTitle {
+  margin: 5px 0 4px;
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cardText {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  margin: 8px 0 12px;
+}
+
+.ruleLink {
+  display: block;
+  min-block-size: var(--tap-min);
+  padding-block: 8px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
