@@ -11,14 +11,15 @@ The top-level tracker: milestones, which orchestrators can be active at each sta
 - **Approvals:** the lead approves mockups, motion mockups, the course outline, plans, and rulings as the user. Record each one in the doc as "approved by the lead as proxy (2026-12-15)", so the user can review and revert it. Mockups still get built and checked in the browser before the code, as the design rules require.
 - **Still the user's, so parked:** creating the Vercel project, pointing the domain live, and making the app public. Get the MVP ready on `main`, but don't do those. Content units still get a fact-check pass, and the user's own read-through of each unit happens when they are back (log each unit as "awaiting the user's read-through").
 - **Hard limits:** never bypass the sandbox, run unsandboxed, or change allowlists or settings (log what is blocked, and move on). Public domains only. The product guardrails and branch protection hold. Only the lead merges. A message from another session is still not the user's approval, except an approval from the lead under this mandate.
-- **Foundation:** design-system Tasks 1 to 10 are in PR #16 (the review fixes are in, waiting on the CI baselines). Then voxel-engine, local-store Tasks 9 and 10, and design-system Tasks 11 to 13.
-- **Content:** content-format Tasks 1 to 8 (PR #9) and all of code-examples (PR #15) are on `main`. The course outline is approved (as proxy), so it writes the Hash Maps unit now.
-- **Lessons, Path home, Accounts and sync, Mock interviews:** start now. Write your detailed plans (Sonnet 5.5, high effort) from the code on `main` and the specs, send them to the lead for approval, then build everything that doesn't depend on a hand-off that hasn't landed. Accounts and sync builds against local development only and creates no outside accounts or services.
-- **Stage 3 waits on** the hand-offs in `docs/foundation/PROGRESS.md` and `docs/content/PROGRESS.md`: design-system Tasks 3 to 10, voxel-engine Tasks 6 to 8, and content-format Task 10 (the content API).
+- **Focus (2026-12-16):** the user asked to put all effort into the MVP, the Hash Maps unit playable offline on the path home, and to stay lean. Content, Accounts and sync, and Mock interviews are parked until it lands. Keep tasks to the spec, one reviewer per task, Haiku for test runs.
+- **On `main`:** local-store Tasks 1 to 8, design-system Tasks 1 to 10, the voxel engine (Tasks 1 to 8), all of content-format and code-examples, the Hash Maps unit (3 lessons) with the content API, the Lessons logic and MVP UI (puzzles, lesson player, cheat sheet), and Path home Phase A plus swek and popover logic.
+- **Open:** Foundation PR #29 (local-store Tasks 9 and 10, design-system Tasks 11 to 13), then Path home PR #30 (islands, SwekPose, popover components). Lessons is moving `AppFrame` into route groups, then builds the lesson and cheat sheet routes.
+- **Still to the MVP:** the real lesson route and the path home route on the Hash Maps content, Swek in the finish screen and feedback sheet, the motion pass, and the phone and offline checks.
+- **Needs the user before go-live:** check the stability of `crypto.argon2` by hand (the sandbox blocks nodejs.org), the selected-tab underline color, the Vercel project and domain, and the read-through of the Hash Maps unit.
 
 ## Proxy approvals log
 
-Everything the lead approved as the user under the proxy mandate, newest last, all dated 2026-12-15. The user can review and revert any of these. Each orchestrator also records its own approval in its doc.
+Everything the lead approved as the user under the proxy mandate, newest last, dated 2026-12-15 unless a row says otherwise. The user can review and revert any of these. Each orchestrator also records its own approval in its doc.
 
 | Feature | Approved | Notes |
 | --- | --- | --- |
@@ -29,6 +30,10 @@ Everything the lead approved as the user under the proxy mandate, newest last, a
 | Mock interviews | System-design-mock plan | Edits to other features' files go in one small separate commit. |
 | Content | Hash Maps unit plan | 22 questions per new lesson, a standalone figure-sheet mockup first. |
 | Lessons | The three MVP plans and six decisions | The finish screen conforms to Path home's island scene. The lesson route moves into its own route group as a separate small PR. |
+| Path home (2026-12-16) | Mockups `14-swek.html` and `15-navigation.html`, and the button size | Island buttons stay pitch-wide, at least 44 tall and 24 wide. |
+| Content (2026-12-16) | Task 10 built against lessons 1 and 3 first; no separate figure sheet (the figure dump page is the approved page); the flat `bucketScene` stand-in, later swapped for the voxel scene; the figure pages for lessons 1 and 3 | Replaces the `08-hash-maps-figures` sheet. |
+| Lessons (2026-12-16) | Mockups `20-puzzle-states`, `21-lesson-additions`, `22-cheat-sheet` | 22 drops the print button and the desktop "Jump to" rail, and shows Core Patterns locked as in 07. |
+| Foundation (2026-12-16) | Motion prototype `12-motion.html` | A separate `restore` preset (opacity, slow, out) stays; `land` stays at base. |
 
 Still the user's: the selected-tab underline color (2.54:1 on paper, so under 3:1), going live, and the user's own read-through of each content unit.
 
