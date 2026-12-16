@@ -84,23 +84,37 @@ test.describe('motion', () => {
   test('Esc during the opening reverses the panel and does not advance', async ({ page }) => {
     const sec = page.locator('[data-section="feedback-dialog"]');
     const dialog = page.getByRole('dialog', { name: 'Not quite.' });
+    // Warm-up open and close: the first open of a fresh page pays one-time costs that can outlast the whole 240ms motion.
+    await sec.getByRole('button', { name: 'Check' }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
     // One in-page sequence keeps the timing exact: open, wait 60ms, send the dialog's cancel (what Esc does), then sample.
-    const rates = await page.evaluate(async () => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // Every wait is bounded, so a stall fails with numbers instead of hanging the test.
+    const result = await page.evaluate(async () => {
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const until = async (done: () => boolean, ms: number) => {
+        const end = performance.now() + ms;
+        while (!done() && performance.now() < end) await frame();
+        return done();
+      };
       const section = document.querySelector('[data-section="feedback-dialog"]')!;
       [...section.querySelectorAll('button')].find((b) => b.textContent === 'Check')!.click();
-      while (!document.querySelector('dialog[open]')) await new Promise((r) => requestAnimationFrame(r));
+      await until(() => !!document.querySelector('dialog[open]'), 2000);
       const d = document.querySelector('dialog[open]')!;
       const panel = d.querySelector('[data-sheet-panel]')!;
+      const anim = () => panel.getAnimations()[0];
       // Wait until the opening is 60ms in (frame by frame, so a slow start does not skew it).
-      while (Number(panel.getAnimations()[0]?.currentTime ?? 0) < 60) await new Promise((r) => requestAnimationFrame(r));
+      const reached = await until(() => Number(anim()?.currentTime ?? 0) >= 60 || !anim(), 2000);
+      const at = Number(anim()?.currentTime ?? -1);
       d.dispatchEvent(new Event('cancel', { cancelable: true }));
-      // React applies the close in an effect, so give it a few frames.
-      for (let i = 0; i < 5 && !(panel.getAnimations()[0]?.playbackRate < 0); i++) await wait(16);
-      return d.querySelector('[data-sheet-panel]')!.getAnimations().map((a) => a.playbackRate);
+      // React applies the close in an effect, so poll for the reversed Animation.
+      await until(() => (anim()?.playbackRate ?? 1) < 0, 1000);
+      return { reached, at, rates: panel.getAnimations().map((a) => a.playbackRate) };
     });
-    expect(rates).toHaveLength(1);
-    expect(rates[0]!).toBeLessThan(0);
+    expect(result, JSON.stringify(result)).toMatchObject({ reached: true });
+    expect(result.rates).toHaveLength(1);
+    expect(result.rates[0]!, JSON.stringify(result)).toBeLessThan(0);
     await expect(dialog).toBeHidden({ timeout: motion.duration.base + 100 });
     await expect(sec.locator('[data-advanced="0"]')).toHaveCount(1);
   });
