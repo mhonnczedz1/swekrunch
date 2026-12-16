@@ -66,7 +66,7 @@ test('the main nav lists every destination in order', async ({ page }) => {
   ];
   await expect(links).toHaveCount(expected.length);
   for (const [i, [name, href]] of expected.entries()) {
-    await expect(links.nth(i)).toHaveText(name);
+    await expect(links.nth(i).locator('[data-label]')).toHaveText(name);
     await expect(links.nth(i)).toHaveAttribute('href', href);
   }
 });

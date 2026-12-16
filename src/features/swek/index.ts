@@ -16,3 +16,5 @@ export type {
 } from './idle-machine';
 export { startIdleHops } from './idle-driver';
 export type { IdleHopper } from './idle-driver';
+export { SwekPose } from './swek-pose';
+export type { SwekPoseProps } from './swek-pose';

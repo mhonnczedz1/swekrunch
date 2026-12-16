@@ -1,0 +1,148 @@
+/* Layout only. Colors and type come from the design tokens. The wide breakpoint is 900px. */
+
+.island {
+  position: relative;
+  inline-size: 236px;
+  max-inline-size: 100%;
+  transform: translateX(calc(var(--zig, 0) * 54px));
+}
+
+/* The island with an open popover is raised above its neighbors. */
+.island[data-open="true"] {
+  position: relative;
+  z-index: 1;
+}
+
+.wrap {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The anchor is the center-top of the box: centered on the building, 34px down from the top. */
+.hit {
+  position: absolute;
+  block-size: 58px;
+  min-inline-size: 24px;
+  transform: translate(-50%, -34px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hit:hover {
+  background: var(--soft);
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.label {
+  margin: -2px 0 0;
+  text-align: center;
+  font: 600 0.72rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.label small {
+  display: block;
+  font: 0.78rem var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.island[data-here] .label small {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* The column: the first unit is at the bottom. The backdrop sits behind it (dark only). */
+.page {
+  position: relative;
+  isolation: isolate;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* VoxelBackdrop injects raw svgs, so they are styled through :global. */
+.backdrop :global(svg) {
+  position: absolute;
+  inline-size: 100%;
+  inset-inline-start: 0;
+}
+
+.backdrop :global(svg.sky) {
+  inset-block-start: 0;
+  block-size: 100%;
+}
+
+.backdrop :global(svg.skyline) {
+  inset-block-end: 0;
+  block-size: 30%;
+}
+
+.isles {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 40px 0 120px;
+  overflow-x: clip;
+}
+
+.link {
+  inline-size: 2px;
+  block-size: 30px;
+  margin: 4px 0;
+  background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 9px);
+}
+
+.banner {
+  margin: 18px 0 10px;
+  padding: 10px 18px;
+  max-inline-size: min(300px, 100%);
+  text-align: center;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.banner b {
+  display: block;
+  font: 800 1.0625rem var(--font-display);
+  color: var(--ink);
+}
+
+.banner span {
+  font: 0.6875rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .island {
+    inline-size: 300px;
+    transform: translateX(calc(var(--zig, 0) * 80px));
+  }
+
+  .isles {
+    padding: 16px 0 40px;
+  }
+}

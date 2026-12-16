@@ -4,6 +4,7 @@ import { buildPathModel, islandScene } from '@/features/path';
 import type { PathModel, Vec3 } from '@/features/path';
 import { fixtureContent, lessonsFixture, makeUnit, masteryFrom } from '@/features/path/testing/fixtures';
 import { ev, resetFixtures } from '@/store/testing/fixtures';
+import { hopHeight } from '@/engine';
 import { HOP_CLEARANCE, hopHeightOver, swekSpot } from './spot';
 
 beforeEach(resetFixtures);
@@ -113,5 +114,14 @@ describe('hopHeightOver', () => {
     const base = hopHeightOver([2, 1, 2], [0, 1, 2], []);
     expect(hopHeightOver([2, 1, 2], [0, 1, 2], [[1, 2, 9]])).toBe(base);
     expect(hopHeightOver([2, 1, 2], [0, 1, 2], [[3, 1, 9], [-1, 1, 9], [0, 1, 9], [2, 1, 9]])).toBe(base);
+  });
+});
+
+describe('hopHeightOver against the engine', () => {
+  it('with no buildings in the way it equals the engine hopHeight for every pair of 07 hash-maps tops', () => {
+    const { scenes } = setup([done('hm-1'), done('hm-2'), step('hm-3')], masteryFrom({ 'hm-1': { level: 2 }, 'hm-2': { level: 1 } }));
+    const tops = scenes.find((s) => s.unitId === 'hash-maps')!.buildings.map((b) => b.top);
+    expect(tops).toHaveLength(3);
+    for (const a of tops) for (const b of tops) expect(hopHeightOver(a, b, [])).toBe(hopHeight(a, b));
   });
 });

@@ -1,0 +1,28 @@
+/* One look for both places: the desktop nav (full width) and the phone header (compact). No animation. */
+.toggle {
+  box-sizing: border-box;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border: var(--border-w) solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-mono, inherit);
+  font-size: var(--text-label);
+  font-weight: var(--text-label-weight);
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toggle:active {
+  background: var(--soft);
+}
+
+.full {
+  width: 100%;
+  margin-bottom: 6px;
+}

@@ -1,0 +1,6 @@
+/* Fills the dialog's art slot. The svg keeps its own viewBox and scales to the box. */
+.pose {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

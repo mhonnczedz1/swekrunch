@@ -61,3 +61,27 @@ describe('app frame safe-area insets', () => {
     expect(declaration(tabs!.body, 'padding-right')).toContain('env(safe-area-inset-right)');
   });
 });
+
+describe('app frame tab bar room', () => {
+  it('defines --tabbar-h on .frame, from the tab bar height', () => {
+    const value = declaration(topLevel('.frame')!.body, '--tabbar-h');
+    expect(value).toBeDefined();
+    expect(value).toContain('var(--tap-min)');
+    expect(value).toContain('env(safe-area-inset-bottom)');
+  });
+
+  it('reserves --tabbar-h at the end of .content', () => {
+    expect(declaration(topLevel('.content')!.body, 'padding-block-end')?.trim()).toBe('var(--tabbar-h)');
+  });
+
+  it('has no .tabs > ul block, and .tabs has no bottom padding (TabBar owns both)', () => {
+    expect(css).not.toMatch(/\.tabs\s*>\s*ul/);
+    expect(declaration(topLevel('.tabs')!.body, 'padding-block-end')).toBeUndefined();
+  });
+
+  it('is 200px wide for the nav column at 900px and wider', () => {
+    const media = topLevel('@media (min-width: 900px)');
+    const frame = blocks(media!.body).find((b) => b.selector === '.frame');
+    expect(declaration(frame!.body, 'grid-template-columns')?.trim()).toBe('200px minmax(0, 1fr)');
+  });
+});

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { THEMES, render } from '@/engine';
+import { FIXTURES } from '@/engine/testing/fixtures';
 import { islandScene } from '@/features/path';
 import type { BuildingState, PathUnit } from '@/features/path';
 import { makeUnit } from '@/features/path/testing/fixtures';
@@ -89,5 +91,18 @@ describe('fake stage', () => {
     await expect(first).resolves.toBe('interrupted');
     stage.settle('reject');
     await expect(second).rejects.toThrow();
+  });
+});
+
+describe('feedbackScene against the engine fixtures', () => {
+  const fixture = (name: string) => FIXTURES.find((f) => f.name === name)!;
+  it.each([['right', 'feedback-right'], ['wrong', 'feedback-wrong']] as const)('%s renders like %s', (outcome, name) => {
+    for (const t of ['light', 'dark'] as const) {
+      const theme = THEMES[t];
+      const ours = render(feedbackScene(outcome), theme);
+      const theirs = render(fixture(name).build({ port: theme, ref: theme }).scene, theme);
+      expect(ours.viewBoxAttr).toBe(theirs.viewBoxAttr);
+      expect(ours.markup).toBe(theirs.markup);
+    }
   });
 });
